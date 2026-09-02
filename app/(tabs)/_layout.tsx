@@ -5,9 +5,11 @@ import { Platform, Pressable } from 'react-native';
 import Colors from '@/constants/Colors';
 import { useColorScheme } from '@/components/useColorScheme';
 import { useClientOnlyValue } from '@/components/useClientOnlyValue';
+import { useAuth } from '@/contexts/AuthProvider';
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
+  const { profile } = useAuth();
 
   return (
     <Tabs
@@ -20,7 +22,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Tab One',
+          title: 'Home',
           tabBarIcon: ({ color }) => (
             <SymbolView
               name={{
@@ -48,6 +50,25 @@ export default function TabLayout() {
           ),
         }}
       />
+      <Tabs.Protected guard={profile?.role === 'athlete'}>
+        <Tabs.Screen
+          name="profile"
+          options={{
+            title: 'My Profile',
+            tabBarIcon: ({ color }) => (
+              <SymbolView
+                name={{
+                  ios: 'figure.run',
+                  android: 'directions_run',
+                  web: 'directions_run',
+                }}
+                tintColor={color}
+                size={28}
+              />
+            ),
+          }}
+        />
+      </Tabs.Protected>
       <Tabs.Screen
         name="two"
         options={{

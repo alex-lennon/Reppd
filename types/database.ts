@@ -40,6 +40,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       athlete_profiles: {
         Row: {
@@ -78,6 +79,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       bookings: {
         Row: {
@@ -123,6 +125,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
     };
     Views: {
@@ -139,6 +142,7 @@ export type Database = {
           hourly_rate_gbp: number;
           is_minor: boolean;
         };
+        Relationships: [];
       };
     };
     Functions: Record<string, never>;
