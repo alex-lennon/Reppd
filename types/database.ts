@@ -1,0 +1,156 @@
+// Hand-maintained to match supabase/migrations/20260902180958_init_schema.sql.
+// Keep in sync when the schema changes (or regenerate with `supabase gen types typescript`).
+
+export type UserRole = "athlete" | "buyer";
+
+export type BookingStatus =
+  | "pending_payment"
+  | "confirmed"
+  | "completed"
+  | "cancelled"
+  | "refunded";
+
+export type MinorSafeguardingMeasure = "guardian_present" | "call_recorded";
+
+export type Database = {
+  public: {
+    Tables: {
+      profiles: {
+        Row: {
+          id: string;
+          role: UserRole;
+          full_name: string;
+          avatar_url: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          role: UserRole;
+          full_name: string;
+          avatar_url?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          role?: UserRole;
+          full_name?: string;
+          avatar_url?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      athlete_profiles: {
+        Row: {
+          id: string;
+          sport: string;
+          bio: string | null;
+          achievements: string[];
+          photo_url: string | null;
+          hourly_rate_gbp: number;
+          stripe_connect_account_id: string | null;
+          is_minor: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          sport: string;
+          bio?: string | null;
+          achievements?: string[];
+          photo_url?: string | null;
+          hourly_rate_gbp: number;
+          stripe_connect_account_id?: string | null;
+          is_minor?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          sport?: string;
+          bio?: string | null;
+          achievements?: string[];
+          photo_url?: string | null;
+          hourly_rate_gbp?: number;
+          stripe_connect_account_id?: string | null;
+          is_minor?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      bookings: {
+        Row: {
+          id: string;
+          athlete_id: string;
+          buyer_id: string;
+          scheduled_start: string;
+          scheduled_end: string;
+          status: BookingStatus;
+          price_paid_gbp: number;
+          stripe_payment_intent_id: string | null;
+          google_meet_link: string | null;
+          // Required (enforced by DB trigger) when the athlete is a minor.
+          minor_safeguarding_measure: MinorSafeguardingMeasure | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          athlete_id: string;
+          buyer_id: string;
+          scheduled_start: string;
+          scheduled_end: string;
+          status?: BookingStatus;
+          price_paid_gbp: number;
+          stripe_payment_intent_id?: string | null;
+          google_meet_link?: string | null;
+          minor_safeguarding_measure?: MinorSafeguardingMeasure | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          athlete_id?: string;
+          buyer_id?: string;
+          scheduled_start?: string;
+          scheduled_end?: string;
+          status?: BookingStatus;
+          price_paid_gbp?: number;
+          stripe_payment_intent_id?: string | null;
+          google_meet_link?: string | null;
+          minor_safeguarding_measure?: MinorSafeguardingMeasure | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+    };
+    Views: {
+      // Public-safe athlete browsing view; excludes stripe_connect_account_id.
+      athlete_directory: {
+        Row: {
+          id: string;
+          full_name: string;
+          avatar_url: string | null;
+          sport: string;
+          bio: string | null;
+          achievements: string[];
+          photo_url: string | null;
+          hourly_rate_gbp: number;
+          is_minor: boolean;
+        };
+      };
+    };
+    Functions: Record<string, never>;
+    Enums: {
+      user_role: UserRole;
+      booking_status: BookingStatus;
+      minor_safeguarding_measure: MinorSafeguardingMeasure;
+    };
+  };
+};
+
+export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
+export type AthleteProfile = Database["public"]["Tables"]["athlete_profiles"]["Row"];
+export type Booking = Database["public"]["Tables"]["bookings"]["Row"];
+export type AthleteDirectoryEntry = Database["public"]["Views"]["athlete_directory"]["Row"];
