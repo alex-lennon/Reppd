@@ -1,13 +1,16 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, StyleSheet } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { Text, View } from '@/components/Themed';
+import { useAuth } from '@/contexts/AuthProvider';
 import { supabase } from '@/lib/supabase';
 import type { AthleteDirectoryEntry } from '@/types/database';
 
 export default function AthleteDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const { session } = useAuth();
   const [athlete, setAthlete] = useState<AthleteDirectoryEntry | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +69,14 @@ export default function AthleteDetailScreen() {
           ))}
         </View>
       )}
+
+      {session?.user.id !== athlete.id && (
+        <Pressable
+          style={styles.bookButton}
+          onPress={() => router.push(`/athlete/${athlete.id}/book`)}>
+          <Text style={styles.bookButtonText}>Book a call</Text>
+        </Pressable>
+      )}
     </ScrollView>
   );
 }
@@ -119,5 +130,18 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontWeight: '600',
     marginBottom: 4,
+  },
+  bookButton: {
+    alignSelf: 'stretch',
+    backgroundColor: '#2f95dc',
+    borderRadius: 8,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  bookButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });
