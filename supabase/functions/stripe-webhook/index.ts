@@ -63,5 +63,23 @@ Deno.serve(async (req) => {
     }
   }
 
+  if (event.type === "checkout.session.expired") {
+    // Buyer abandoned the payment page. Free the slot rather than leaving
+    // it stuck pending_payment (and unbookable by anyone else) forever.
+    const session = event.data.object as Stripe.Checkout.Session;
+    const bookingId = session.client_reference_id ?? session.metadata?.booking_id;
+    if (bookingId) {
+      const { error } = await supabaseAdmin
+        .from("bookings")
+        .update({ status: "cancelled" })
+        .eq("id", bookingId)
+        .eq("status", "pending_payment");
+      if (error) {
+        console.error("Failed to cancel expired booking", bookingId, error);
+        return new Response("Failed to update booking", { status: 500 });
+      }
+    }
+  }
+
   return new Response("ok", { status: 200 });
 });

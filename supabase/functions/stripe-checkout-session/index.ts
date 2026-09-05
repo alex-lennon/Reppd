@@ -110,6 +110,9 @@ Deno.serve(async (req) => {
         transfer_data: { destination: athleteProfile.stripe_connect_account_id },
         metadata: { booking_id: booking.id },
       },
+      // Stripe's minimum. An abandoned checkout should free the slot quickly
+      // rather than leaving it stuck pending_payment for Stripe's 24h default.
+      expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
       success_url: successUrl,
       cancel_url: cancelUrl,
     });
