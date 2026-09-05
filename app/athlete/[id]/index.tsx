@@ -70,13 +70,16 @@ export default function AthleteDetailScreen() {
         </View>
       )}
 
-      {session?.user.id !== athlete.id && (
-        <Pressable
-          style={styles.bookButton}
-          onPress={() => router.push(`/athlete/${athlete.id}/book`)}>
-          <Text style={styles.bookButtonText}>Book a call</Text>
-        </Pressable>
-      )}
+      {session?.user.id !== athlete.id &&
+        (athlete.stripe_onboarding_complete ? (
+          <Pressable
+            style={styles.bookButton}
+            onPress={() => router.push(`/athlete/${athlete.id}/book`)}>
+            <Text style={styles.bookButtonText}>Book a call</Text>
+          </Pressable>
+        ) : (
+          <Text style={styles.notBookable}>Not yet accepting bookings.</Text>
+        ))}
     </ScrollView>
   );
 }
@@ -143,5 +146,9 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+  },
+  notBookable: {
+    marginTop: 16,
+    opacity: 0.6,
   },
 });

@@ -61,6 +61,7 @@ function RootLayoutNav() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="athlete/[id]/index" options={{ title: 'Athlete' }} />
           <Stack.Screen name="athlete/[id]/book" options={{ title: 'Book a Call' }} />
+          <Stack.Screen name="athlete/checkout-return" options={{ headerShown: false }} />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />

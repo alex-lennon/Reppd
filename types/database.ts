@@ -51,6 +51,7 @@ export type Database = {
           photo_url: string | null;
           hourly_rate_gbp: number;
           stripe_connect_account_id: string | null;
+          stripe_onboarding_complete: boolean;
           is_minor: boolean;
           created_at: string;
           updated_at: string;
@@ -63,6 +64,7 @@ export type Database = {
           photo_url?: string | null;
           hourly_rate_gbp: number;
           stripe_connect_account_id?: string | null;
+          stripe_onboarding_complete?: boolean;
           is_minor?: boolean;
           created_at?: string;
           updated_at?: string;
@@ -75,6 +77,7 @@ export type Database = {
           photo_url?: string | null;
           hourly_rate_gbp?: number;
           stripe_connect_account_id?: string | null;
+          stripe_onboarding_complete?: boolean;
           is_minor?: boolean;
           created_at?: string;
           updated_at?: string;
@@ -141,6 +144,7 @@ export type Database = {
           photo_url: string | null;
           hourly_rate_gbp: number;
           is_minor: boolean;
+          stripe_onboarding_complete: boolean;
         };
         Relationships: [];
       };

@@ -1,4 +1,6 @@
+import * as Linking from 'expo-linking';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet } from 'react-native';
 
@@ -9,6 +11,8 @@ import type { AthleteDirectoryEntry, MinorSafeguardingMeasure } from '@/types/da
 
 const SLOT_HOURS = [9, 13, 17];
 const SLOT_DAYS_AHEAD = 7;
+const POLL_ATTEMPTS = 5;
+const POLL_DELAY_MS = 1500;
 
 function generateSlots() {
   const slots: { date: Date; label: string }[] = [];
@@ -33,6 +37,12 @@ function generateSlots() {
   return slots;
 }
 
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+type PaymentPhase = 'idle' | 'redirecting' | 'awaiting_confirmation' | 'confirmed' | 'cancelled';
+
 export default function BookAthleteScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -46,7 +56,8 @@ export default function BookAthleteScreen() {
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+  const [bookingId, setBookingId] = useState<string | null>(null);
+  const [paymentPhase, setPaymentPhase] = useState<PaymentPhase>('idle');
 
   const slots = useMemo(generateSlots, []);
 
@@ -66,6 +77,48 @@ export default function BookAthleteScreen() {
       });
   }, [id]);
 
+  const goToCheckout = async (id: string) => {
+    setError(null);
+    setPaymentPhase('redirecting');
+
+    const redirectUrl = Linking.createURL('/athlete/checkout-return');
+
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke(
+        'stripe-checkout-session',
+        {
+          body: { bookingId: id, successUrl: `${redirectUrl}?outcome=success`, cancelUrl: `${redirectUrl}?outcome=cancel` },
+        }
+      );
+      if (invokeError) throw invokeError;
+      if (!data.url) throw new Error('No checkout URL returned.');
+
+      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectUrl);
+
+      if (result.type === 'success' && result.url.includes('outcome=success')) {
+        setPaymentPhase('awaiting_confirmation');
+        for (let attempt = 0; attempt < POLL_ATTEMPTS; attempt++) {
+          await sleep(POLL_DELAY_MS);
+          const { data: booking } = await supabase
+            .from('bookings')
+            .select('status')
+            .eq('id', id)
+            .single();
+          if (booking?.status === 'confirmed') {
+            setPaymentPhase('confirmed');
+            return;
+          }
+        }
+        // Webhook may just be slow; the booking will update once it lands.
+      } else {
+        setPaymentPhase('cancelled');
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not start checkout.');
+      setPaymentPhase('cancelled');
+    }
+  };
+
   const onConfirm = async () => {
     if (!athlete || !session) return;
     if (!selectedSlot) {
@@ -81,27 +134,32 @@ export default function BookAthleteScreen() {
     setError(null);
 
     const scheduledEnd = new Date(selectedSlot.getTime() + 60 * 60 * 1000);
-    const { error: insertError } = await supabase.from('bookings').insert({
-      athlete_id: athlete.id,
-      buyer_id: session.user.id,
-      scheduled_start: selectedSlot.toISOString(),
-      scheduled_end: scheduledEnd.toISOString(),
-      price_paid_gbp: athlete.hourly_rate_gbp,
-      minor_safeguarding_measure: athlete.is_minor ? safeguardingMeasure : null,
-    });
+    const { data: booking, error: insertError } = await supabase
+      .from('bookings')
+      .insert({
+        athlete_id: athlete.id,
+        buyer_id: session.user.id,
+        scheduled_start: selectedSlot.toISOString(),
+        scheduled_end: scheduledEnd.toISOString(),
+        price_paid_gbp: athlete.hourly_rate_gbp,
+        minor_safeguarding_measure: athlete.is_minor ? safeguardingMeasure : null,
+      })
+      .select('id')
+      .single();
 
     setIsSubmitting(false);
 
-    if (insertError) {
-      if (insertError.code === '23505') {
+    if (insertError || !booking) {
+      if (insertError?.code === '23505') {
         setError('That time slot was just booked by someone else. Pick another.');
       } else {
-        setError(insertError.message);
+        setError(insertError?.message ?? 'Failed to create booking.');
       }
       return;
     }
 
-    setSuccess(true);
+    setBookingId(booking.id);
+    await goToCheckout(booking.id);
   };
 
   if (isLoading) {
@@ -120,15 +178,56 @@ export default function BookAthleteScreen() {
     );
   }
 
-  if (success) {
+  if (!athlete.stripe_onboarding_complete) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.title}>Booking requested</Text>
+        <Text>{athlete.full_name} isn&apos;t accepting bookings yet.</Text>
+      </View>
+    );
+  }
+
+  if (paymentPhase === 'confirmed') {
+    return (
+      <View style={styles.centered}>
+        <Text style={styles.title}>Booking confirmed</Text>
+        <Text style={styles.successText}>Your call with {athlete.full_name} is booked and paid.</Text>
+        <Pressable style={styles.confirmButton} onPress={() => router.replace('/')}>
+          <Text style={styles.confirmButtonText}>Back to Browse</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (paymentPhase === 'awaiting_confirmation') {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator />
         <Text style={styles.successText}>
-          Your call with {athlete.full_name} is pending payment (payment isn&apos;t wired up yet).
+          Payment received — confirming your booking. This can take a few seconds.
         </Text>
         <Pressable style={styles.confirmButton} onPress={() => router.replace('/')}>
           <Text style={styles.confirmButtonText}>Back to Browse</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (paymentPhase === 'redirecting') {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator />
+        <Text>Opening secure payment…</Text>
+      </View>
+    );
+  }
+
+  if (paymentPhase === 'cancelled' && bookingId) {
+    return (
+      <View style={styles.centered}>
+        <Text style={styles.title}>Payment not completed</Text>
+        {error && <Text style={styles.error}>{error}</Text>}
+        <Pressable style={styles.confirmButton} onPress={() => goToCheckout(bookingId)}>
+          <Text style={styles.confirmButtonText}>Try payment again</Text>
         </Pressable>
       </View>
     );
@@ -193,7 +292,7 @@ export default function BookAthleteScreen() {
         {isSubmitting ? (
           <ActivityIndicator color="#fff" />
         ) : (
-          <Text style={styles.confirmButtonText}>Confirm booking</Text>
+          <Text style={styles.confirmButtonText}>Confirm and pay</Text>
         )}
       </Pressable>
     </ScrollView>

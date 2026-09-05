@@ -1,4 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
 
@@ -16,11 +18,15 @@ export default function AthleteProfileScreen() {
   const [achievementsText, setAchievementsText] = useState('');
   const [hourlyRateText, setHourlyRateText] = useState('');
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [stripeAccountId, setStripeAccountId] = useState<string | null>(null);
+  const [stripeOnboardingComplete, setStripeOnboardingComplete] = useState(false);
 
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isStripeLoading, setIsStripeLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [stripeError, setStripeError] = useState<string | null>(null);
 
   useEffect(() => {
     supabase
@@ -37,10 +43,47 @@ export default function AthleteProfileScreen() {
           setAchievementsText(data.achievements.join(', '));
           setHourlyRateText(String(data.hourly_rate_gbp));
           setPhotoUrl(data.photo_url);
+          setStripeAccountId(data.stripe_connect_account_id);
+          setStripeOnboardingComplete(data.stripe_onboarding_complete);
         }
         setIsLoading(false);
       });
   }, [userId]);
+
+  const checkStripeStatus = async (returnUrl: string) => {
+    const { data, error: invokeError } = await supabase.functions.invoke(
+      'stripe-connect-onboarding',
+      { body: { returnUrl, refreshUrl: returnUrl } }
+    );
+    if (invokeError) throw invokeError;
+    return data as { onboarded: boolean; url?: string };
+  };
+
+  const onSetUpPayouts = async () => {
+    setStripeError(null);
+    setIsStripeLoading(true);
+    try {
+      const returnUrl = Linking.createURL('/profile');
+      const first = await checkStripeStatus(returnUrl);
+
+      if (first.onboarded) {
+        setStripeOnboardingComplete(true);
+        return;
+      }
+      if (!first.url) return;
+
+      await WebBrowser.openAuthSessionAsync(first.url, returnUrl);
+
+      // The account link only proves they went through the flow, not that
+      // Stripe finished verifying them -- re-check the real status.
+      const after = await checkStripeStatus(returnUrl);
+      setStripeOnboardingComplete(after.onboarded);
+    } catch (e) {
+      setStripeError(e instanceof Error ? e.message : 'Could not start Stripe onboarding.');
+    } finally {
+      setIsStripeLoading(false);
+    }
+  };
 
   const pickAndUploadPhoto = async () => {
     setError(null);
@@ -178,6 +221,34 @@ export default function AthleteProfileScreen() {
         disabled={isSaving || isUploadingPhoto}>
         {isSaving ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Save</Text>}
       </Pressable>
+
+      <View style={styles.payoutsSection}>
+        <Text style={styles.sectionTitle}>Payouts</Text>
+        {stripeOnboardingComplete ? (
+          <Text style={styles.saved}>Stripe payouts are set up.</Text>
+        ) : (
+          <>
+            <Text style={styles.payoutsHint}>
+              {stripeAccountId
+                ? 'Your Stripe setup is incomplete. Finish it to start accepting bookings.'
+                : 'Set up Stripe to receive payment for your calls.'}
+            </Text>
+            {stripeError && <Text style={styles.error}>{stripeError}</Text>}
+            <Pressable
+              style={[styles.button, isStripeLoading && styles.buttonDisabled]}
+              onPress={onSetUpPayouts}
+              disabled={isStripeLoading}>
+              {isStripeLoading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.buttonText}>
+                  {stripeAccountId ? 'Continue Stripe setup' : 'Set up payouts with Stripe'}
+                </Text>
+              )}
+            </Pressable>
+          </>
+        )}
+      </View>
     </ScrollView>
   );
 }
@@ -253,5 +324,19 @@ const styles = StyleSheet.create({
   },
   saved: {
     color: '#16a34a',
+  },
+  payoutsSection: {
+    marginTop: 24,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#ccc',
+    gap: 8,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  payoutsHint: {
+    opacity: 0.7,
   },
 });
