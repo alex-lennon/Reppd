@@ -72,7 +72,7 @@ export default function TabLayout() {
         />
       </Tabs.Protected>
       <Tabs.Screen
-        name="two"
+        name="account"
         options={{
           title: 'Account',
           tabBarIcon: ({ color }) => (
