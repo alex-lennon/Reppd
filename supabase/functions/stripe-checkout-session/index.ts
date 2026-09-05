@@ -88,6 +88,10 @@ Deno.serve(async (req) => {
 
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
+      // Card only: keeps confirmation synchronous, so checkout.session.completed
+      // always means the payment has actually settled (no delayed bank-transfer
+      // style methods to special-case in the webhook).
+      payment_method_types: ["card"],
       client_reference_id: booking.id,
       metadata: { booking_id: booking.id },
       line_items: [

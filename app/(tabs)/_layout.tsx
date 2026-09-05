@@ -35,6 +35,23 @@ export default function TabLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="bookings"
+        options={{
+          title: 'Bookings',
+          tabBarIcon: ({ color }) => (
+            <SymbolView
+              name={{
+                ios: 'calendar',
+                android: 'calendar_month',
+                web: 'calendar_month',
+              }}
+              tintColor={color}
+              size={28}
+            />
+          ),
+        }}
+      />
       <Tabs.Protected guard={profile?.role === 'athlete'}>
         <Tabs.Screen
           name="profile"

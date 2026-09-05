@@ -44,6 +44,13 @@ Deno.serve(async (req) => {
       return new Response("ok", { status: 200 });
     }
 
+    // Card-only checkout should always be "paid" by the time this event
+    // fires, but this guard costs nothing and protects against Stripe
+    // config changes enabling a delayed payment method later.
+    if (session.payment_status !== "paid") {
+      return new Response("ok", { status: 200 });
+    }
+
     const { error } = await supabaseAdmin
       .from("bookings")
       .update({ status: "confirmed", stripe_payment_intent_id: paymentIntentId ?? null })
