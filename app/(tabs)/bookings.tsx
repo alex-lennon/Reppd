@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet } from 'react-native';
 
 import { Text, View } from '@/components/Themed';
 import { useAuth } from '@/contexts/AuthProvider';
@@ -28,6 +28,7 @@ export default function BookingsScreen() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [refundingId, setRefundingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const { data, error: fetchError } = await supabase
@@ -86,6 +87,35 @@ export default function BookingsScreen() {
     await load();
   };
 
+  const onRefund = (bookingId: string) => {
+    Alert.alert(
+      'Cancel this booking?',
+      'The buyer will be refunded in full. This cannot be undone.',
+      [
+        { text: 'Back', style: 'cancel' },
+        {
+          text: 'Cancel & refund',
+          style: 'destructive',
+          onPress: async () => {
+            setRefundingId(bookingId);
+            const { error: refundError } = await supabase.functions.invoke('stripe-refund-booking', {
+              body: { bookingId },
+            });
+            setRefundingId(null);
+            if (refundError) {
+              // FunctionsHttpError's own .message is a generic "non-2xx status
+              // code" string -- the useful message is in the JSON response body.
+              const body = await (refundError as { context?: Response }).context?.json().catch(() => null);
+              setError(body?.error ?? refundError.message);
+              return;
+            }
+            await load();
+          },
+        },
+      ]
+    );
+  };
+
   if (isLoading) {
     return (
       <View style={styles.centered}>
@@ -133,6 +163,19 @@ export default function BookingsScreen() {
                 <ActivityIndicator size="small" />
               ) : (
                 <Text style={styles.cancelButtonText}>Cancel</Text>
+              )}
+            </Pressable>
+          )}
+
+          {item.status === 'confirmed' && (
+            <Pressable
+              style={styles.cancelButton}
+              onPress={() => onRefund(item.id)}
+              disabled={refundingId === item.id}>
+              {refundingId === item.id ? (
+                <ActivityIndicator size="small" />
+              ) : (
+                <Text style={styles.cancelButtonText}>Cancel & refund</Text>
               )}
             </Pressable>
           )}
