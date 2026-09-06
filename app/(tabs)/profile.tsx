@@ -6,6 +6,7 @@ import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, TextInput 
 
 import { Text, View } from '@/components/Themed';
 import { useAuth } from '@/contexts/AuthProvider';
+import { getFunctionErrorMessage } from '@/lib/functionsError';
 import { supabase } from '@/lib/supabase';
 
 export default function AthleteProfileScreen() {
@@ -79,7 +80,7 @@ export default function AthleteProfileScreen() {
       const after = await checkStripeStatus(returnUrl);
       setStripeOnboardingComplete(after.onboarded);
     } catch (e) {
-      setStripeError(e instanceof Error ? e.message : 'Could not start Stripe onboarding.');
+      setStripeError(await getFunctionErrorMessage(e, 'Could not start Stripe onboarding.'));
     } finally {
       setIsStripeLoading(false);
     }

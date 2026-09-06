@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleShe
 
 import { Text, View } from '@/components/Themed';
 import { useAuth } from '@/contexts/AuthProvider';
+import { getFunctionErrorMessage } from '@/lib/functionsError';
 import { supabase } from '@/lib/supabase';
 import type { Booking } from '@/types/database';
 
@@ -103,10 +104,7 @@ export default function BookingsScreen() {
             });
             setRefundingId(null);
             if (refundError) {
-              // FunctionsHttpError's own .message is a generic "non-2xx status
-              // code" string -- the useful message is in the JSON response body.
-              const body = await (refundError as { context?: Response }).context?.json().catch(() => null);
-              setError(body?.error ?? refundError.message);
+              setError(await getFunctionErrorMessage(refundError, 'Could not process refund.'));
               return;
             }
             await load();

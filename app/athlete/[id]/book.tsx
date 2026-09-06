@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet } from 'react-nati
 
 import { Text, View } from '@/components/Themed';
 import { useAuth } from '@/contexts/AuthProvider';
+import { getFunctionErrorMessage } from '@/lib/functionsError';
 import { supabase } from '@/lib/supabase';
 import type { AthleteDirectoryEntry, MinorSafeguardingMeasure } from '@/types/database';
 
@@ -114,7 +115,7 @@ export default function BookAthleteScreen() {
         setPaymentPhase('cancelled');
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not start checkout.');
+      setError(await getFunctionErrorMessage(e, 'Could not start checkout.'));
       setPaymentPhase('cancelled');
     }
   };
