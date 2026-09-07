@@ -37,6 +37,13 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "7b7bddd2-c4e6-44c1-9287-08eb9a9247c9"
+      }
+    },
+    "owner": "alexlennon"
   }
 }
