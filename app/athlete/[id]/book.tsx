@@ -2,18 +2,17 @@ import * as Linking from 'expo-linking';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { Text, View } from '@/components/Themed';
 import { useAuth } from '@/contexts/AuthProvider';
 import { getFunctionErrorMessage } from '@/lib/functionsError';
+import { pollBookingConfirmed } from '@/lib/pollBookingConfirmed';
 import { supabase } from '@/lib/supabase';
 import type { AthleteDirectoryEntry, MinorSafeguardingMeasure } from '@/types/database';
 
 const SLOT_HOURS = [9, 13, 17];
 const SLOT_DAYS_AHEAD = 7;
-const POLL_ATTEMPTS = 5;
-const POLL_DELAY_MS = 1500;
 
 function generateSlots() {
   const slots: { date: Date; label: string }[] = [];
@@ -36,10 +35,6 @@ function generateSlots() {
     }
   }
   return slots;
-}
-
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 type PaymentPhase = 'idle' | 'redirecting' | 'awaiting_confirmation' | 'confirmed' | 'cancelled';
@@ -83,34 +78,34 @@ export default function BookAthleteScreen() {
     setPaymentPhase('redirecting');
 
     const redirectUrl = Linking.createURL('/athlete/checkout-return');
+    const successUrl = `${redirectUrl}?outcome=success&bookingId=${id}`;
+    const cancelUrl = `${redirectUrl}?outcome=cancel&bookingId=${id}`;
 
     try {
       const { data, error: invokeError } = await supabase.functions.invoke(
         'stripe-checkout-session',
-        {
-          body: { bookingId: id, successUrl: `${redirectUrl}?outcome=success`, cancelUrl: `${redirectUrl}?outcome=cancel` },
-        }
+        { body: { bookingId: id, successUrl, cancelUrl } }
       );
       if (invokeError) throw invokeError;
       if (!data.url) throw new Error('No checkout URL returned.');
+
+      if (Platform.OS === 'web') {
+        // A popup opened this long after the click is no longer tied to the
+        // user gesture, so Chrome silently blocks it and the app hangs
+        // forever. A full-page redirect is the standard, reliable approach
+        // for web checkout; checkout-return.tsx picks up from there.
+        window.location.href = data.url;
+        return;
+      }
 
       const result = await WebBrowser.openAuthSessionAsync(data.url, redirectUrl);
 
       if (result.type === 'success' && result.url.includes('outcome=success')) {
         setPaymentPhase('awaiting_confirmation');
-        for (let attempt = 0; attempt < POLL_ATTEMPTS; attempt++) {
-          await sleep(POLL_DELAY_MS);
-          const { data: booking } = await supabase
-            .from('bookings')
-            .select('status')
-            .eq('id', id)
-            .single();
-          if (booking?.status === 'confirmed') {
-            setPaymentPhase('confirmed');
-            return;
-          }
-        }
-        // Webhook may just be slow; the booking will update once it lands.
+        const confirmed = await pollBookingConfirmed(id);
+        setPaymentPhase(confirmed ? 'confirmed' : 'awaiting_confirmation');
+        // If not yet confirmed, the webhook may just be slow; the booking
+        // will update once it lands and the user checks Bookings.
       } else {
         setPaymentPhase('cancelled');
       }
