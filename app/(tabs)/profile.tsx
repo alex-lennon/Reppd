@@ -106,13 +106,17 @@ export default function AthleteProfileScreen() {
     setIsUploadingPhoto(true);
     try {
       const arrayBuffer = await fetch(asset.uri).then((res) => res.arrayBuffer());
-      const fileExt = asset.uri.split('.').pop()?.toLowerCase() ?? 'jpg';
+      const mimeType = asset.mimeType ?? 'image/jpeg';
+      // Deriving this from asset.uri breaks on web: ImagePicker returns a
+      // blob: URL there (no real file extension), unlike native's file://
+      // path. The MIME type is reliable on both platforms.
+      const fileExt = mimeType.split('/').pop()?.toLowerCase() ?? 'jpg';
       const path = `${userId}/photo.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from('athlete-photos')
         .upload(path, arrayBuffer, {
-          contentType: asset.mimeType ?? 'image/jpeg',
+          contentType: mimeType,
           upsert: true,
         });
       if (uploadError) throw uploadError;
