@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Platform, Pressable, RefreshControl, StyleSheet } from 'react-native';
 
 import { Text, View } from '@/components/Themed';
 import { useAuth } from '@/contexts/AuthProvider';
@@ -89,29 +89,34 @@ export default function BookingsScreen() {
   };
 
   const onRefund = (bookingId: string) => {
-    Alert.alert(
-      'Cancel this booking?',
-      'The buyer will be refunded in full. This cannot be undone.',
-      [
-        { text: 'Back', style: 'cancel' },
-        {
-          text: 'Cancel & refund',
-          style: 'destructive',
-          onPress: async () => {
-            setRefundingId(bookingId);
-            const { error: refundError } = await supabase.functions.invoke('stripe-refund-booking', {
-              body: { bookingId },
-            });
-            setRefundingId(null);
-            if (refundError) {
-              setError(await getFunctionErrorMessage(refundError, 'Could not process refund.'));
-              return;
-            }
-            await load();
-          },
-        },
-      ]
-    );
+    const message = 'The buyer will be refunded in full. This cannot be undone.';
+
+    const doRefund = async () => {
+      setRefundingId(bookingId);
+      const { error: refundError } = await supabase.functions.invoke('stripe-refund-booking', {
+        body: { bookingId },
+      });
+      setRefundingId(null);
+      if (refundError) {
+        setError(await getFunctionErrorMessage(refundError, 'Could not process refund.'));
+        return;
+      }
+      await load();
+    };
+
+    // Alert.alert has no implementation on react-native-web — it silently does
+    // nothing there, so this button would be a dead click on web without this branch.
+    if (Platform.OS === 'web') {
+      if (window.confirm(`Cancel this booking?\n\n${message}`)) {
+        doRefund();
+      }
+      return;
+    }
+
+    Alert.alert('Cancel this booking?', message, [
+      { text: 'Back', style: 'cancel' },
+      { text: 'Cancel & refund', style: 'destructive', onPress: doRefund },
+    ]);
   };
 
   if (isLoading) {
