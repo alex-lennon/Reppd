@@ -1,19 +1,21 @@
-const tintColorLight = '#2f95dc';
-const tintColorDark = '#fff';
+import { Brand } from './Brand';
+
+const tintColorLight = Brand.primary;
+const tintColorDark = Brand.accent;
 
 export default {
   light: {
-    text: '#000',
-    background: '#fff',
+    text: '#231A1D',
+    background: '#FFFCFA',
     tint: tintColorLight,
-    tabIconDefault: '#ccc',
+    tabIconDefault: '#C9B8BC',
     tabIconSelected: tintColorLight,
   },
   dark: {
-    text: '#fff',
-    background: '#000',
+    text: '#F7F1EC',
+    background: '#171013',
     tint: tintColorDark,
-    tabIconDefault: '#ccc',
+    tabIconDefault: '#6B5A5E',
     tabIconSelected: tintColorDark,
   },
 };

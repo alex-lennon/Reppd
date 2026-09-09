@@ -1,7 +1,9 @@
+import { Link } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { Text, View } from '@/components/Themed';
 import { useAuth } from '@/contexts/AuthProvider';
+import { Brand } from '@/constants/Brand';
 
 export default function AccountScreen() {
   const { session, profile, signOut } = useAuth();
@@ -9,7 +11,7 @@ export default function AccountScreen() {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Account</Text>
-      <View style={styles.separator} lightColor="#eee" darkColor="rgba(255,255,255,0.1)" />
+      <View style={styles.separator} lightColor={Brand.border} darkColor="rgba(255,255,255,0.1)" />
       <Text>{profile?.full_name ?? session?.user.email}</Text>
       <Text>{session?.user.email}</Text>
       <Text style={styles.role}>{profile?.role}</Text>
@@ -17,6 +19,15 @@ export default function AccountScreen() {
       <Pressable style={styles.button} onPress={() => signOut()}>
         <Text style={styles.buttonText}>Sign Out</Text>
       </Pressable>
+
+      <View style={styles.legalRow}>
+        <Link href="/legal/terms">
+          <Text style={styles.legalLink}>Terms of Service</Text>
+        </Link>
+        <Link href="/legal/privacy">
+          <Text style={styles.legalLink}>Privacy Policy</Text>
+        </Link>
+      </View>
     </View>
   );
 }
@@ -43,13 +54,22 @@ const styles = StyleSheet.create({
   },
   button: {
     marginTop: 24,
-    backgroundColor: '#dc2626',
-    borderRadius: 8,
+    backgroundColor: Brand.danger,
+    borderRadius: 10,
     paddingHorizontal: 20,
     paddingVertical: 12,
   },
   buttonText: {
     color: '#fff',
     fontWeight: '600',
+  },
+  legalRow: {
+    flexDirection: 'row',
+    gap: 20,
+    marginTop: 32,
+  },
+  legalLink: {
+    fontSize: 13,
+    color: Brand.primary,
   },
 });

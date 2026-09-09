@@ -8,6 +8,7 @@ import { Text, View } from '@/components/Themed';
 import { useAuth } from '@/contexts/AuthProvider';
 import { getFunctionErrorMessage } from '@/lib/functionsError';
 import { supabase } from '@/lib/supabase';
+import { Brand } from '@/constants/Brand';
 
 export default function AthleteProfileScreen() {
   const { session } = useAuth();
@@ -287,7 +288,7 @@ const styles = StyleSheet.create({
     height: 120,
     borderRadius: 60,
     borderWidth: 1,
-    borderColor: '#ccc',
+    borderColor: Brand.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -299,8 +300,8 @@ const styles = StyleSheet.create({
   },
   input: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
+    borderColor: Brand.border,
+    borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 16,
@@ -310,8 +311,8 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   button: {
-    backgroundColor: '#2f95dc',
-    borderRadius: 8,
+    backgroundColor: Brand.primary,
+    borderRadius: 10,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 8,
@@ -325,16 +326,16 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   error: {
-    color: '#dc2626',
+    color: Brand.danger,
   },
   saved: {
-    color: '#16a34a',
+    color: Brand.success,
   },
   payoutsSection: {
     marginTop: 24,
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: '#ccc',
+    borderTopColor: Brand.border,
     gap: 8,
   },
   sectionTitle: {

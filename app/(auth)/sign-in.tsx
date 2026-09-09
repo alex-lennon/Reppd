@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput } from 'react-native';
 
 import { Text, View } from '@/components/Themed';
+import { Wordmark } from '@/components/Wordmark';
+import { Brand } from '@/constants/Brand';
 import { useAuth } from '@/contexts/AuthProvider';
 
 export default function SignInScreen() {
@@ -28,42 +30,55 @@ export default function SignInScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Welcome back</Text>
+      <View style={styles.card}>
+        <Wordmark />
+        <Text style={styles.subtitle}>Welcome back</Text>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Email"
-        autoCapitalize="none"
-        keyboardType="email-address"
-        autoComplete="email"
-        value={email}
-        onChangeText={setEmail}
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Password"
-        secureTextEntry
-        autoComplete="password"
-        value={password}
-        onChangeText={setPassword}
-      />
+        <TextInput
+          style={styles.input}
+          placeholder="Email"
+          placeholderTextColor="#9C8B8F"
+          autoCapitalize="none"
+          keyboardType="email-address"
+          autoComplete="email"
+          value={email}
+          onChangeText={setEmail}
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="Password"
+          placeholderTextColor="#9C8B8F"
+          secureTextEntry
+          autoComplete="password"
+          value={password}
+          onChangeText={setPassword}
+        />
 
-      {error && <Text style={styles.error}>{error}</Text>}
+        {error && <Text style={styles.error}>{error}</Text>}
 
-      <Pressable
-        style={[styles.button, isSubmitting && styles.buttonDisabled]}
-        onPress={onSubmit}
-        disabled={isSubmitting || !email || !password}>
-        {isSubmitting ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.buttonText}>Sign In</Text>
-        )}
-      </Pressable>
+        <Pressable
+          style={({ pressed }) => [
+            styles.button,
+            (isSubmitting || pressed) && styles.buttonPressed,
+            !email || !password ? styles.buttonDisabled : null,
+          ]}
+          onPress={onSubmit}
+          disabled={isSubmitting || !email || !password}>
+          {isSubmitting ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.buttonText}>Sign In</Text>
+          )}
+        </Pressable>
 
-      <Link href="/(auth)/sign-up" style={styles.link}>
-        <Text>Don&apos;t have an account? Sign up</Text>
-      </Link>
+        <Link href="/(auth)/forgot-password" style={styles.link}>
+          <Text style={styles.linkText}>Forgot password?</Text>
+        </Link>
+
+        <Link href="/(auth)/sign-up" style={styles.link}>
+          <Text style={styles.linkText}>Don&apos;t have an account? Sign up</Text>
+        </Link>
+      </View>
     </View>
   );
 }
@@ -72,42 +87,56 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
+    alignItems: 'center',
     padding: 24,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 380,
     gap: 12,
   },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 12,
+  subtitle: {
+    fontSize: 15,
+    opacity: 0.6,
+    marginTop: -6,
+    marginBottom: 8,
   },
   input: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    borderWidth: 1.5,
+    borderColor: Brand.border,
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
     fontSize: 16,
   },
   button: {
-    backgroundColor: '#2f95dc',
-    borderRadius: 8,
-    paddingVertical: 14,
+    backgroundColor: Brand.primary,
+    borderRadius: 10,
+    paddingVertical: 15,
     alignItems: 'center',
     marginTop: 8,
   },
+  buttonPressed: {
+    backgroundColor: Brand.primaryPressed,
+  },
   buttonDisabled: {
-    opacity: 0.6,
+    opacity: 0.5,
   },
   buttonText: {
     color: '#fff',
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
+    letterSpacing: 0.2,
   },
   error: {
-    color: '#dc2626',
+    color: Brand.danger,
   },
   link: {
-    marginTop: 16,
+    marginTop: 4,
     alignSelf: 'center',
+  },
+  linkText: {
+    color: Brand.primary,
+    fontWeight: '500',
   },
 });

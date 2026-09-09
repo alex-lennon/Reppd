@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
 import { Text, View } from '@/components/Themed';
 import { pollBookingConfirmed } from '@/lib/pollBookingConfirmed';
+import { Brand } from '@/constants/Brand';
 
 // Stripe Checkout redirects here after payment. On web this is a real
 // full-page navigation (see book.tsx), so this screen owns the
@@ -91,8 +92,8 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   button: {
-    backgroundColor: '#2f95dc',
-    borderRadius: 8,
+    backgroundColor: Brand.primary,
+    borderRadius: 10,
     paddingVertical: 14,
     paddingHorizontal: 24,
     alignItems: 'center',

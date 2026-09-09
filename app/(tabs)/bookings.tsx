@@ -1,15 +1,27 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Platform, Pressable, RefreshControl, StyleSheet } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Platform,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  TextInput,
+} from 'react-native';
 
+import { StarRatingDisplay, StarRatingInput } from '@/components/StarRating';
 import { Text, View } from '@/components/Themed';
 import { useAuth } from '@/contexts/AuthProvider';
 import { getFunctionErrorMessage } from '@/lib/functionsError';
 import { supabase } from '@/lib/supabase';
-import type { Booking } from '@/types/database';
+import { Brand, CardShadow } from '@/constants/Brand';
+import type { Booking, Review } from '@/types/database';
 
 type BookingRow = Booking & {
   counterpartyName: string;
   isBuyer: boolean;
+  review: Review | null;
 };
 
 const STATUS_LABELS: Record<Booking['status'], string> = {
@@ -30,13 +42,20 @@ export default function BookingsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [refundingId, setRefundingId] = useState<string | null>(null);
+  const [reviewingBookingId, setReviewingBookingId] = useState<string | null>(null);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState('');
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
 
   const load = useCallback(async () => {
-    const { data, error: fetchError } = await supabase
-      .from('bookings')
-      .select('*')
-      .or(`buyer_id.eq.${userId},athlete_id.eq.${userId}`)
-      .order('scheduled_start', { ascending: true });
+    const [{ data, error: fetchError }, { data: myReviews }] = await Promise.all([
+      supabase
+        .from('bookings')
+        .select('*')
+        .or(`buyer_id.eq.${userId},athlete_id.eq.${userId}`)
+        .order('scheduled_start', { ascending: true }),
+      supabase.from('reviews').select('*').eq('buyer_id', userId),
+    ]);
 
     if (fetchError) {
       setError(fetchError.message);
@@ -52,6 +71,7 @@ export default function BookingsScreen() {
       : { data: [] };
 
     const nameById = new Map((profiles ?? []).map((p) => [p.id, p.full_name]));
+    const reviewByBookingId = new Map((myReviews ?? []).map((r) => [r.booking_id, r]));
 
     setError(null);
     setBookings(
@@ -59,6 +79,7 @@ export default function BookingsScreen() {
         ...b,
         isBuyer: b.buyer_id === userId,
         counterpartyName: nameById.get(b.buyer_id === userId ? b.athlete_id : b.buyer_id) ?? 'Unknown',
+        review: reviewByBookingId.get(b.id) ?? null,
       }))
     );
   }, [userId]);
@@ -117,6 +138,34 @@ export default function BookingsScreen() {
       { text: 'Back', style: 'cancel' },
       { text: 'Cancel & refund', style: 'destructive', onPress: doRefund },
     ]);
+  };
+
+  const startReview = (bookingId: string) => {
+    setReviewingBookingId(bookingId);
+    setReviewRating(0);
+    setReviewComment('');
+  };
+
+  const submitReview = async (booking: BookingRow) => {
+    if (reviewRating < 1) {
+      setError('Choose a star rating first.');
+      return;
+    }
+    setIsSubmittingReview(true);
+    const { error: reviewError } = await supabase.from('reviews').insert({
+      booking_id: booking.id,
+      athlete_id: booking.athlete_id,
+      buyer_id: userId,
+      rating: reviewRating,
+      comment: reviewComment.trim() || null,
+    });
+    setIsSubmittingReview(false);
+    if (reviewError) {
+      setError(reviewError.message);
+      return;
+    }
+    setReviewingBookingId(null);
+    await load();
   };
 
   if (isLoading) {
@@ -182,6 +231,49 @@ export default function BookingsScreen() {
               )}
             </Pressable>
           )}
+
+          {item.isBuyer &&
+            item.status === 'confirmed' &&
+            new Date(item.scheduled_end) < new Date() &&
+            (item.review ? (
+              <View style={styles.reviewGiven}>
+                <Text style={styles.reviewGivenLabel}>Your review</Text>
+                <StarRatingDisplay rating={item.review.rating} size={14} />
+                {item.review.comment && <Text style={styles.cardDetail}>{item.review.comment}</Text>}
+              </View>
+            ) : reviewingBookingId === item.id ? (
+              <View style={styles.reviewForm}>
+                <StarRatingInput value={reviewRating} onChange={setReviewRating} />
+                <TextInput
+                  style={styles.reviewInput}
+                  placeholder="Add a comment (optional)"
+                  value={reviewComment}
+                  onChangeText={setReviewComment}
+                  multiline
+                />
+                <View style={styles.reviewFormActions}>
+                  <Pressable
+                    style={styles.reviewCancelButton}
+                    onPress={() => setReviewingBookingId(null)}>
+                    <Text>Cancel</Text>
+                  </Pressable>
+                  <Pressable
+                    style={styles.reviewSubmitButton}
+                    onPress={() => submitReview(item)}
+                    disabled={isSubmittingReview}>
+                    {isSubmittingReview ? (
+                      <ActivityIndicator size="small" color="#fff" />
+                    ) : (
+                      <Text style={styles.cancelButtonText}>Submit review</Text>
+                    )}
+                  </Pressable>
+                </View>
+              </View>
+            ) : (
+              <Pressable style={styles.reviewPromptButton} onPress={() => startReview(item.id)}>
+                <Text style={styles.reviewPromptButtonText}>Leave a review</Text>
+              </Pressable>
+            ))}
         </View>
       )}
     />
@@ -218,12 +310,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   card: {
-    padding: 12,
+    padding: 14,
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 12,
+    borderColor: Brand.border,
+    borderRadius: 14,
     gap: 4,
     marginBottom: 12,
+    ...CardShadow,
   },
   cardTitle: {
     fontSize: 16,
@@ -240,7 +333,7 @@ const styles = StyleSheet.create({
     color: '#b45309',
   },
   statusGood: {
-    color: '#16a34a',
+    color: Brand.success,
   },
   statusMuted: {
     opacity: 0.5,
@@ -250,11 +343,62 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingVertical: 8,
     paddingHorizontal: 14,
-    borderRadius: 8,
-    backgroundColor: '#dc2626',
+    borderRadius: 10,
+    backgroundColor: Brand.danger,
   },
   cancelButtonText: {
     color: '#fff',
     fontWeight: '600',
+  },
+  reviewGiven: {
+    marginTop: 8,
+    gap: 4,
+  },
+  reviewGivenLabel: {
+    fontWeight: '600',
+    opacity: 0.7,
+  },
+  reviewPromptButton: {
+    marginTop: 8,
+    alignSelf: 'flex-start',
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: Brand.primary,
+  },
+  reviewPromptButtonText: {
+    color: Brand.primary,
+    fontWeight: '600',
+  },
+  reviewForm: {
+    marginTop: 8,
+    gap: 8,
+  },
+  reviewInput: {
+    borderWidth: 1,
+    borderColor: Brand.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    minHeight: 60,
+    textAlignVertical: 'top',
+  },
+  reviewFormActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  reviewCancelButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: Brand.border,
+  },
+  reviewSubmitButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    backgroundColor: Brand.primary,
   },
 });

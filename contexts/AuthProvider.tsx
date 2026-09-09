@@ -24,6 +24,8 @@ type AuthContextValue = {
     role: UserRole;
   }) => Promise<{ needsEmailConfirmation: boolean }>;
   signOut: () => Promise<void>;
+  sendPasswordReset: (email: string, redirectTo: string) => Promise<void>;
+  updatePassword: (newPassword: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -108,9 +110,28 @@ export function AuthProvider({ children }: PropsWithChildren) {
     if (error) throw error;
   }, []);
 
+  const sendPasswordReset = useCallback(async (email: string, redirectTo: string) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+    if (error) throw error;
+  }, []);
+
+  const updatePassword = useCallback(async (newPassword: string) => {
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw error;
+  }, []);
+
   const value = useMemo(
-    () => ({ session, profile, isLoading, signIn, signUp, signOut }),
-    [session, profile, isLoading, signIn, signUp, signOut]
+    () => ({
+      session,
+      profile,
+      isLoading,
+      signIn,
+      signUp,
+      signOut,
+      sendPasswordReset,
+      updatePassword,
+    }),
+    [session, profile, isLoading, signIn, signUp, signOut, sendPasswordReset, updatePassword]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput } from 'react-native';
 
 import { Text, View } from '@/components/Themed';
+import { Wordmark } from '@/components/Wordmark';
+import { Brand } from '@/constants/Brand';
 import { useAuth } from '@/contexts/AuthProvider';
 import type { UserRole } from '@/types/database';
 
@@ -41,69 +43,96 @@ export default function SignUpScreen() {
   if (confirmationSent) {
     return (
       <View style={styles.container}>
-        <Text style={styles.title}>Check your email</Text>
-        <Text>We sent a confirmation link to {email}. Confirm it, then sign in.</Text>
-        <Link href="/(auth)/sign-in" style={styles.link}>
-          <Text>Back to sign in</Text>
-        </Link>
+        <View style={styles.card}>
+          <Wordmark />
+          <Text style={styles.title}>Check your email</Text>
+          <Text style={styles.bodyText}>
+            We sent a confirmation link to {email}. Confirm it, then sign in.
+          </Text>
+          <Link href="/(auth)/sign-in" style={styles.link}>
+            <Text style={styles.linkText}>Back to sign in</Text>
+          </Link>
+        </View>
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Create your account</Text>
+      <View style={styles.card}>
+        <Wordmark />
+        <Text style={styles.title}>Create your account</Text>
 
-      <View style={styles.roleRow}>
-        <RoleOption label="I'm a buyer" selected={role === 'buyer'} onPress={() => setRole('buyer')} />
-        <RoleOption
-          label="I'm an athlete"
-          selected={role === 'athlete'}
-          onPress={() => setRole('athlete')}
+        <View style={styles.roleRow}>
+          <RoleOption label="I'm a buyer" selected={role === 'buyer'} onPress={() => setRole('buyer')} />
+          <RoleOption
+            label="I'm an athlete"
+            selected={role === 'athlete'}
+            onPress={() => setRole('athlete')}
+          />
+        </View>
+
+        <TextInput
+          style={styles.input}
+          placeholder="Full name"
+          placeholderTextColor="#9C8B8F"
+          autoComplete="name"
+          value={fullName}
+          onChangeText={setFullName}
         />
+        <TextInput
+          style={styles.input}
+          placeholder="Email"
+          placeholderTextColor="#9C8B8F"
+          autoCapitalize="none"
+          keyboardType="email-address"
+          autoComplete="email"
+          value={email}
+          onChangeText={setEmail}
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="Password"
+          placeholderTextColor="#9C8B8F"
+          secureTextEntry
+          autoComplete="password-new"
+          value={password}
+          onChangeText={setPassword}
+        />
+
+        {error && <Text style={styles.error}>{error}</Text>}
+
+        <Pressable
+          style={({ pressed }) => [
+            styles.button,
+            (isSubmitting || pressed) && styles.buttonPressed,
+            !email || !password || !fullName ? styles.buttonDisabled : null,
+          ]}
+          onPress={onSubmit}
+          disabled={isSubmitting || !email || !password || !fullName}>
+          {isSubmitting ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.buttonText}>Sign Up</Text>
+          )}
+        </Pressable>
+
+        <Text style={styles.legalText}>
+          By signing up, you agree to our{' '}
+          <Link href="/legal/terms">
+            <Text style={styles.legalLink}>Terms of Service</Text>
+          </Link>{' '}
+          and{' '}
+          <Link href="/legal/privacy">
+            <Text style={styles.legalLink}>Privacy Policy</Text>
+          </Link>
+          .
+        </Text>
+
+        <Link href="/(auth)/sign-in" style={styles.link}>
+          <Text style={styles.linkText}>Already have an account? Sign in</Text>
+        </Link>
       </View>
-
-      <TextInput
-        style={styles.input}
-        placeholder="Full name"
-        autoComplete="name"
-        value={fullName}
-        onChangeText={setFullName}
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Email"
-        autoCapitalize="none"
-        keyboardType="email-address"
-        autoComplete="email"
-        value={email}
-        onChangeText={setEmail}
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Password"
-        secureTextEntry
-        autoComplete="password-new"
-        value={password}
-        onChangeText={setPassword}
-      />
-
-      {error && <Text style={styles.error}>{error}</Text>}
-
-      <Pressable
-        style={[styles.button, isSubmitting && styles.buttonDisabled]}
-        onPress={onSubmit}
-        disabled={isSubmitting || !email || !password || !fullName}>
-        {isSubmitting ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.buttonText}>Sign Up</Text>
-        )}
-      </Pressable>
-
-      <Link href="/(auth)/sign-in" style={styles.link}>
-        <Text>Already have an account? Sign in</Text>
-      </Link>
     </View>
   );
 }
@@ -121,7 +150,7 @@ function RoleOption({
     <Pressable
       style={[styles.roleOption, selected && styles.roleOptionSelected]}
       onPress={onPress}>
-      <Text style={selected ? styles.roleOptionTextSelected : undefined}>{label}</Text>
+      <Text style={selected ? styles.roleOptionTextSelected : styles.roleOptionText}>{label}</Text>
     </Pressable>
   );
 }
@@ -130,63 +159,93 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
+    alignItems: 'center',
     padding: 24,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 380,
     gap: 12,
   },
   title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 12,
+    fontSize: 22,
+    fontWeight: '700',
+    marginTop: -4,
+    marginBottom: 4,
+  },
+  bodyText: {
+    opacity: 0.8,
   },
   roleRow: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 8,
+    marginBottom: 4,
   },
   roleOption: {
     flex: 1,
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: Brand.border,
+    borderRadius: 10,
     paddingVertical: 12,
     alignItems: 'center',
   },
   roleOptionSelected: {
-    borderColor: '#2f95dc',
-    backgroundColor: 'rgba(47,149,220,0.1)',
+    borderColor: Brand.primary,
+    backgroundColor: Brand.primaryMuted,
+  },
+  roleOptionText: {
+    opacity: 0.8,
   },
   roleOptionTextSelected: {
-    color: '#2f95dc',
+    color: Brand.primary,
     fontWeight: '600',
   },
   input: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    borderWidth: 1.5,
+    borderColor: Brand.border,
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
     fontSize: 16,
   },
   button: {
-    backgroundColor: '#2f95dc',
-    borderRadius: 8,
-    paddingVertical: 14,
+    backgroundColor: Brand.primary,
+    borderRadius: 10,
+    paddingVertical: 15,
     alignItems: 'center',
     marginTop: 8,
   },
+  buttonPressed: {
+    backgroundColor: Brand.primaryPressed,
+  },
   buttonDisabled: {
-    opacity: 0.6,
+    opacity: 0.5,
   },
   buttonText: {
     color: '#fff',
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
+    letterSpacing: 0.2,
   },
   error: {
-    color: '#dc2626',
+    color: Brand.danger,
   },
   link: {
-    marginTop: 16,
+    marginTop: 4,
     alignSelf: 'center',
+  },
+  linkText: {
+    color: Brand.primary,
+    fontWeight: '500',
+  },
+  legalText: {
+    marginTop: 4,
+    fontSize: 13,
+    opacity: 0.7,
+    textAlign: 'center',
+  },
+  legalLink: {
+    fontSize: 13,
+    color: Brand.primary,
   },
 });

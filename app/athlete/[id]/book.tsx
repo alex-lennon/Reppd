@@ -10,6 +10,7 @@ import { getFunctionErrorMessage } from '@/lib/functionsError';
 import { pollBookingConfirmed } from '@/lib/pollBookingConfirmed';
 import { supabase } from '@/lib/supabase';
 import type { AthleteDirectoryEntry, MinorSafeguardingMeasure } from '@/types/database';
+import { Brand } from '@/constants/Brand';
 
 const SLOT_HOURS = [9, 13, 17];
 const SLOT_DAYS_AHEAD = 7;
@@ -314,7 +315,7 @@ const styles = StyleSheet.create({
   rate: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#2f95dc',
+    color: Brand.primary,
     marginBottom: 12,
   },
   sectionTitle: {
@@ -327,17 +328,17 @@ const styles = StyleSheet.create({
   },
   slot: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
+    borderColor: Brand.border,
+    borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 14,
   },
   slotSelected: {
-    borderColor: '#2f95dc',
-    backgroundColor: 'rgba(47,149,220,0.1)',
+    borderColor: Brand.primary,
+    backgroundColor: Brand.primaryMuted,
   },
   slotTextSelected: {
-    color: '#2f95dc',
+    color: Brand.primary,
     fontWeight: '600',
   },
   safeguarding: {
@@ -350,18 +351,18 @@ const styles = StyleSheet.create({
   },
   safeguardingOption: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
+    borderColor: Brand.border,
+    borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 14,
   },
   error: {
-    color: '#dc2626',
+    color: Brand.danger,
     marginTop: 12,
   },
   confirmButton: {
-    backgroundColor: '#2f95dc',
-    borderRadius: 8,
+    backgroundColor: Brand.primary,
+    borderRadius: 10,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 20,
