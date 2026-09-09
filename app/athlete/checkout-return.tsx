@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { pollBookingConfirmed } from '@/lib/pollBookingConfirmed';
 import { Brand } from '@/constants/Brand';
+import { Fonts } from '@/constants/Fonts';
 
 // Stripe Checkout redirects here after payment. On web this is a real
 // full-page navigation (see book.tsx), so this screen owns the
@@ -86,6 +87,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     fontWeight: 'bold',
+    fontFamily: Fonts.display,
   },
   text: {
     textAlign: 'center',
@@ -103,5 +105,6 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+    fontFamily: Fonts.bodyBold,
   },
 });

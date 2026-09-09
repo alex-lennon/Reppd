@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthProvider';
 import { getFunctionErrorMessage } from '@/lib/functionsError';
 import { supabase } from '@/lib/supabase';
 import { Brand } from '@/constants/Brand';
+import { Fonts } from '@/constants/Fonts';
 
 export default function AthleteProfileScreen() {
   const { session } = useAuth();
@@ -272,6 +273,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: 'bold',
+    fontFamily: Fonts.display,
     marginBottom: 12,
   },
   photoPicker: {
@@ -324,6 +326,7 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+    fontFamily: Fonts.bodyBold,
   },
   error: {
     color: Brand.danger,
@@ -341,6 +344,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: '600',
+    fontFamily: Fonts.bodyBold,
   },
   payoutsHint: {
     opacity: 0.7,

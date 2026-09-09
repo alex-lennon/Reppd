@@ -4,6 +4,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { useAuth } from '@/contexts/AuthProvider';
 import { Brand } from '@/constants/Brand';
+import { Fonts } from '@/constants/Fonts';
 
 export default function AccountScreen() {
   const { session, profile, signOut } = useAuth();
@@ -42,6 +43,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: 'bold',
+    fontFamily: Fonts.display,
   },
   separator: {
     marginVertical: 30,
@@ -62,6 +64,7 @@ const styles = StyleSheet.create({
   buttonText: {
     color: '#fff',
     fontWeight: '600',
+    fontFamily: Fonts.bodyBold,
   },
   legalRow: {
     flexDirection: 'row',

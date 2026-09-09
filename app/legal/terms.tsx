@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import { Text, View } from '@/components/Themed';
 import { Brand } from '@/constants/Brand';
+import { Fonts } from '@/constants/Fonts';
 
 const LAST_UPDATED = '8 September 2026';
 
@@ -112,6 +113,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: 'bold',
+    fontFamily: Fonts.display,
   },
   updated: {
     opacity: 0.6,
@@ -124,6 +126,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 17,
     fontWeight: '600',
+    fontFamily: Fonts.bodyBold,
   },
   body: {
     lineHeight: 22,

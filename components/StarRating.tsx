@@ -2,6 +2,7 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { Text, View } from '@/components/Themed';
 import { Brand } from '@/constants/Brand';
+import { Fonts } from '@/constants/Fonts';
 
 export function StarRatingDisplay({
   rating,
@@ -61,6 +62,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   label: {
+    fontFamily: Fonts.mono,
     fontSize: 13,
     opacity: 0.7,
   },

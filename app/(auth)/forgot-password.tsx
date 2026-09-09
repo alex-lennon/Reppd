@@ -7,6 +7,7 @@ import { Text, View } from '@/components/Themed';
 import { Wordmark } from '@/components/Wordmark';
 import { Brand } from '@/constants/Brand';
 import { useAuth } from '@/contexts/AuthProvider';
+import { Fonts } from '@/constants/Fonts';
 
 export default function ForgotPasswordScreen() {
   const { sendPasswordReset } = useAuth();
@@ -111,6 +112,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: '700',
+    fontFamily: Fonts.display,
     marginTop: 4,
   },
   subtitle: {
@@ -142,6 +144,7 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '700',
+    fontFamily: Fonts.bodyBold,
     letterSpacing: 0.2,
   },
   error: {
@@ -154,5 +157,6 @@ const styles = StyleSheet.create({
   linkText: {
     color: Brand.primary,
     fontWeight: '500',
+    fontFamily: Fonts.bodyBold,
   },
 });

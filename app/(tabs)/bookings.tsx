@@ -17,6 +17,7 @@ import { getFunctionErrorMessage } from '@/lib/functionsError';
 import { supabase } from '@/lib/supabase';
 import { Brand, CardShadow } from '@/constants/Brand';
 import type { Booking, Review } from '@/types/database';
+import { Fonts } from '@/constants/Fonts';
 
 type BookingRow = Booking & {
   counterpartyName: string;
@@ -307,6 +308,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: 'bold',
+    fontFamily: Fonts.display,
     marginBottom: 12,
   },
   card: {
@@ -321,12 +323,14 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 16,
     fontWeight: '600',
+    fontFamily: Fonts.bodyBold,
   },
   cardDetail: {
     opacity: 0.7,
   },
   status: {
     fontWeight: '600',
+    fontFamily: Fonts.bodyBold,
     marginTop: 4,
   },
   statusPending: {
@@ -349,6 +353,7 @@ const styles = StyleSheet.create({
   cancelButtonText: {
     color: '#fff',
     fontWeight: '600',
+    fontFamily: Fonts.bodyBold,
   },
   reviewGiven: {
     marginTop: 8,
@@ -356,6 +361,7 @@ const styles = StyleSheet.create({
   },
   reviewGivenLabel: {
     fontWeight: '600',
+    fontFamily: Fonts.bodyBold,
     opacity: 0.7,
   },
   reviewPromptButton: {
@@ -370,6 +376,7 @@ const styles = StyleSheet.create({
   reviewPromptButtonText: {
     color: Brand.primary,
     fontWeight: '600',
+    fontFamily: Fonts.bodyBold,
   },
   reviewForm: {
     marginTop: 8,

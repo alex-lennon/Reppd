@@ -7,6 +7,7 @@ import { Wordmark } from '@/components/Wordmark';
 import { Brand } from '@/constants/Brand';
 import { useAuth } from '@/contexts/AuthProvider';
 import type { UserRole } from '@/types/database';
+import { Fonts } from '@/constants/Fonts';
 
 export default function SignUpScreen() {
   const { signUp } = useAuth();
@@ -170,6 +171,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     fontWeight: '700',
+    fontFamily: Fonts.display,
     marginTop: -4,
     marginBottom: 4,
   },
@@ -199,6 +201,7 @@ const styles = StyleSheet.create({
   roleOptionTextSelected: {
     color: Brand.primary,
     fontWeight: '600',
+    fontFamily: Fonts.bodyBold,
   },
   input: {
     borderWidth: 1.5,
@@ -225,6 +228,7 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '700',
+    fontFamily: Fonts.bodyBold,
     letterSpacing: 0.2,
   },
   error: {
@@ -237,6 +241,7 @@ const styles = StyleSheet.create({
   linkText: {
     color: Brand.primary,
     fontWeight: '500',
+    fontFamily: Fonts.bodyBold,
   },
   legalText: {
     marginTop: 4,

@@ -16,6 +16,7 @@ import { Text, View } from '@/components/Themed';
 import { Brand, CardShadow } from '@/constants/Brand';
 import { supabase } from '@/lib/supabase';
 import type { AthleteDirectoryEntry, AthleteRating } from '@/types/database';
+import { Fonts } from '@/constants/Fonts';
 
 export default function BrowseScreen() {
   const router = useRouter();
@@ -180,6 +181,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: 'bold',
+    fontFamily: Fonts.display,
     marginBottom: 12,
   },
   search: {
@@ -215,6 +217,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: Brand.primary,
     fontWeight: '600',
+    fontFamily: Fonts.bodyBold,
   },
   card: {
     flexDirection: 'row',
@@ -244,12 +247,14 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 16,
     fontWeight: '600',
+    fontFamily: Fonts.bodyBold,
   },
   sport: {
     opacity: 0.7,
   },
   rate: {
     fontWeight: '600',
+    fontFamily: Fonts.mono,
     color: Brand.primary,
   },
 });

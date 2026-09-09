@@ -9,6 +9,7 @@ import { Brand, CardShadow } from '@/constants/Brand';
 import { useAuth } from '@/contexts/AuthProvider';
 import { supabase } from '@/lib/supabase';
 import type { AthleteDirectoryEntry, AthleteRating, Review } from '@/types/database';
+import { Fonts } from '@/constants/Fonts';
 
 type ReviewWithReviewer = Review & { reviewerName: string };
 
@@ -204,10 +205,12 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 48,
     fontWeight: '700',
+    fontFamily: Fonts.bodyBold,
   },
   name: {
     fontSize: 24,
     fontWeight: '800',
+    fontFamily: Fonts.display,
   },
   sport: {
     fontSize: 15,
@@ -217,6 +220,7 @@ const styles = StyleSheet.create({
   rate: {
     fontSize: 17,
     fontWeight: '700',
+    fontFamily: Fonts.mono,
     color: Brand.primary,
     marginTop: 4,
   },
@@ -236,6 +240,7 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '700',
+    fontFamily: Fonts.bodyBold,
     letterSpacing: 0.2,
   },
   notBookable: {
@@ -249,6 +254,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 13,
     fontWeight: '700',
+    fontFamily: Fonts.bodyBold,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
     opacity: 0.5,
@@ -271,6 +277,7 @@ const styles = StyleSheet.create({
   achievementText: {
     color: Brand.primary,
     fontWeight: '600',
+    fontFamily: Fonts.bodyBold,
     fontSize: 13,
   },
   reviewList: {
@@ -291,6 +298,7 @@ const styles = StyleSheet.create({
   },
   reviewerName: {
     fontWeight: '600',
+    fontFamily: Fonts.bodyBold,
   },
   reviewComment: {
     opacity: 0.85,

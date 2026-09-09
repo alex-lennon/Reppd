@@ -11,6 +11,7 @@ import { pollBookingConfirmed } from '@/lib/pollBookingConfirmed';
 import { supabase } from '@/lib/supabase';
 import type { AthleteDirectoryEntry, MinorSafeguardingMeasure } from '@/types/database';
 import { Brand } from '@/constants/Brand';
+import { Fonts } from '@/constants/Fonts';
 
 const SLOT_HOURS = [9, 13, 17];
 const SLOT_DAYS_AHEAD = 7;
@@ -311,15 +312,18 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     fontWeight: 'bold',
+    fontFamily: Fonts.display,
   },
   rate: {
     fontSize: 16,
     fontWeight: '600',
+    fontFamily: Fonts.mono,
     color: Brand.primary,
     marginBottom: 12,
   },
   sectionTitle: {
     fontWeight: '600',
+    fontFamily: Fonts.bodyBold,
     marginTop: 12,
     marginBottom: 8,
   },
@@ -340,6 +344,7 @@ const styles = StyleSheet.create({
   slotTextSelected: {
     color: Brand.primary,
     fontWeight: '600',
+    fontFamily: Fonts.bodyBold,
   },
   safeguarding: {
     marginTop: 8,
@@ -374,6 +379,7 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+    fontFamily: Fonts.bodyBold,
   },
   successText: {
     textAlign: 'center',

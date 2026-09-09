@@ -1,3 +1,5 @@
+import { Anton_400Regular } from '@expo-google-fonts/anton';
+import { PublicSans_400Regular, PublicSans_700Bold } from '@expo-google-fonts/public-sans';
 import { useFonts } from 'expo-font';
 import { Stack, ThemeProvider, useRouter } from 'expo-router';
 import type { Theme } from 'expo-router';
@@ -61,6 +63,9 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const [loaded, error] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
+    Anton_400Regular,
+    PublicSans_400Regular,
+    PublicSans_700Bold,
   });
 
   // Expo Router uses Error Boundaries to catch errors in the navigation tree.
