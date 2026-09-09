@@ -130,6 +130,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      reviews: {
+        Row: {
+          id: string;
+          booking_id: string;
+          athlete_id: string;
+          buyer_id: string;
+          rating: number;
+          comment: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          athlete_id: string;
+          buyer_id: string;
+          rating: number;
+          comment?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          athlete_id?: string;
+          buyer_id?: string;
+          rating?: number;
+          comment?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       // Public-safe athlete browsing view; excludes stripe_connect_account_id.
@@ -148,6 +181,15 @@ export type Database = {
         };
         Relationships: [];
       };
+      // Aggregated rating summary per athlete, computed from reviews.
+      athlete_ratings: {
+        Row: {
+          athlete_id: string;
+          avg_rating: number;
+          review_count: number;
+        };
+        Relationships: [];
+      };
     };
     Functions: Record<string, never>;
     Enums: {
@@ -161,4 +203,6 @@ export type Database = {
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type AthleteProfile = Database["public"]["Tables"]["athlete_profiles"]["Row"];
 export type Booking = Database["public"]["Tables"]["bookings"]["Row"];
+export type Review = Database["public"]["Tables"]["reviews"]["Row"];
 export type AthleteDirectoryEntry = Database["public"]["Views"]["athlete_directory"]["Row"];
+export type AthleteRating = Database["public"]["Views"]["athlete_ratings"]["Row"];

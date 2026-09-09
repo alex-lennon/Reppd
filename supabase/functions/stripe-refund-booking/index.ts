@@ -69,12 +69,14 @@ Deno.serve(async (req) => {
 
     // reverse_transfer pulls the funds back from the athlete's connected
     // account too -- without it the platform account would eat the refund
-    // cost while the athlete keeps the payout. No application fee exists yet
-    // to reverse (see stripe-checkout-session), so refund_application_fee
-    // is left at its default.
+    // cost while the athlete keeps the payout. refund_application_fee
+    // likewise returns the platform's own commission (see
+    // stripe-checkout-session) to the buyer instead of the platform
+    // keeping a fee on a booking that never happened.
     await stripe.refunds.create({
       payment_intent: booking.stripe_payment_intent_id,
       reverse_transfer: true,
+      refund_application_fee: true,
     });
 
     // service-role: this is the one path allowed to move a booking out of

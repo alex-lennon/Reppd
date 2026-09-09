@@ -1,11 +1,14 @@
 // Creates a Stripe Checkout Session for a pending booking. Uses a destination
-// charge (buyer pays the platform, funds transfer immediately to the
-// athlete's connected account) -- the standard pattern for a marketplace
-// per Stripe's own guidance. No application fee is taken yet; add
-// `payment_intent_data.application_fee_amount` later for a platform cut.
+// charge (buyer pays the platform, funds transfer to the athlete's connected
+// account minus the platform's application fee) -- the standard pattern for
+// a marketplace per Stripe's own guidance.
 
 import { createClient } from "@supabase/supabase-js";
 import Stripe from "stripe";
+
+// Platform commission taken out of every booking via Stripe's application
+// fee. Keep in sync with stripe-refund-booking's refund_application_fee.
+const PLATFORM_COMMISSION_RATE = 0.2;
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -108,6 +111,9 @@ Deno.serve(async (req) => {
       ],
       payment_intent_data: {
         transfer_data: { destination: athleteProfile.stripe_connect_account_id },
+        application_fee_amount: Math.round(
+          booking.price_paid_gbp * 100 * PLATFORM_COMMISSION_RATE
+        ),
         metadata: { booking_id: booking.id },
       },
       // Stripe's minimum. An abandoned checkout should free the slot quickly
