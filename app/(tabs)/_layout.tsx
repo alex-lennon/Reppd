@@ -1,19 +1,19 @@
 import { SymbolView } from 'expo-symbols';
 import { Tabs } from 'expo-router';
 
-import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/components/useColorScheme';
 import { useClientOnlyValue } from '@/components/useClientOnlyValue';
+import { Colors } from '@/constants/Theme';
 import { useAuth } from '@/contexts/AuthProvider';
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
   const { profile } = useAuth();
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme].tint,
+        tabBarActiveTintColor: Colors.gold,
+        tabBarInactiveTintColor: Colors.goldMuted,
+        tabBarStyle: { backgroundColor: Colors.surface, borderTopColor: Colors.border },
         // Disable the static render of the header on web
         // to prevent a hydration error in React Navigation v6.
         headerShown: useClientOnlyValue(false, true),

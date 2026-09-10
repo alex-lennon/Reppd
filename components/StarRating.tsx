@@ -1,8 +1,6 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Text, View } from '@/components/Themed';
-import { Brand } from '@/constants/Brand';
-import { Fonts } from '@/constants/Fonts';
+import { Colors, Typography } from '@/constants/Theme';
 
 export function StarRatingDisplay({
   rating,
@@ -18,7 +16,7 @@ export function StarRatingDisplay({
     <View style={styles.row}>
       <View style={styles.stars}>
         {[1, 2, 3, 4, 5].map((n) => (
-          <Text key={n} style={{ fontSize: size, color: n <= rounded ? Brand.accent : Brand.border }}>
+          <Text key={n} style={{ fontSize: size, color: n <= rounded ? Colors.gold : Colors.border }}>
             ★
           </Text>
         ))}
@@ -44,7 +42,7 @@ export function StarRatingInput({
     <View style={styles.stars}>
       {[1, 2, 3, 4, 5].map((n) => (
         <Pressable key={n} onPress={() => onChange(n)} hitSlop={4}>
-          <Text style={{ fontSize: size, color: n <= value ? Brand.accent : Brand.border }}>★</Text>
+          <Text style={{ fontSize: size, color: n <= value ? Colors.gold : Colors.border }}>★</Text>
         </Pressable>
       ))}
     </View>
@@ -62,8 +60,8 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   label: {
-    fontFamily: Fonts.mono,
-    fontSize: 13,
-    opacity: 0.7,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.small,
+    color: Colors.textSecondary,
   },
 });

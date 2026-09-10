@@ -2,16 +2,15 @@ import * as Linking from 'expo-linking';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Text, View } from '@/components/Themed';
+import { Button } from '@/components/ui/Button';
+import { Colors, Radius, Spacing, Typography } from '@/constants/Theme';
 import { useAuth } from '@/contexts/AuthProvider';
 import { getFunctionErrorMessage } from '@/lib/functionsError';
 import { pollBookingConfirmed } from '@/lib/pollBookingConfirmed';
 import { supabase } from '@/lib/supabase';
 import type { AthleteDirectoryEntry, MinorSafeguardingMeasure } from '@/types/database';
-import { Brand } from '@/constants/Brand';
-import { Fonts } from '@/constants/Fonts';
 
 const SLOT_HOURS = [9, 13, 17];
 const SLOT_DAYS_AHEAD = 7;
@@ -163,7 +162,7 @@ export default function BookAthleteScreen() {
   if (isLoading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator />
+        <ActivityIndicator color={Colors.gold} />
       </View>
     );
   }
@@ -171,7 +170,7 @@ export default function BookAthleteScreen() {
   if (!athlete) {
     return (
       <View style={styles.centered}>
-        <Text>{error ?? 'Athlete not found.'}</Text>
+        <Text style={styles.bodyText}>{error ?? 'Athlete not found.'}</Text>
       </View>
     );
   }
@@ -179,7 +178,7 @@ export default function BookAthleteScreen() {
   if (!athlete.stripe_onboarding_complete) {
     return (
       <View style={styles.centered}>
-        <Text>{athlete.full_name} isn&apos;t accepting bookings yet.</Text>
+        <Text style={styles.bodyText}>{athlete.full_name} isn&apos;t accepting bookings yet.</Text>
       </View>
     );
   }
@@ -189,9 +188,7 @@ export default function BookAthleteScreen() {
       <View style={styles.centered}>
         <Text style={styles.title}>Booking confirmed</Text>
         <Text style={styles.successText}>Your call with {athlete.full_name} is booked and paid.</Text>
-        <Pressable style={styles.confirmButton} onPress={() => router.replace('/')}>
-          <Text style={styles.confirmButtonText}>Back to Browse</Text>
-        </Pressable>
+        <Button label="Back to Browse" onPress={() => router.replace('/')} />
       </View>
     );
   }
@@ -199,13 +196,11 @@ export default function BookAthleteScreen() {
   if (paymentPhase === 'awaiting_confirmation') {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator />
+        <ActivityIndicator color={Colors.gold} />
         <Text style={styles.successText}>
           Payment received — confirming your booking. This can take a few seconds.
         </Text>
-        <Pressable style={styles.confirmButton} onPress={() => router.replace('/')}>
-          <Text style={styles.confirmButtonText}>Back to Browse</Text>
-        </Pressable>
+        <Button label="Back to Browse" onPress={() => router.replace('/')} />
       </View>
     );
   }
@@ -213,8 +208,8 @@ export default function BookAthleteScreen() {
   if (paymentPhase === 'redirecting') {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator />
-        <Text>Opening secure payment…</Text>
+        <ActivityIndicator color={Colors.gold} />
+        <Text style={styles.bodyText}>Opening secure payment…</Text>
       </View>
     );
   }
@@ -224,15 +219,13 @@ export default function BookAthleteScreen() {
       <View style={styles.centered}>
         <Text style={styles.title}>Payment not completed</Text>
         {error && <Text style={styles.error}>{error}</Text>}
-        <Pressable style={styles.confirmButton} onPress={() => goToCheckout(bookingId)}>
-          <Text style={styles.confirmButtonText}>Try payment again</Text>
-        </Pressable>
+        <Button label="Try payment again" onPress={() => goToCheckout(bookingId)} />
       </View>
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
       <Text style={styles.title}>Book {athlete.full_name}</Text>
       <Text style={styles.rate}>£{athlete.hourly_rate_gbp} for 1 hour</Text>
 
@@ -245,7 +238,7 @@ export default function BookAthleteScreen() {
               key={slot.date.toISOString()}
               style={[styles.slot, isSelected && styles.slotSelected]}
               onPress={() => setSelectedSlot(slot.date)}>
-              <Text style={isSelected ? styles.slotTextSelected : undefined}>{slot.label}</Text>
+              <Text style={isSelected ? styles.slotTextSelected : styles.slotText}>{slot.label}</Text>
             </Pressable>
           );
         })}
@@ -264,7 +257,9 @@ export default function BookAthleteScreen() {
             ]}
             onPress={() => setSafeguardingMeasure('guardian_present')}>
             <Text
-              style={safeguardingMeasure === 'guardian_present' ? styles.slotTextSelected : undefined}>
+              style={
+                safeguardingMeasure === 'guardian_present' ? styles.slotTextSelected : styles.slotText
+              }>
               A parent/guardian will be present on the call
             </Text>
           </Pressable>
@@ -274,7 +269,8 @@ export default function BookAthleteScreen() {
               safeguardingMeasure === 'call_recorded' && styles.slotSelected,
             ]}
             onPress={() => setSafeguardingMeasure('call_recorded')}>
-            <Text style={safeguardingMeasure === 'call_recorded' ? styles.slotTextSelected : undefined}>
+            <Text
+              style={safeguardingMeasure === 'call_recorded' ? styles.slotTextSelected : styles.slotText}>
               The call will be recorded
             </Text>
           </Pressable>
@@ -283,106 +279,110 @@ export default function BookAthleteScreen() {
 
       {error && <Text style={styles.error}>{error}</Text>}
 
-      <Pressable
-        style={[styles.confirmButton, isSubmitting && styles.confirmButtonDisabled]}
+      <Button
+        label="Confirm and pay"
         onPress={onConfirm}
-        disabled={isSubmitting}>
-        {isSubmitting ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.confirmButtonText}>Confirm and pay</Text>
-        )}
-      </Pressable>
+        loading={isSubmitting}
+        disabled={isSubmitting}
+        style={styles.confirmButton}
+      />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    backgroundColor: Colors.background,
+  },
   centered: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
-    gap: 12,
+    padding: Spacing.xl,
+    gap: Spacing.md,
+    backgroundColor: Colors.background,
   },
   container: {
-    padding: 24,
-    gap: 8,
+    padding: Spacing.xl,
+    paddingBottom: Spacing.xxxl,
+    gap: Spacing.sm,
+  },
+  bodyText: {
+    fontFamily: Typography.body,
+    color: Colors.textSecondary,
   },
   title: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    fontFamily: Fonts.display,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.h2,
+    color: Colors.textPrimary,
   },
   rate: {
-    fontSize: 16,
-    fontWeight: '600',
-    fontFamily: Fonts.mono,
-    color: Brand.primary,
-    marginBottom: 12,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.bodyLarge,
+    color: Colors.gold,
+    marginBottom: Spacing.md,
   },
   sectionTitle: {
-    fontWeight: '600',
-    fontFamily: Fonts.bodyBold,
-    marginTop: 12,
-    marginBottom: 8,
+    ...Typography.eyebrow,
+    color: Colors.gold,
+    marginTop: Spacing.md,
+    marginBottom: Spacing.sm,
   },
   slotList: {
-    gap: 8,
+    gap: Spacing.sm,
   },
   slot: {
-    borderWidth: 1,
-    borderColor: Brand.border,
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    borderRadius: Radius.md,
+    paddingVertical: Spacing.sm + 2,
+    paddingHorizontal: Spacing.md,
   },
   slotSelected: {
-    borderColor: Brand.primary,
-    backgroundColor: Brand.primaryMuted,
+    borderColor: Colors.gold,
+    backgroundColor: 'rgba(212, 160, 44, 0.12)',
+  },
+  slotText: {
+    fontFamily: Typography.body,
+    fontSize: Typography.size.body,
+    color: Colors.textPrimary,
   },
   slotTextSelected: {
-    color: Brand.primary,
-    fontWeight: '600',
-    fontFamily: Fonts.bodyBold,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.body,
+    color: Colors.gold,
   },
   safeguarding: {
-    marginTop: 8,
-    gap: 8,
+    marginTop: Spacing.sm,
+    gap: Spacing.sm,
   },
   safeguardingHint: {
-    opacity: 0.7,
-    marginBottom: 4,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.body,
+    color: Colors.textSecondary,
+    marginBottom: Spacing.xs,
   },
   safeguardingOption: {
-    borderWidth: 1,
-    borderColor: Brand.border,
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    borderRadius: Radius.md,
+    paddingVertical: Spacing.sm + 2,
+    paddingHorizontal: Spacing.md,
   },
   error: {
-    color: Brand.danger,
-    marginTop: 12,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.small,
+    color: Colors.danger,
+    marginTop: Spacing.md,
   },
   confirmButton: {
-    backgroundColor: Brand.primary,
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginTop: 20,
-  },
-  confirmButtonDisabled: {
-    opacity: 0.6,
-  },
-  confirmButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-    fontFamily: Fonts.bodyBold,
+    marginTop: Spacing.xl,
   },
   successText: {
+    fontFamily: Typography.body,
+    fontSize: Typography.size.body,
+    color: Colors.textSecondary,
     textAlign: 'center',
-    marginBottom: 12,
+    marginBottom: Spacing.md,
   },
 });

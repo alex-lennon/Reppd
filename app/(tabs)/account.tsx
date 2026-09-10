@@ -1,25 +1,25 @@
 import { Link } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Text, View } from '@/components/Themed';
+import { Button } from '@/components/ui/Button';
+import { Header } from '@/components/ui/Header';
+import { Colors, Spacing, Typography } from '@/constants/Theme';
 import { useAuth } from '@/contexts/AuthProvider';
-import { Brand } from '@/constants/Brand';
-import { Fonts } from '@/constants/Fonts';
 
 export default function AccountScreen() {
   const { session, profile, signOut } = useAuth();
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Account</Text>
-      <View style={styles.separator} lightColor={Brand.border} darkColor="rgba(255,255,255,0.1)" />
-      <Text>{profile?.full_name ?? session?.user.email}</Text>
-      <Text>{session?.user.email}</Text>
+      <Header title="Account" align="center" />
+
+      <View style={styles.separator} />
+
+      <Text style={styles.name}>{profile?.full_name ?? session?.user.email}</Text>
+      <Text style={styles.email}>{session?.user.email}</Text>
       <Text style={styles.role}>{profile?.role}</Text>
 
-      <Pressable style={styles.button} onPress={() => signOut()}>
-        <Text style={styles.buttonText}>Sign Out</Text>
-      </Pressable>
+      <Button label="Sign Out" variant="outline" onPress={() => signOut()} style={styles.button} />
 
       <View style={styles.legalRow}>
         <Link href="/legal/terms">
@@ -38,41 +38,44 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    fontFamily: Fonts.display,
+    gap: Spacing.xs,
+    backgroundColor: Colors.background,
+    padding: Spacing.xl,
   },
   separator: {
-    marginVertical: 30,
+    marginVertical: Spacing.xxl,
     height: 1,
     width: '80%',
+    backgroundColor: Colors.border,
+  },
+  name: {
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.bodyLarge,
+    color: Colors.textPrimary,
+  },
+  email: {
+    fontFamily: Typography.body,
+    fontSize: Typography.size.body,
+    color: Colors.textSecondary,
   },
   role: {
+    fontFamily: Typography.body,
+    fontSize: Typography.size.small,
+    color: Colors.textSecondary,
     textTransform: 'capitalize',
-    opacity: 0.6,
   },
   button: {
-    marginTop: 24,
-    backgroundColor: Brand.danger,
-    borderRadius: 10,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-  },
-  buttonText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontFamily: Fonts.bodyBold,
+    marginTop: Spacing.xxl,
+    minWidth: 200,
   },
   legalRow: {
     flexDirection: 'row',
-    gap: 20,
-    marginTop: 32,
+    gap: Spacing.xl,
+    marginTop: Spacing.xxl,
   },
   legalLink: {
-    fontSize: 13,
-    color: Brand.primary,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.small,
+    color: Colors.gold,
   },
 });

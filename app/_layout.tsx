@@ -4,28 +4,28 @@ import { useFonts } from 'expo-font';
 import { Stack, ThemeProvider, useRouter } from 'expo-router';
 import type { Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 
-import { useColorScheme } from '@/components/useColorScheme';
-import { Brand } from '@/constants/Brand';
-import Colors from '@/constants/Colors';
+import { Colors as ThemeColors } from '@/constants/Theme';
 import { AuthProvider, useAuth } from '@/contexts/AuthProvider';
 import { supabase } from '@/lib/supabase';
 
 // React Navigation's own DefaultTheme/DarkTheme (stock blue/white/grey) would
 // otherwise paint the header bar, tab bar, and screen background underneath
-// our content -- built from Colors.ts/Brand.ts so that chrome matches instead
-// of just the Themed Text/View content sitting on top of it.
-const LightNavTheme: Theme = {
-  dark: false,
+// our content. Reppd is a single fixed dark maroon/gold brand rather than an
+// adaptive light/dark app, so there's just one nav theme, built from
+// constants/Theme.ts, applied regardless of the visitor's system setting.
+const AppNavTheme: Theme = {
+  dark: true,
   colors: {
-    primary: Brand.primary,
-    background: Colors.light.background,
-    card: Colors.light.background,
-    text: Colors.light.text,
-    border: Brand.border,
-    notification: Brand.primary,
+    primary: ThemeColors.gold,
+    background: ThemeColors.background,
+    card: ThemeColors.background,
+    text: ThemeColors.textPrimary,
+    border: ThemeColors.border,
+    notification: ThemeColors.gold,
   },
   fonts: {
     regular: { fontFamily: 'System', fontWeight: '400' },
@@ -33,19 +33,6 @@ const LightNavTheme: Theme = {
     bold: { fontFamily: 'System', fontWeight: '700' },
     heavy: { fontFamily: 'System', fontWeight: '800' },
   },
-};
-
-const DarkNavTheme: Theme = {
-  dark: true,
-  colors: {
-    primary: Brand.accent,
-    background: Colors.dark.background,
-    card: Colors.dark.background,
-    text: Colors.dark.text,
-    border: 'rgba(255,255,255,0.12)',
-    notification: Brand.accent,
-  },
-  fonts: LightNavTheme.fonts,
 };
 
 export {
@@ -85,7 +72,6 @@ export default function RootLayout() {
 }
 
 function RootLayoutNav() {
-  const colorScheme = useColorScheme();
   const { session, isLoading } = useAuth();
   const router = useRouter();
 
@@ -114,7 +100,8 @@ function RootLayoutNav() {
   }
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkNavTheme : LightNavTheme}>
+    <ThemeProvider value={AppNavTheme}>
+      <StatusBar style="light" />
       <Stack>
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -131,7 +118,7 @@ function RootLayoutNav() {
         <Stack.Screen name="legal/terms" options={{ title: 'Terms of Service' }} />
         {/* Reached via the PASSWORD_RECOVERY redirect above, which fires
             regardless of the session guards -- must stay outside both. */}
-        <Stack.Screen name="reset-password" options={{ title: 'Reset Password' }} />
+        <Stack.Screen name="reset-password" options={{ headerShown: false }} />
       </Stack>
     </ThemeProvider>
   );

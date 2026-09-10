@@ -1,11 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { Text, View } from '@/components/Themed';
+import { Button } from '@/components/ui/Button';
+import { Colors, Spacing, Typography } from '@/constants/Theme';
 import { pollBookingConfirmed } from '@/lib/pollBookingConfirmed';
-import { Brand } from '@/constants/Brand';
-import { Fonts } from '@/constants/Fonts';
 
 // Stripe Checkout redirects here after payment. On web this is a real
 // full-page navigation (see book.tsx), so this screen owns the
@@ -35,9 +34,7 @@ export default function CheckoutReturnScreen() {
       <View style={styles.container}>
         <Text style={styles.title}>Booking confirmed</Text>
         <Text style={styles.text}>Your call is booked and paid.</Text>
-        <Pressable style={styles.button} onPress={() => router.replace('/')}>
-          <Text style={styles.buttonText}>Back to Browse</Text>
-        </Pressable>
+        <Button label="Back to Browse" onPress={() => router.replace('/')} />
       </View>
     );
   }
@@ -49,9 +46,7 @@ export default function CheckoutReturnScreen() {
         <Text style={styles.text}>
           Confirming your booking — this can take a few seconds. Check Bookings shortly.
         </Text>
-        <Pressable style={styles.button} onPress={() => router.replace('/bookings')}>
-          <Text style={styles.buttonText}>Go to Bookings</Text>
-        </Pressable>
+        <Button label="Go to Bookings" onPress={() => router.replace('/bookings')} />
       </View>
     );
   }
@@ -61,16 +56,14 @@ export default function CheckoutReturnScreen() {
       <View style={styles.container}>
         <Text style={styles.title}>Payment not completed</Text>
         <Text style={styles.text}>You can try again from the athlete&apos;s booking page.</Text>
-        <Pressable style={styles.button} onPress={() => router.replace('/')}>
-          <Text style={styles.buttonText}>Back to Browse</Text>
-        </Pressable>
+        <Button label="Back to Browse" onPress={() => router.replace('/')} />
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <ActivityIndicator />
+      <ActivityIndicator color={Colors.gold} />
       <Text style={styles.text}>Returning to Reppd…</Text>
     </View>
   );
@@ -81,30 +74,19 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
-    gap: 12,
+    padding: Spacing.xl,
+    gap: Spacing.md,
+    backgroundColor: Colors.background,
   },
   title: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    fontFamily: Fonts.display,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.h2,
+    color: Colors.textPrimary,
   },
   text: {
+    fontFamily: Typography.body,
+    fontSize: Typography.size.body,
+    color: Colors.textSecondary,
     textAlign: 'center',
-    opacity: 0.8,
-  },
-  button: {
-    backgroundColor: Brand.primary,
-    borderRadius: 10,
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    alignItems: 'center',
-    marginTop: 12,
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-    fontFamily: Fonts.bodyBold,
   },
 });

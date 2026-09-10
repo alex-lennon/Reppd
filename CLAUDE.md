@@ -63,7 +63,10 @@ sessions know current state rather than re-discovering problems.
       Stripe payment — root cause not yet confirmed, under investigation.
 - [ ] Stripe Checkout defaults to USD instead of GBP.
 - [ ] No post-payment confirmation screen yet.
-- [ ] No visual design system applied — currently default/unstyled.
+- [x] Visual design system applied — dark maroon/gold brand theme
+      (`constants/Theme.ts`, `components/ui/{Button,Card,Header,TextField}.tsx`)
+      rolled out across every screen. The app is now a fixed dark theme
+      (no light/dark switching) to match the brand.
 - [ ] Athlete profile photos not yet supported (placeholder initials only).
 - [ ] Google Meet link generation not started (needs Google Cloud OAuth).
 - [x] Stripe Connect payments wired up and tested end-to-end.

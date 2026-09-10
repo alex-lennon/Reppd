@@ -1,15 +1,15 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import Head from 'expo-router/head';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { StarRatingDisplay } from '@/components/StarRating';
-import { Text, View } from '@/components/Themed';
-import { Brand, CardShadow } from '@/constants/Brand';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Colors, Radius, Spacing, Typography } from '@/constants/Theme';
 import { useAuth } from '@/contexts/AuthProvider';
 import { supabase } from '@/lib/supabase';
 import type { AthleteDirectoryEntry, AthleteRating, Review } from '@/types/database';
-import { Fonts } from '@/constants/Fonts';
 
 type ReviewWithReviewer = Review & { reviewerName: string };
 
@@ -67,7 +67,7 @@ export default function AthleteDetailScreen() {
   if (isLoading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator />
+        <ActivityIndicator color={Colors.gold} />
       </View>
     );
   }
@@ -75,7 +75,7 @@ export default function AthleteDetailScreen() {
   if (error || !athlete) {
     return (
       <View style={styles.centered}>
-        <Text>{error ?? 'Athlete not found.'}</Text>
+        <Text style={styles.bodyText}>{error ?? 'Athlete not found.'}</Text>
       </View>
     );
   }
@@ -85,7 +85,7 @@ export default function AthleteDetailScreen() {
     `Book a 1-hour video call with ${athlete.full_name}, ${athlete.sport} athlete, on Reppd.`;
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
       <Stack.Screen options={{ title: athlete.full_name }} />
       <Head>
         <title>{athlete.full_name} — Reppd</title>
@@ -114,11 +114,11 @@ export default function AthleteDetailScreen() {
 
           {session?.user.id !== athlete.id &&
             (athlete.stripe_onboarding_complete ? (
-              <Pressable
-                style={({ pressed }) => [styles.bookButton, pressed && styles.bookButtonPressed]}
-                onPress={() => router.push(`/athlete/${athlete.id}/book`)}>
-                <Text style={styles.bookButtonText}>Book a call</Text>
-              </Pressable>
+              <Button
+                label="Book a call"
+                onPress={() => router.push(`/athlete/${athlete.id}/book`)}
+                style={styles.bookButton}
+              />
             ) : (
               <Text style={styles.notBookable}>Not yet accepting bookings.</Text>
             ))}
@@ -149,13 +149,13 @@ export default function AthleteDetailScreen() {
             <Text style={styles.sectionTitle}>Reviews</Text>
             <View style={styles.reviewList}>
               {reviews.map((review) => (
-                <View key={review.id} style={styles.reviewCard}>
+                <Card key={review.id} style={styles.reviewCard}>
                   <View style={styles.reviewHeader}>
                     <Text style={styles.reviewerName}>{review.reviewerName}</Text>
                     <StarRatingDisplay rating={review.rating} size={12} />
                   </View>
                   {review.comment && <Text style={styles.reviewComment}>{review.comment}</Text>}
-                </View>
+                </Card>
               ))}
             </View>
           </View>
@@ -166,19 +166,28 @@ export default function AthleteDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    backgroundColor: Colors.background,
+  },
   centered: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: Colors.background,
+  },
+  bodyText: {
+    fontFamily: Typography.body,
+    color: Colors.textSecondary,
   },
   container: {
-    padding: 24,
+    padding: Spacing.xl,
     alignItems: 'center',
+    paddingBottom: Spacing.xxxl,
   },
   column: {
     width: '100%',
     maxWidth: 480,
-    gap: 28,
+    gap: Spacing.xxl,
   },
   hero: {
     alignItems: 'center',
@@ -188,108 +197,90 @@ const styles = StyleSheet.create({
     width: 132,
     height: 132,
     borderRadius: 66,
-    marginBottom: 10,
+    marginBottom: Spacing.sm,
     borderWidth: 3,
-    borderColor: Brand.primaryMuted,
+    borderColor: Colors.gold,
   },
   photoPlaceholder: {
     width: 132,
     height: 132,
     borderRadius: 66,
-    backgroundColor: Brand.primary,
+    backgroundColor: Colors.surfaceRaised,
+    borderWidth: 3,
+    borderColor: Colors.gold,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 10,
+    marginBottom: Spacing.sm,
   },
   photoInitial: {
-    color: '#fff',
+    fontFamily: Typography.bodyBold,
     fontSize: 48,
-    fontWeight: '700',
-    fontFamily: Fonts.bodyBold,
+    color: Colors.gold,
   },
   name: {
-    fontSize: 24,
-    fontWeight: '800',
-    fontFamily: Fonts.display,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.h2,
+    color: Colors.textPrimary,
   },
   sport: {
-    fontSize: 15,
-    opacity: 0.65,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.subtitle,
+    color: Colors.textSecondary,
     marginBottom: 2,
   },
   rate: {
-    fontSize: 17,
-    fontWeight: '700',
-    fontFamily: Fonts.mono,
-    color: Brand.primary,
-    marginTop: 4,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.subtitle,
+    color: Colors.gold,
+    marginTop: Spacing.xs,
   },
   bookButton: {
     alignSelf: 'stretch',
-    backgroundColor: Brand.primary,
-    borderRadius: 10,
-    paddingVertical: 15,
-    alignItems: 'center',
-    marginTop: 18,
     width: '100%',
-  },
-  bookButtonPressed: {
-    backgroundColor: Brand.primaryPressed,
-  },
-  bookButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '700',
-    fontFamily: Fonts.bodyBold,
-    letterSpacing: 0.2,
+    marginTop: Spacing.lg,
   },
   notBookable: {
-    marginTop: 16,
-    opacity: 0.6,
+    fontFamily: Typography.body,
+    color: Colors.textSecondary,
+    marginTop: Spacing.md,
   },
   section: {
     alignSelf: 'stretch',
-    gap: 10,
+    gap: Spacing.sm,
   },
   sectionTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    fontFamily: Fonts.bodyBold,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-    opacity: 0.5,
+    ...Typography.eyebrow,
+    color: Colors.gold,
   },
   bio: {
+    fontFamily: Typography.body,
+    fontSize: Typography.size.body,
     lineHeight: 22,
-    opacity: 0.9,
+    color: Colors.textPrimary,
   },
   achievementRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: Spacing.sm,
   },
   achievementPill: {
-    backgroundColor: Brand.primaryMuted,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    backgroundColor: 'rgba(212, 160, 44, 0.12)',
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.pill,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.xs + 2,
   },
   achievementText: {
-    color: Brand.primary,
-    fontWeight: '600',
-    fontFamily: Fonts.bodyBold,
-    fontSize: 13,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.small,
+    color: Colors.gold,
   },
   reviewList: {
-    gap: 10,
+    gap: Spacing.sm,
   },
   reviewCard: {
-    borderWidth: 1,
-    borderColor: Brand.border,
-    borderRadius: 12,
-    padding: 14,
     gap: 4,
-    ...CardShadow,
   },
   reviewHeader: {
     flexDirection: 'row',
@@ -297,10 +288,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   reviewerName: {
-    fontWeight: '600',
-    fontFamily: Fonts.bodyBold,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.body,
+    color: Colors.textPrimary,
   },
   reviewComment: {
-    opacity: 0.85,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.body,
+    color: Colors.textSecondary,
   },
 });

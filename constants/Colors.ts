@@ -1,21 +1,18 @@
-import { Brand } from './Brand';
+import { Colors as Theme } from './Theme';
 
-const tintColorLight = Brand.primary;
-const tintColorDark = Brand.accent;
+// Reppd is a single fixed dark-maroon/gold brand, not an adaptive
+// light/dark app -- both keys resolve to the same palette so existing
+// code that reads Colors[colorScheme] (via components/Themed) still works
+// without threading a redesign decision through every call site.
+const themed = {
+  text: Theme.textPrimary,
+  background: Theme.background,
+  tint: Theme.gold,
+  tabIconDefault: Theme.goldMuted,
+  tabIconSelected: Theme.gold,
+};
 
 export default {
-  light: {
-    text: '#231A1D',
-    background: '#FFFCFA',
-    tint: tintColorLight,
-    tabIconDefault: '#C9B8BC',
-    tabIconSelected: tintColorLight,
-  },
-  dark: {
-    text: '#F7F1EC',
-    background: '#171013',
-    tint: tintColorDark,
-    tabIconDefault: '#6B5A5E',
-    tabIconSelected: tintColorDark,
-  },
+  light: themed,
+  dark: themed,
 };

@@ -1,17 +1,18 @@
-// Reppd's brand palette, taken from the logo: a bold italic wordmark in gold
-// on deep maroon. Used for buttons, links, selected states, and accents
-// across the app (background/text still come from Colors.ts's light/dark
-// theme via components/Themed).
+import { Colors as Theme } from './Theme';
+
+// Compatibility shim over constants/Theme.ts (the actual design system) for
+// any call site not yet migrated to import Theme directly. New code should
+// use Theme/Typography/Spacing/Radius from './Theme' instead.
 export const Brand = {
-  primary: '#7A1B2E',
-  primaryPressed: '#5C1220',
-  primaryMuted: 'rgba(122, 27, 46, 0.08)',
-  primaryMutedBorder: 'rgba(122, 27, 46, 0.35)',
-  accent: '#D4A72C',
-  danger: '#B3261E',
-  success: '#16a34a',
-  border: '#E7DED8',
-  surfaceMuted: '#F7F1EC',
+  primary: Theme.gold,
+  primaryPressed: '#B98A22',
+  primaryMuted: 'rgba(212, 160, 44, 0.12)',
+  primaryMutedBorder: Theme.border,
+  accent: Theme.gold,
+  danger: Theme.danger,
+  success: Theme.success,
+  border: Theme.border,
+  surfaceMuted: Theme.surface,
 };
 
 // Spread onto a card's style array for a subtle lift instead of a flat

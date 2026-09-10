@@ -1,21 +1,20 @@
 import { Image, StyleSheet } from 'react-native';
 
-// The actual logo lockup (gold wordmark on its own maroon backing), sized by
-// height with the source's native ~2:1 aspect ratio -- it carries its own
-// background so it reads as a small badge wherever it's placed.
+// The gold wordmark on a transparent background, sized by height at the
+// source's native ~2:1 aspect ratio -- sits directly on the page background
+// rather than carrying its own backing box.
 export function Wordmark({ height = 52 }: { height?: number }) {
   return (
     <Image
-      source={require('@/assets/images/logo-wordmark.png')}
-      style={[styles.image, { height, width: height * 2, marginBottom: height * 0.15 }]}
-      resizeMode="cover"
+      source={require('@/assets/images/logo-wordmark-transparent.png')}
+      style={[styles.image, { height, width: height * 2 }]}
+      resizeMode="contain"
     />
   );
 }
 
 const styles = StyleSheet.create({
   image: {
-    borderRadius: 10,
     alignSelf: 'center',
   },
 });

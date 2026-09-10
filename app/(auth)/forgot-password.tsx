@@ -1,13 +1,14 @@
 import * as Linking from 'expo-linking';
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, TextInput } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text, View } from '@/components/Themed';
+import { Button } from '@/components/ui/Button';
+import { TextField } from '@/components/ui/TextField';
 import { Wordmark } from '@/components/Wordmark';
-import { Brand } from '@/constants/Brand';
+import { Colors, Spacing, Typography } from '@/constants/Theme';
 import { useAuth } from '@/contexts/AuthProvider';
-import { Fonts } from '@/constants/Fonts';
 
 export default function ForgotPasswordScreen() {
   const { sendPasswordReset } = useAuth();
@@ -37,9 +38,9 @@ export default function ForgotPasswordScreen() {
 
   if (sent) {
     return (
-      <View style={styles.container}>
+      <SafeAreaView style={styles.container}>
         <View style={styles.card}>
-          <Wordmark height={36} />
+          <Wordmark height={44} />
           <Text style={styles.title}>Check your email</Text>
           <Text style={styles.subtitle}>
             If an account exists for {email}, we&apos;ve sent a link to reset your password.
@@ -48,115 +49,95 @@ export default function ForgotPasswordScreen() {
             <Text style={styles.linkText}>Back to sign in</Text>
           </Link>
         </View>
-      </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <View style={styles.card}>
-        <Wordmark height={36} />
+        <Wordmark height={44} />
         <Text style={styles.title}>Reset your password</Text>
         <Text style={styles.subtitle}>
           Enter your email and we&apos;ll send you a link to set a new password.
         </Text>
 
-        <TextInput
-          style={styles.input}
-          placeholder="Email"
-          placeholderTextColor="#9C8B8F"
-          autoCapitalize="none"
-          keyboardType="email-address"
-          autoComplete="email"
-          value={email}
-          onChangeText={setEmail}
-        />
+        <View style={styles.form}>
+          <TextField
+            placeholder="Email"
+            autoCapitalize="none"
+            keyboardType="email-address"
+            autoComplete="email"
+            value={email}
+            onChangeText={setEmail}
+          />
 
-        {error && <Text style={styles.error}>{error}</Text>}
+          {error && <Text style={styles.error}>{error}</Text>}
 
-        <Pressable
-          style={({ pressed }) => [
-            styles.button,
-            (isSubmitting || pressed) && styles.buttonPressed,
-            !email ? styles.buttonDisabled : null,
-          ]}
-          onPress={onSubmit}
-          disabled={isSubmitting || !email}>
-          {isSubmitting ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.buttonText}>Send reset link</Text>
-          )}
-        </Pressable>
+          <Button
+            label="Send reset link"
+            onPress={onSubmit}
+            loading={isSubmitting}
+            disabled={!email}
+            style={styles.submitButton}
+          />
+        </View>
 
         <Link href="/(auth)/sign-in" style={styles.link}>
           <Text style={styles.linkText}>Back to sign in</Text>
         </Link>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Colors.background,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
+    padding: Spacing.xl,
   },
   card: {
     width: '100%',
     maxWidth: 380,
-    gap: 12,
+    alignItems: 'center',
+    gap: Spacing.md,
   },
   title: {
-    fontSize: 20,
-    fontWeight: '700',
-    fontFamily: Fonts.display,
-    marginTop: 4,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.h2,
+    color: Colors.textPrimary,
+    marginTop: Spacing.md,
+    textAlign: 'center',
   },
   subtitle: {
-    opacity: 0.7,
-    marginBottom: 4,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.body,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: Spacing.xs,
   },
-  input: {
-    borderWidth: 1.5,
-    borderColor: Brand.border,
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-    fontSize: 16,
+  form: {
+    alignSelf: 'stretch',
+    gap: Spacing.md,
   },
-  button: {
-    backgroundColor: Brand.primary,
-    borderRadius: 10,
-    paddingVertical: 15,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  buttonPressed: {
-    backgroundColor: Brand.primaryPressed,
-  },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '700',
-    fontFamily: Fonts.bodyBold,
-    letterSpacing: 0.2,
+  submitButton: {
+    marginTop: Spacing.xs,
   },
   error: {
-    color: Brand.danger,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.small,
+    color: Colors.danger,
   },
   link: {
-    marginTop: 4,
+    marginTop: Spacing.xs,
     alignSelf: 'center',
   },
   linkText: {
-    color: Brand.primary,
-    fontWeight: '500',
-    fontFamily: Fonts.bodyBold,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.small,
+    color: Colors.gold,
   },
 });

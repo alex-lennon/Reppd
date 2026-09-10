@@ -2,14 +2,15 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Text, View } from '@/components/Themed';
+import { Button } from '@/components/ui/Button';
+import { Header } from '@/components/ui/Header';
+import { TextField } from '@/components/ui/TextField';
+import { Colors, Spacing, Typography } from '@/constants/Theme';
 import { useAuth } from '@/contexts/AuthProvider';
 import { getFunctionErrorMessage } from '@/lib/functionsError';
 import { supabase } from '@/lib/supabase';
-import { Brand } from '@/constants/Brand';
-import { Fonts } from '@/constants/Fonts';
 
 export default function AthleteProfileScreen() {
   const { session } = useAuth();
@@ -173,61 +174,61 @@ export default function AthleteProfileScreen() {
   if (isLoading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator />
+        <ActivityIndicator color={Colors.gold} />
       </View>
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>My Athlete Profile</Text>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
+      <Header title="My Profile" />
 
       <Pressable onPress={pickAndUploadPhoto} style={styles.photoPicker}>
         {photoUrl ? (
           <Image source={{ uri: photoUrl }} style={styles.photo} />
         ) : (
           <View style={styles.photoPlaceholder}>
-            <Text>Add photo</Text>
+            <Text style={styles.photoPlaceholderText}>Add photo</Text>
           </View>
         )}
         {isUploadingPhoto && (
           <View style={[StyleSheet.absoluteFill, styles.photoOverlay]}>
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={Colors.textPrimary} />
           </View>
         )}
       </Pressable>
 
-      <TextInput style={styles.input} placeholder="Sport (e.g. Marathon)" value={sport} onChangeText={setSport} />
-      <TextInput
-        style={[styles.input, styles.multiline]}
-        placeholder="Bio"
-        value={bio}
-        onChangeText={setBio}
-        multiline
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Achievements (comma separated)"
-        value={achievementsText}
-        onChangeText={setAchievementsText}
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Hourly rate (GBP)"
-        value={hourlyRateText}
-        onChangeText={setHourlyRateText}
-        keyboardType="decimal-pad"
-      />
+      <View style={styles.form}>
+        <TextField placeholder="Sport (e.g. Marathon)" value={sport} onChangeText={setSport} />
+        <TextField
+          style={styles.multiline}
+          placeholder="Bio"
+          value={bio}
+          onChangeText={setBio}
+          multiline
+        />
+        <TextField
+          placeholder="Achievements (comma separated)"
+          value={achievementsText}
+          onChangeText={setAchievementsText}
+        />
+        <TextField
+          placeholder="Hourly rate (GBP)"
+          value={hourlyRateText}
+          onChangeText={setHourlyRateText}
+          keyboardType="decimal-pad"
+        />
 
-      {error && <Text style={styles.error}>{error}</Text>}
-      {savedMessage && <Text style={styles.saved}>{savedMessage}</Text>}
+        {error && <Text style={styles.error}>{error}</Text>}
+        {savedMessage && <Text style={styles.saved}>{savedMessage}</Text>}
 
-      <Pressable
-        style={[styles.button, isSaving && styles.buttonDisabled]}
-        onPress={onSave}
-        disabled={isSaving || isUploadingPhoto}>
-        {isSaving ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Save</Text>}
-      </Pressable>
+        <Button
+          label="Save"
+          onPress={onSave}
+          loading={isSaving}
+          disabled={isSaving || isUploadingPhoto}
+        />
+      </View>
 
       <View style={styles.payoutsSection}>
         <Text style={styles.sectionTitle}>Payouts</Text>
@@ -241,18 +242,13 @@ export default function AthleteProfileScreen() {
                 : 'Set up Stripe to receive payment for your calls.'}
             </Text>
             {stripeError && <Text style={styles.error}>{stripeError}</Text>}
-            <Pressable
-              style={[styles.button, isStripeLoading && styles.buttonDisabled]}
+            <Button
+              label={stripeAccountId ? 'Continue Stripe setup' : 'Set up payouts with Stripe'}
+              variant="outline"
               onPress={onSetUpPayouts}
-              disabled={isStripeLoading}>
-              {isStripeLoading ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.buttonText}>
-                  {stripeAccountId ? 'Continue Stripe setup' : 'Set up payouts with Stripe'}
-                </Text>
-              )}
-            </Pressable>
+              loading={isStripeLoading}
+              disabled={isStripeLoading}
+            />
           </>
         )}
       </View>
@@ -261,24 +257,23 @@ export default function AthleteProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    backgroundColor: Colors.background,
+  },
   centered: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: Colors.background,
   },
   container: {
-    padding: 24,
-    gap: 12,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    fontFamily: Fonts.display,
-    marginBottom: 12,
+    padding: Spacing.xl,
+    paddingBottom: Spacing.xxxl,
+    gap: Spacing.lg,
   },
   photoPicker: {
     alignSelf: 'center',
-    marginBottom: 12,
+    marginVertical: Spacing.md,
   },
   photo: {
     width: 120,
@@ -289,10 +284,14 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 60,
-    borderWidth: 1,
-    borderColor: Brand.border,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  photoPlaceholderText: {
+    fontFamily: Typography.body,
+    color: Colors.textSecondary,
   },
   photoOverlay: {
     borderRadius: 60,
@@ -300,53 +299,38 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  input: {
-    borderWidth: 1,
-    borderColor: Brand.border,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
+  form: {
+    gap: Spacing.md,
   },
   multiline: {
     minHeight: 80,
     textAlignVertical: 'top',
   },
-  button: {
-    backgroundColor: Brand.primary,
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-    fontFamily: Fonts.bodyBold,
-  },
   error: {
-    color: Brand.danger,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.small,
+    color: Colors.danger,
   },
   saved: {
-    color: Brand.success,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.small,
+    color: Colors.success,
   },
   payoutsSection: {
-    marginTop: 24,
-    paddingTop: 16,
+    marginTop: Spacing.md,
+    paddingTop: Spacing.lg,
     borderTopWidth: 1,
-    borderTopColor: Brand.border,
-    gap: 8,
+    borderTopColor: Colors.border,
+    gap: Spacing.sm,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    fontFamily: Fonts.bodyBold,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.h3,
+    color: Colors.textPrimary,
   },
   payoutsHint: {
-    opacity: 0.7,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.body,
+    color: Colors.textSecondary,
   },
 });

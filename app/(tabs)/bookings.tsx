@@ -7,17 +7,19 @@ import {
   Pressable,
   RefreshControl,
   StyleSheet,
+  Text,
   TextInput,
+  View,
 } from 'react-native';
 
 import { StarRatingDisplay, StarRatingInput } from '@/components/StarRating';
-import { Text, View } from '@/components/Themed';
+import { Card } from '@/components/ui/Card';
+import { Header } from '@/components/ui/Header';
+import { Colors, Radius, Spacing, Typography } from '@/constants/Theme';
 import { useAuth } from '@/contexts/AuthProvider';
 import { getFunctionErrorMessage } from '@/lib/functionsError';
 import { supabase } from '@/lib/supabase';
-import { Brand, CardShadow } from '@/constants/Brand';
 import type { Booking, Review } from '@/types/database';
-import { Fonts } from '@/constants/Fonts';
 
 type BookingRow = Booking & {
   counterpartyName: string;
@@ -172,25 +174,28 @@ export default function BookingsScreen() {
   if (isLoading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator />
+        <ActivityIndicator color={Colors.gold} />
       </View>
     );
   }
 
   return (
     <FlatList
+      style={styles.screen}
       contentContainerStyle={styles.list}
       data={bookings}
       keyExtractor={(item) => item.id}
-      refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />}
-      ListHeaderComponent={<Text style={styles.title}>Bookings</Text>}
+      refreshControl={
+        <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={Colors.gold} />
+      }
+      ListHeaderComponent={<Header title="Bookings" />}
       ListEmptyComponent={
         <View style={styles.centered}>
-          <Text>{error ?? 'No bookings yet.'}</Text>
+          <Text style={styles.emptyText}>{error ?? 'No bookings yet.'}</Text>
         </View>
       }
       renderItem={({ item }) => (
-        <View style={styles.card}>
+        <Card style={styles.card}>
           <Text style={styles.cardTitle}>
             {item.isBuyer ? `Call with ${item.counterpartyName}` : `Booked by ${item.counterpartyName}`}
           </Text>
@@ -213,7 +218,7 @@ export default function BookingsScreen() {
               onPress={() => onCancel(item.id)}
               disabled={cancellingId === item.id}>
               {cancellingId === item.id ? (
-                <ActivityIndicator size="small" />
+                <ActivityIndicator size="small" color={Colors.textPrimary} />
               ) : (
                 <Text style={styles.cancelButtonText}>Cancel</Text>
               )}
@@ -226,7 +231,7 @@ export default function BookingsScreen() {
               onPress={() => onRefund(item.id)}
               disabled={refundingId === item.id}>
               {refundingId === item.id ? (
-                <ActivityIndicator size="small" />
+                <ActivityIndicator size="small" color={Colors.textPrimary} />
               ) : (
                 <Text style={styles.cancelButtonText}>Cancel & refund</Text>
               )}
@@ -248,6 +253,7 @@ export default function BookingsScreen() {
                 <TextInput
                   style={styles.reviewInput}
                   placeholder="Add a comment (optional)"
+                  placeholderTextColor={Colors.textSecondary}
                   value={reviewComment}
                   onChangeText={setReviewComment}
                   multiline
@@ -256,16 +262,16 @@ export default function BookingsScreen() {
                   <Pressable
                     style={styles.reviewCancelButton}
                     onPress={() => setReviewingBookingId(null)}>
-                    <Text>Cancel</Text>
+                    <Text style={styles.reviewCancelButtonText}>Cancel</Text>
                   </Pressable>
                   <Pressable
                     style={styles.reviewSubmitButton}
                     onPress={() => submitReview(item)}
                     disabled={isSubmittingReview}>
                     {isSubmittingReview ? (
-                      <ActivityIndicator size="small" color="#fff" />
+                      <ActivityIndicator size="small" color={Colors.textOnGold} />
                     ) : (
-                      <Text style={styles.cancelButtonText}>Submit review</Text>
+                      <Text style={styles.reviewSubmitButtonText}>Submit review</Text>
                     )}
                   </Pressable>
                 </View>
@@ -275,7 +281,7 @@ export default function BookingsScreen() {
                 <Text style={styles.reviewPromptButtonText}>Leave a review</Text>
               </Pressable>
             ))}
-        </View>
+        </Card>
       )}
     />
   );
@@ -295,117 +301,130 @@ function statusStyle(status: Booking['status']) {
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    backgroundColor: Colors.background,
+  },
   centered: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingTop: 60,
+    backgroundColor: Colors.background,
+  },
+  emptyText: {
+    fontFamily: Typography.body,
+    color: Colors.textSecondary,
   },
   list: {
-    padding: 16,
-    gap: 12,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    fontFamily: Fonts.display,
-    marginBottom: 12,
+    padding: Spacing.lg,
+    paddingBottom: Spacing.xxxl,
+    gap: Spacing.md,
   },
   card: {
-    padding: 14,
-    borderWidth: 1,
-    borderColor: Brand.border,
-    borderRadius: 14,
     gap: 4,
-    marginBottom: 12,
-    ...CardShadow,
+    marginTop: Spacing.md,
   },
   cardTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    fontFamily: Fonts.bodyBold,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.bodyLarge,
+    color: Colors.textPrimary,
   },
   cardDetail: {
-    opacity: 0.7,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.body,
+    color: Colors.textSecondary,
   },
   status: {
-    fontWeight: '600',
-    fontFamily: Fonts.bodyBold,
-    marginTop: 4,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.small,
+    marginTop: Spacing.xs,
   },
   statusPending: {
-    color: '#b45309',
+    color: '#E0A542',
   },
   statusGood: {
-    color: Brand.success,
+    color: Colors.success,
   },
   statusMuted: {
-    opacity: 0.5,
+    color: Colors.textSecondary,
   },
   cancelButton: {
-    marginTop: 8,
+    marginTop: Spacing.sm,
     alignSelf: 'flex-start',
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    backgroundColor: Brand.danger,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: Radius.md,
+    borderWidth: 1.5,
+    borderColor: Colors.danger,
   },
   cancelButtonText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontFamily: Fonts.bodyBold,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.small,
+    color: Colors.danger,
   },
   reviewGiven: {
-    marginTop: 8,
+    marginTop: Spacing.sm,
     gap: 4,
   },
   reviewGivenLabel: {
-    fontWeight: '600',
-    fontFamily: Fonts.bodyBold,
-    opacity: 0.7,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.small,
+    color: Colors.textSecondary,
   },
   reviewPromptButton: {
-    marginTop: 8,
+    marginTop: Spacing.sm,
     alignSelf: 'flex-start',
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Brand.primary,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: Radius.md,
+    borderWidth: 1.5,
+    borderColor: Colors.gold,
   },
   reviewPromptButtonText: {
-    color: Brand.primary,
-    fontWeight: '600',
-    fontFamily: Fonts.bodyBold,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.small,
+    color: Colors.gold,
   },
   reviewForm: {
-    marginTop: 8,
-    gap: 8,
+    marginTop: Spacing.sm,
+    gap: Spacing.sm,
   },
   reviewInput: {
-    borderWidth: 1,
-    borderColor: Brand.border,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
     minHeight: 60,
     textAlignVertical: 'top',
+    fontFamily: Typography.body,
+    color: Colors.textPrimary,
   },
   reviewFormActions: {
     flexDirection: 'row',
-    gap: 8,
+    gap: Spacing.sm,
   },
   reviewCancelButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Brand.border,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: Radius.md,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+  },
+  reviewCancelButtonText: {
+    fontFamily: Typography.body,
+    fontSize: Typography.size.small,
+    color: Colors.textSecondary,
   },
   reviewSubmitButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    backgroundColor: Brand.primary,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.gold,
+  },
+  reviewSubmitButtonText: {
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.small,
+    color: Colors.textOnGold,
   },
 });

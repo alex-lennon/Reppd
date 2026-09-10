@@ -1,13 +1,14 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text, View } from '@/components/Themed';
+import { Button } from '@/components/ui/Button';
+import { TextField } from '@/components/ui/TextField';
 import { Wordmark } from '@/components/Wordmark';
-import { Brand } from '@/constants/Brand';
+import { Colors, Radius, Spacing, Typography } from '@/constants/Theme';
 import { useAuth } from '@/contexts/AuthProvider';
 import type { UserRole } from '@/types/database';
-import { Fonts } from '@/constants/Fonts';
 
 export default function SignUpScreen() {
   const { signUp } = useAuth();
@@ -43,9 +44,9 @@ export default function SignUpScreen() {
 
   if (confirmationSent) {
     return (
-      <View style={styles.container}>
+      <SafeAreaView style={styles.container}>
         <View style={styles.card}>
-          <Wordmark />
+          <Wordmark height={44} />
           <Text style={styles.title}>Check your email</Text>
           <Text style={styles.bodyText}>
             We sent a confirmation link to {email}. Confirm it, then sign in.
@@ -54,14 +55,14 @@ export default function SignUpScreen() {
             <Text style={styles.linkText}>Back to sign in</Text>
           </Link>
         </View>
-      </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <View style={styles.card}>
-        <Wordmark />
+        <Wordmark height={44} />
         <Text style={styles.title}>Create your account</Text>
 
         <View style={styles.roleRow}>
@@ -73,50 +74,34 @@ export default function SignUpScreen() {
           />
         </View>
 
-        <TextInput
-          style={styles.input}
-          placeholder="Full name"
-          placeholderTextColor="#9C8B8F"
-          autoComplete="name"
-          value={fullName}
-          onChangeText={setFullName}
-        />
-        <TextInput
-          style={styles.input}
-          placeholder="Email"
-          placeholderTextColor="#9C8B8F"
-          autoCapitalize="none"
-          keyboardType="email-address"
-          autoComplete="email"
-          value={email}
-          onChangeText={setEmail}
-        />
-        <TextInput
-          style={styles.input}
-          placeholder="Password"
-          placeholderTextColor="#9C8B8F"
-          secureTextEntry
-          autoComplete="password-new"
-          value={password}
-          onChangeText={setPassword}
-        />
+        <View style={styles.form}>
+          <TextField placeholder="Full name" autoComplete="name" value={fullName} onChangeText={setFullName} />
+          <TextField
+            placeholder="Email"
+            autoCapitalize="none"
+            keyboardType="email-address"
+            autoComplete="email"
+            value={email}
+            onChangeText={setEmail}
+          />
+          <TextField
+            placeholder="Password"
+            secureTextEntry
+            autoComplete="password-new"
+            value={password}
+            onChangeText={setPassword}
+          />
 
-        {error && <Text style={styles.error}>{error}</Text>}
+          {error && <Text style={styles.error}>{error}</Text>}
 
-        <Pressable
-          style={({ pressed }) => [
-            styles.button,
-            (isSubmitting || pressed) && styles.buttonPressed,
-            !email || !password || !fullName ? styles.buttonDisabled : null,
-          ]}
-          onPress={onSubmit}
-          disabled={isSubmitting || !email || !password || !fullName}>
-          {isSubmitting ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.buttonText}>Sign Up</Text>
-          )}
-        </Pressable>
+          <Button
+            label="Sign Up"
+            onPress={onSubmit}
+            loading={isSubmitting}
+            disabled={!email || !password || !fullName}
+            style={styles.submitButton}
+          />
+        </View>
 
         <Text style={styles.legalText}>
           By signing up, you agree to our{' '}
@@ -134,7 +119,7 @@ export default function SignUpScreen() {
           <Text style={styles.linkText}>Already have an account? Sign in</Text>
         </Link>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -159,98 +144,86 @@ function RoleOption({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Colors.background,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
+    padding: Spacing.xl,
   },
   card: {
     width: '100%',
     maxWidth: 380,
-    gap: 12,
+    alignItems: 'center',
+    gap: Spacing.md,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '700',
-    fontFamily: Fonts.display,
-    marginTop: -4,
-    marginBottom: 4,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.h2,
+    color: Colors.textPrimary,
+    marginTop: Spacing.md,
+    marginBottom: Spacing.xs,
+    textAlign: 'center',
   },
   bodyText: {
-    opacity: 0.8,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.body,
+    color: Colors.textSecondary,
+    textAlign: 'center',
   },
   roleRow: {
     flexDirection: 'row',
-    gap: 8,
-    marginBottom: 4,
+    gap: Spacing.sm,
+    alignSelf: 'stretch',
   },
   roleOption: {
     flex: 1,
     borderWidth: 1.5,
-    borderColor: Brand.border,
-    borderRadius: 10,
-    paddingVertical: 12,
+    borderColor: Colors.border,
+    borderRadius: Radius.md,
+    paddingVertical: Spacing.md,
     alignItems: 'center',
   },
   roleOptionSelected: {
-    borderColor: Brand.primary,
-    backgroundColor: Brand.primaryMuted,
+    borderColor: Colors.gold,
+    backgroundColor: 'rgba(212, 160, 44, 0.12)',
   },
   roleOptionText: {
-    opacity: 0.8,
+    fontFamily: Typography.body,
+    color: Colors.textSecondary,
   },
   roleOptionTextSelected: {
-    color: Brand.primary,
-    fontWeight: '600',
-    fontFamily: Fonts.bodyBold,
+    fontFamily: Typography.bodyBold,
+    color: Colors.gold,
   },
-  input: {
-    borderWidth: 1.5,
-    borderColor: Brand.border,
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-    fontSize: 16,
+  form: {
+    alignSelf: 'stretch',
+    gap: Spacing.md,
   },
-  button: {
-    backgroundColor: Brand.primary,
-    borderRadius: 10,
-    paddingVertical: 15,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  buttonPressed: {
-    backgroundColor: Brand.primaryPressed,
-  },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '700',
-    fontFamily: Fonts.bodyBold,
-    letterSpacing: 0.2,
+  submitButton: {
+    marginTop: Spacing.xs,
   },
   error: {
-    color: Brand.danger,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.small,
+    color: Colors.danger,
   },
   link: {
-    marginTop: 4,
+    marginTop: Spacing.xs,
     alignSelf: 'center',
   },
   linkText: {
-    color: Brand.primary,
-    fontWeight: '500',
-    fontFamily: Fonts.bodyBold,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.small,
+    color: Colors.gold,
   },
   legalText: {
-    marginTop: 4,
-    fontSize: 13,
-    opacity: 0.7,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.small,
+    color: Colors.textSecondary,
     textAlign: 'center',
   },
   legalLink: {
-    fontSize: 13,
-    color: Brand.primary,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.small,
+    color: Colors.gold,
   },
 });

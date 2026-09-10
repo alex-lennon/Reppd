@@ -6,7 +6,8 @@
     "orientation": "portrait",
     "icon": "./assets/images/logo-square.png",
     "scheme": "reppd",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#2B0A0A",
     "ios": {
       "supportsTablet": true
     },
@@ -31,7 +32,7 @@
         {
           "image": "./assets/images/logo-square.png",
           "resizeMode": "contain",
-          "backgroundColor": "#450005"
+          "backgroundColor": "#2B0A0A"
         }
       ]
     ],

@@ -1,12 +1,13 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text, View } from '@/components/Themed';
+import { Button } from '@/components/ui/Button';
+import { TextField } from '@/components/ui/TextField';
 import { Wordmark } from '@/components/Wordmark';
-import { Brand } from '@/constants/Brand';
+import { Colors, Spacing, Typography } from '@/constants/Theme';
 import { useAuth } from '@/contexts/AuthProvider';
-import { Fonts } from '@/constants/Fonts';
 
 export default function SignInScreen() {
   const { signIn } = useAuth();
@@ -30,116 +31,125 @@ export default function SignInScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <View style={styles.card}>
-        <Wordmark />
-        <Text style={styles.subtitle}>Welcome back</Text>
+        <Wordmark height={56} />
+        <Text style={styles.tagline}>Athletes. For athletes.</Text>
 
-        <TextInput
-          style={styles.input}
-          placeholder="Email"
-          placeholderTextColor="#9C8B8F"
-          autoCapitalize="none"
-          keyboardType="email-address"
-          autoComplete="email"
-          value={email}
-          onChangeText={setEmail}
-        />
-        <TextInput
-          style={styles.input}
-          placeholder="Password"
-          placeholderTextColor="#9C8B8F"
-          secureTextEntry
-          autoComplete="password"
-          value={password}
-          onChangeText={setPassword}
-        />
+        <Text style={styles.title}>Log in</Text>
+        <Text style={styles.subtitle}>Access your account and explore the marketplace.</Text>
 
-        {error && <Text style={styles.error}>{error}</Text>}
+        <View style={styles.form}>
+          <TextField
+            placeholder="Email"
+            autoCapitalize="none"
+            keyboardType="email-address"
+            autoComplete="email"
+            value={email}
+            onChangeText={setEmail}
+          />
+          <TextField
+            placeholder="Password"
+            secureTextEntry
+            autoComplete="password"
+            value={password}
+            onChangeText={setPassword}
+          />
 
-        <Pressable
-          style={({ pressed }) => [
-            styles.button,
-            (isSubmitting || pressed) && styles.buttonPressed,
-            !email || !password ? styles.buttonDisabled : null,
-          ]}
-          onPress={onSubmit}
-          disabled={isSubmitting || !email || !password}>
-          {isSubmitting ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.buttonText}>Sign In</Text>
-          )}
-        </Pressable>
+          {error && <Text style={styles.error}>{error}</Text>}
 
-        <Link href="/(auth)/forgot-password" style={styles.link}>
-          <Text style={styles.linkText}>Forgot password?</Text>
-        </Link>
+          <Button
+            label="Sign In"
+            onPress={onSubmit}
+            loading={isSubmitting}
+            disabled={!email || !password}
+            style={styles.submitButton}
+          />
 
-        <Link href="/(auth)/sign-up" style={styles.link}>
-          <Text style={styles.linkText}>Don&apos;t have an account? Sign up</Text>
-        </Link>
+          <Link href="/(auth)/forgot-password" style={styles.link}>
+            <Text style={styles.linkText}>Forgot password?</Text>
+          </Link>
+        </View>
+
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>DON&apos;T HAVE AN ACCOUNT? </Text>
+          <Link href="/(auth)/sign-up">
+            <Text style={styles.footerLink}>SIGN UP</Text>
+          </Link>
+        </View>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Colors.background,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
+    padding: Spacing.xl,
   },
   card: {
     width: '100%',
     maxWidth: 380,
-    gap: 12,
+    alignItems: 'center',
+  },
+  tagline: {
+    ...Typography.eyebrow,
+    color: Colors.gold,
+    marginTop: Spacing.md,
+    marginBottom: Spacing.xxl,
+  },
+  title: {
+    fontFamily: Typography.body,
+    fontSize: Typography.size.h1,
+    color: Colors.textPrimary,
   },
   subtitle: {
-    fontSize: 15,
-    opacity: 0.6,
-    marginTop: -6,
-    marginBottom: 8,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.body,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    marginTop: Spacing.sm,
+    marginBottom: Spacing.xxl,
   },
-  input: {
-    borderWidth: 1.5,
-    borderColor: Brand.border,
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-    fontSize: 16,
+  form: {
+    width: '100%',
+    gap: Spacing.md,
   },
-  button: {
-    backgroundColor: Brand.primary,
-    borderRadius: 10,
-    paddingVertical: 15,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  buttonPressed: {
-    backgroundColor: Brand.primaryPressed,
-  },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '700',
-    fontFamily: Fonts.bodyBold,
-    letterSpacing: 0.2,
-  },
-  error: {
-    color: Brand.danger,
+  submitButton: {
+    marginTop: Spacing.sm,
   },
   link: {
-    marginTop: 4,
     alignSelf: 'center',
+    marginTop: Spacing.xs,
   },
   linkText: {
-    color: Brand.primary,
-    fontWeight: '500',
-    fontFamily: Fonts.bodyBold,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.small,
+    color: Colors.gold,
+  },
+  error: {
+    fontFamily: Typography.body,
+    fontSize: Typography.size.small,
+    color: Colors.danger,
+  },
+  footer: {
+    flexDirection: 'row',
+    marginTop: Spacing.xxl,
+  },
+  footerText: {
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.eyebrow,
+    letterSpacing: 1,
+    color: Colors.textSecondary,
+  },
+  footerLink: {
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.eyebrow,
+    letterSpacing: 1,
+    color: Colors.gold,
+    textDecorationLine: 'underline',
   },
 });

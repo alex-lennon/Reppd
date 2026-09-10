@@ -8,15 +8,17 @@ import {
   Pressable,
   RefreshControl,
   StyleSheet,
-  TextInput,
+  Text,
+  View,
 } from 'react-native';
 
 import { StarRatingDisplay } from '@/components/StarRating';
-import { Text, View } from '@/components/Themed';
-import { Brand, CardShadow } from '@/constants/Brand';
+import { Card } from '@/components/ui/Card';
+import { Header } from '@/components/ui/Header';
+import { TextField } from '@/components/ui/TextField';
+import { Colors, Radius, Spacing, Typography } from '@/constants/Theme';
 import { supabase } from '@/lib/supabase';
 import type { AthleteDirectoryEntry, AthleteRating } from '@/types/database';
-import { Fonts } from '@/constants/Fonts';
 
 export default function BrowseScreen() {
   const router = useRouter();
@@ -70,7 +72,7 @@ export default function BrowseScreen() {
   if (isLoading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator />
+        <ActivityIndicator color={Colors.gold} />
       </View>
     );
   }
@@ -85,21 +87,25 @@ export default function BrowseScreen() {
         />
       </Head>
       <FlatList
+        style={styles.screen}
         contentContainerStyle={styles.list}
         data={filteredAthletes}
         keyExtractor={(item) => item.id}
-        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />}
+        refreshControl={
+          <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={Colors.gold} />
+        }
         ListHeaderComponent={
           <View>
-            <Text style={styles.title}>Browse Athletes</Text>
-            <TextInput
-              style={styles.search}
-              placeholder="Search by name or sport"
-              value={query}
-              onChangeText={setQuery}
-              autoCapitalize="none"
-              clearButtonMode="while-editing"
-            />
+            <Header eyebrow="Athletes. For athletes." title="Browse" />
+            <View style={styles.searchWrap}>
+              <TextField
+                placeholder="Search by name or sport"
+                value={query}
+                onChangeText={setQuery}
+                autoCapitalize="none"
+                clearButtonMode="while-editing"
+              />
+            </View>
             {sports.length > 1 && (
               <View style={styles.chipRow}>
                 <Chip
@@ -121,17 +127,19 @@ export default function BrowseScreen() {
         }
         ListEmptyComponent={
           <View style={styles.centered}>
-            <Text>
+            <Text style={styles.emptyText}>
               {error ?? (athletes.length === 0 ? 'No athletes yet — check back soon.' : 'No athletes match your search.')}
             </Text>
           </View>
         }
         renderItem={({ item }) => (
-          <Pressable style={styles.card} onPress={() => router.push(`/athlete/${item.id}`)}>
+          <Card style={styles.card} onPress={() => router.push(`/athlete/${item.id}`)}>
             {item.photo_url ? (
               <Image source={{ uri: item.photo_url }} style={styles.photo} />
             ) : (
-              <View style={styles.photoPlaceholder} />
+              <View style={styles.photoPlaceholder}>
+                <Text style={styles.photoInitial}>{item.full_name.charAt(0).toUpperCase()}</Text>
+              </View>
             )}
             <View style={styles.cardInfo}>
               <Text style={styles.name}>{item.full_name}</Text>
@@ -144,7 +152,7 @@ export default function BrowseScreen() {
               )}
               <Text style={styles.rate}>£{item.hourly_rate_gbp}/hr</Text>
             </View>
-          </Pressable>
+          </Card>
         )}
       />
     </>
@@ -168,66 +176,60 @@ function Chip({
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    backgroundColor: Colors.background,
+  },
   centered: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingTop: 60,
+    backgroundColor: Colors.background,
+  },
+  emptyText: {
+    fontFamily: Typography.body,
+    color: Colors.textSecondary,
   },
   list: {
-    padding: 16,
-    gap: 12,
+    padding: Spacing.lg,
+    paddingBottom: Spacing.xxxl,
+    gap: Spacing.md,
   },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    fontFamily: Fonts.display,
-    marginBottom: 12,
-  },
-  search: {
-    borderWidth: 1,
-    borderColor: Brand.border,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 16,
-    marginBottom: 12,
+  searchWrap: {
+    marginTop: Spacing.lg,
+    marginBottom: Spacing.md,
   },
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 12,
+    gap: Spacing.sm,
+    marginBottom: Spacing.md,
   },
   chip: {
-    borderWidth: 1,
-    borderColor: Brand.border,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    borderRadius: Radius.pill,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.xs + 2,
   },
   chipSelected: {
-    borderColor: Brand.primary,
-    backgroundColor: Brand.primaryMuted,
+    borderColor: Colors.gold,
+    backgroundColor: Colors.gold,
   },
   chipText: {
-    fontSize: 13,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.small,
+    color: Colors.textSecondary,
   },
   chipTextSelected: {
-    fontSize: 13,
-    color: Brand.primary,
-    fontWeight: '600',
-    fontFamily: Fonts.bodyBold,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.small,
+    color: Colors.textOnGold,
   },
   card: {
     flexDirection: 'row',
-    gap: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: Brand.border,
-    borderRadius: 14,
+    gap: Spacing.md,
     alignItems: 'center',
-    ...CardShadow,
   },
   photo: {
     width: 64,
@@ -238,23 +240,33 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: Brand.surfaceMuted,
+    backgroundColor: Colors.surfaceRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoInitial: {
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.h3,
+    color: Colors.gold,
   },
   cardInfo: {
     flex: 1,
     gap: 2,
   },
   name: {
-    fontSize: 16,
-    fontWeight: '600',
-    fontFamily: Fonts.bodyBold,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.bodyLarge,
+    color: Colors.textPrimary,
   },
   sport: {
-    opacity: 0.7,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.body,
+    color: Colors.textSecondary,
   },
   rate: {
-    fontWeight: '600',
-    fontFamily: Fonts.mono,
-    color: Brand.primary,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.body,
+    color: Colors.gold,
+    marginTop: 2,
   },
 });

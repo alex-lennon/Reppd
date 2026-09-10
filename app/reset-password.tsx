@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text, View } from '@/components/Themed';
+import { Button } from '@/components/ui/Button';
+import { TextField } from '@/components/ui/TextField';
 import { Wordmark } from '@/components/Wordmark';
-import { Brand } from '@/constants/Brand';
+import { Colors, Spacing, Typography } from '@/constants/Theme';
 import { useAuth } from '@/contexts/AuthProvider';
-import { Fonts } from '@/constants/Fonts';
 
 // Reached by clicking the link in a password-reset email. Supabase's client
 // detects the recovery token in the URL and sets a temporary session before
@@ -53,117 +54,91 @@ export default function ResetPasswordScreen() {
 
   if (done) {
     return (
-      <View style={styles.container}>
+      <SafeAreaView style={styles.container}>
         <View style={styles.card}>
-          <Wordmark height={36} />
+          <Wordmark height={44} />
           <Text style={styles.title}>Password updated</Text>
           <Text style={styles.subtitle}>Your password has been changed. Sign in with your new password.</Text>
-          <Pressable
-            style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-            onPress={onContinue}>
-            <Text style={styles.buttonText}>Continue to sign in</Text>
-          </Pressable>
+          <Button label="Continue to sign in" onPress={onContinue} style={styles.submitButton} />
         </View>
-      </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <View style={styles.card}>
-        <Wordmark height={36} />
+        <Wordmark height={44} />
         <Text style={styles.title}>Set a new password</Text>
 
-        <TextInput
-          style={styles.input}
-          placeholder="New password"
-          placeholderTextColor="#9C8B8F"
-          secureTextEntry
-          autoComplete="password-new"
-          value={password}
-          onChangeText={setPassword}
-        />
-        <TextInput
-          style={styles.input}
-          placeholder="Confirm new password"
-          placeholderTextColor="#9C8B8F"
-          secureTextEntry
-          autoComplete="password-new"
-          value={confirmPassword}
-          onChangeText={setConfirmPassword}
-        />
+        <View style={styles.form}>
+          <TextField
+            placeholder="New password"
+            secureTextEntry
+            autoComplete="password-new"
+            value={password}
+            onChangeText={setPassword}
+          />
+          <TextField
+            placeholder="Confirm new password"
+            secureTextEntry
+            autoComplete="password-new"
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+          />
 
-        {error && <Text style={styles.error}>{error}</Text>}
+          {error && <Text style={styles.error}>{error}</Text>}
 
-        <Pressable
-          style={({ pressed }) => [
-            styles.button,
-            (isSubmitting || pressed) && styles.buttonPressed,
-            !password || !confirmPassword ? styles.buttonDisabled : null,
-          ]}
-          onPress={onSubmit}
-          disabled={isSubmitting || !password || !confirmPassword}>
-          {isSubmitting ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.buttonText}>Update password</Text>
-          )}
-        </Pressable>
+          <Button
+            label="Update password"
+            onPress={onSubmit}
+            loading={isSubmitting}
+            disabled={!password || !confirmPassword}
+            style={styles.submitButton}
+          />
+        </View>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Colors.background,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
+    padding: Spacing.xl,
   },
   card: {
     width: '100%',
     maxWidth: 380,
-    gap: 12,
+    alignItems: 'center',
+    gap: Spacing.md,
   },
   title: {
-    fontSize: 20,
-    fontWeight: '700',
-    fontFamily: Fonts.display,
-    marginTop: 4,
+    fontFamily: Typography.bodyBold,
+    fontSize: Typography.size.h2,
+    color: Colors.textPrimary,
+    marginTop: Spacing.md,
+    textAlign: 'center',
   },
   subtitle: {
-    opacity: 0.7,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.body,
+    color: Colors.textSecondary,
+    textAlign: 'center',
   },
-  input: {
-    borderWidth: 1.5,
-    borderColor: Brand.border,
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-    fontSize: 16,
+  form: {
+    alignSelf: 'stretch',
+    gap: Spacing.md,
   },
-  button: {
-    backgroundColor: Brand.primary,
-    borderRadius: 10,
-    paddingVertical: 15,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  buttonPressed: {
-    backgroundColor: Brand.primaryPressed,
-  },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '700',
-    fontFamily: Fonts.bodyBold,
-    letterSpacing: 0.2,
+  submitButton: {
+    marginTop: Spacing.xs,
   },
   error: {
-    color: Brand.danger,
+    fontFamily: Typography.body,
+    fontSize: Typography.size.small,
+    color: Colors.danger,
   },
 });
