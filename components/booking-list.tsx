@@ -1,0 +1,70 @@
+import { requireAccount } from "@/lib/account";
+import { ukLabel } from "@/lib/booking";
+import { money } from "@/lib/athletes";
+import { AccountForm } from "./account-form";
+import { changeBooking } from "@/app/book/[id]/actions";
+export async function BookingList() {
+  const { client, user } = await requireAccount();
+  const { data: bookings, error } = await client
+    .from("bookings")
+    .select("*")
+    .order("starts_at", { ascending: false })
+    .limit(100);
+  if (error) throw new Error("Your reservations could not be loaded.");
+  return (
+    <section>
+      <h2>Your reservations</h2>
+      <p>
+        Reservations are unpaid. Check this page for updates; email
+        notifications and video links are not yet available.
+      </p>
+      {!bookings?.length && (
+        <p>
+          No reservations yet. <a href="/athletes">Find your athlete ↗</a>
+        </p>
+      )}
+      {bookings?.map((b) => (
+        <article className="reservation-card" key={b.id}>
+          <p className="eyebrow">{b.status}</p>
+          <h3>{b.title}</h3>
+          <p>
+            {ukLabel(b.starts_at)} · {money(b.price_pence)}
+          </p>
+          <p>
+            {b.athlete_id === user.id
+              ? `Runner: ${b.runner_name}`
+              : `Athlete: ${b.athlete_name}`}
+          </p>
+          {b.notes && <p style={{ whiteSpace: "pre-wrap" }}>{b.notes}</p>}
+          {b.status === "confirmed" && (
+            <a href={`/bookings/${b.id}/calendar`}>Download calendar event ↗</a>
+          )}
+          {new Date(b.starts_at) > new Date() &&
+            ["requested", "confirmed"].includes(b.status) && (
+              <>
+                <AccountForm action={changeBooking} submit="Cancel reservation">
+                  <input type="hidden" name="id" value={b.id} />
+                  <input type="hidden" name="status" value="cancelled" />
+                </AccountForm>
+                {b.athlete_id === user.id && b.status === "requested" && (
+                  <>
+                    <AccountForm action={changeBooking} submit="Confirm time">
+                      <input type="hidden" name="id" value={b.id} />
+                      <input type="hidden" name="status" value="confirmed" />
+                    </AccountForm>
+                    <AccountForm
+                      action={changeBooking}
+                      submit="Decline request"
+                    >
+                      <input type="hidden" name="id" value={b.id} />
+                      <input type="hidden" name="status" value="declined" />
+                    </AccountForm>
+                  </>
+                )}
+              </>
+            )}
+        </article>
+      ))}
+    </section>
+  );
+}

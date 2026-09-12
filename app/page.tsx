@@ -1,143 +1,136 @@
 import Link from "next/link";
-import { AthleteCard } from "@/components/athlete-card";
-import { athletes } from "@/lib/athletes";
-export default function Home() {
+import { money } from "@/lib/athletes";
+import { listAthletes } from "@/lib/athlete-data";
+export const dynamic = "force-dynamic";
+import styles from "./editorial.module.css";
+
+export default async function Home() {
+  const athletes = (await listAthletes()).slice(0, 3);
   return (
-    <>
-      <section className="hero">
-        <div className="hero-copy">
-          <div className="eyebrow">
-            <span className="tiny-cross">+</span> THE NEXT STEP IS A
-            CONVERSATION
-          </div>
-          <h1>
-            Learn from
-            <br />
-            the miles
-            <br />
-            <em>ahead.</em>
-          </h1>
-          <p>
-            Real conversations with elite British runners.
-            <br className="desktop-only" /> Their experience. Your next
-            breakthrough.
-          </p>
-          <Link href="/athletes" className="button light">
-            Find your athlete <span>↗</span>
-          </Link>
-          <div className="hero-meta">
-            <span>01 / RUNNING, SHARED.</span>
-            <span>UK ENDURANCE</span>
-          </div>
+    <div className={styles.home}>
+      <section className={styles.opening}>
+        <div className={styles.issue}>
+          <span>UK DISTANCE RUNNING</span>
         </div>
-        <div className="hero-image">
-          <img
-            src="/images/hero.jpg"
-            alt="A distance runner training on an outdoor track"
-          />
-          <div className="image-label">
-            <span>EVERY RUNNER HAS A NEXT CHAPTER.</span>
-            <span>MAKE IT YOURS.</span>
-          </div>
-          <span className="vertical-caption">
-            REPPD / A DIFFERENT KIND OF RUNNING CONNECTION
-          </span>
+        <h1>
+          LEARN FROM
+          <br />
+          <span>THE FASTEST.</span>
+        </h1>
+        <div className={styles.intro}>
+          <p>
+            One-to-one conversations with elite runners. Find your next step.
+          </p>
+          <Link className={styles.cta} href="/athletes">
+            FIND YOUR ATHLETE <span>↗</span>
+          </Link>
         </div>
       </section>
-      <div className="ticker" aria-label="One to one. Runner to runner.">
-        <span>ELITE EXPERIENCE.</span>
-        <span className="asterisk">✳</span>
-        <span>HUMAN CONNECTION.</span>
-        <span className="asterisk">✳</span>
-        <span>YOUR NEXT CHAPTER.</span>
-      </div>
-      <section className="featured section-pad">
-        <div className="eyebrow">MEET THE PEOPLE BEHIND THE PERFORMANCES</div>
-        <div className="section-heading">
-          <h2>
-            Different distances.
-            <br />
-            Same <em>obsession.</em>
-          </h2>
-          <Link href="/athletes" className="text-link">
-            Explore all athletes ↗
-          </Link>
+      <section className={styles.roster} aria-labelledby="roster-heading">
+        <div className={styles.sectionLabel}>
+          <h2 id="roster-heading">THE START LIST</h2>
         </div>
-        <div className="athlete-grid">
+        <div className={styles.runners}>
           {athletes.map((a, i) => (
-            <AthleteCard key={a.id} athlete={a} index={i} />
+            <Link
+              href={`/athletes/${a.slug}`}
+              className={styles.runner}
+              key={a.id}
+            >
+              <div className={styles.portrait}>
+                <img
+                  src={a.image}
+                  alt={a.name}
+                  style={{ objectPosition: a.imagePosition }}
+                  loading={i === 0 ? "eager" : "lazy"}
+                />
+                <span className={styles.portraitArrow} aria-hidden="true">
+                  ↗
+                </span>
+                <h3>
+                  {a.name.split(" ")[0]}
+                  <br />
+                  {a.name.split(" ").slice(1).join(" ")}
+                </h3>
+              </div>
+              <div className={styles.runnerDetails}>
+                <span>{a.events[0]}</span>
+                <span>
+                  {a.consultations.length
+                    ? `From ${money(Math.min(...a.consultations.map((s) => s.pricePence)))}`
+                    : "Sessions coming soon"}{" "}
+                  ↗
+                </span>
+              </div>
+            </Link>
           ))}
         </div>
-        <p className="demo-note">
-          Preview roster · Fictional athletes and sample prices · Illustrative
-          stock photography
+        <p className={styles.preview}>
+          {athletes.length
+            ? "Individually approved. Experience worth sharing."
+            : "Our first athlete profiles are being prepared. Explore REPPD while the start list takes shape."}
         </p>
       </section>
-      <section className="intro section-pad" id="how-it-works">
-        <div className="eyebrow">01 — A LITTLE PERSPECTIVE GOES A LONG WAY</div>
-        <div className="intro-grid">
-          <h2>
-            You do the miles.
-            <br />
-            <span className="muted">Don’t do it all alone.</span>
-          </h2>
-          <div>
-            <p>
-              The race nerves. The plateau. The question your training plan
-              can’t answer. Talk to someone who’s been there, and taken it
-              further.
-            </p>
-            <p>
-              REPPD connects everyday runners with elite British athletes for
-              focused, one-to-one video conversations.
-            </p>
-          </div>
+      <section className={styles.manifesto}>
+        <div className={styles.manifestoPhoto}>
+          <img
+            src="/images/hero.jpg"
+            alt="Runner training on a track"
+            loading="lazy"
+          />
         </div>
-        <div className="steps">
+        <div className={styles.manifestoCopy}>
+          <h2>
+            FOR EVERY
+            <br />
+            <em>runner.</em>
+          </h2>
+          <p>
+            Talk training, racing or getting started. You don’t need to be fast
+            to book a call.
+          </p>
+          <Link href="/athletes" className="text-link">
+            Browse athletes ↗
+          </Link>
+        </div>
+      </section>
+      <section id="how-it-works" className={styles.how}>
+        <div className={styles.sectionLabel}>
+          <h2>HOW IT WORKS</h2>
+        </div>
+        <div className={styles.steps}>
           {[
             [
               "01",
-              "Find your person.",
-              "Discover a runner whose experience speaks to your next goal.",
+              "CHOOSE AN ATHLETE.",
+              "Browse their profiles and session types.",
             ],
-            [
-              "02",
-              "Make time for progress.",
-              "Choose a conversation that fits what you want to work on.",
-            ],
+            ["02", "PICK A TIME.", "Choose a session and an available time."],
             [
               "03",
-              "Take it into your next run.",
-              "Get a fresh perspective and practical ideas from someone who knows.",
+              "REQUEST YOUR SESSION.",
+              "Reserve a time for the athlete to confirm.",
             ],
-          ].map(([n, title, desc]) => (
+          ].map(([n, title, copy]) => (
             <div key={n}>
-              <span className="step-number">{n} /</span>
+              <span>{n} /</span>
               <h3>{title}</h3>
-              <p>{desc}</p>
+              <p>{copy}</p>
             </div>
           ))}
         </div>
+        <p className={styles.preview}>
+          Early access: reservations are unpaid and subject to athlete
+          confirmation. Payment and video links are not available yet.
+        </p>
       </section>
-      <section className="home-discover section-pad">
-        <div>
-          <div className="eyebrow">DIFFERENT JOURNEYS. SHARED AMBITION.</div>
-          <h2>
-            Find someone
-            <br />
-            who gets your <em>goal.</em>
-          </h2>
-        </div>
-        <div>
-          <p>
-            From your first confident 5K to the marathon you can’t stop thinking
-            about. Explore the people behind the performances.
-          </p>
-          <Link href="/athletes" className="button dark">
-            Meet the athletes <span>↗</span>
-          </Link>
-        </div>
+      <section className={styles.closing}>
+        <Link href="/athletes">
+          FIND YOUR
+          <br />
+          ATHLETE. <span>↗</span>
+        </Link>
       </section>
-    </>
+    </div>
   );
 }

@@ -1,76 +1,79 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-export function AuthForm({ mode }: { mode: "signup" | "login" }) {
+import { useActionState, useState } from "react";
+import { authenticate } from "@/app/auth/actions";
+export function AuthForm({
+  mode,
+  enabled = false,
+  confirmationFailed = false,
+  passwordUpdated = false,
+  next = "/dashboard",
+}: {
+  mode: "signup" | "login";
+  enabled?: boolean;
+  confirmationFailed?: boolean;
+  passwordUpdated?: boolean;
+  next?: string;
+}) {
   const signup = mode === "signup";
   const [show, setShow] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [forgot, setForgot] = useState(false);
+  const [state, action, pending] = useActionState(
+    authenticate.bind(null, mode),
+    {},
+  );
   return (
     <div className="auth-page">
       <aside className="auth-brand">
-        <div className="eyebrow">RUNNING IS PERSONAL. SO IS PROGRESS.</div>
-        <h2>
-          Your miles.
-          <br />
-          Their experience.
-          <br />
-          <em>New perspective.</em>
-        </h2>
-        <p>Connect with the runners who know what it takes.</p>
-        <img
-          src="/images/hero.jpg"
-          alt="A runner training on an outdoor track"
-        />
-        <span className="eyebrow auth-brand-footer">
-          REPPD / RUNNING, SHARED.
-        </span>
+        <h2>REPPD.</h2>
+        <img src="/images/hero.jpg" alt="Runner on a track" />
       </aside>
       <section className="auth-content">
         <Link href="/athletes" className="auth-back">
-          ← Back to athletes
+          ← Browse athletes
         </Link>
         <div className="auth-form-wrap">
-          <span className="eyebrow">
-            {signup ? "YOUR NEXT CHAPTER" : "GOOD TO SEE YOU AGAIN"}
-          </span>
-          <h1>{signup ? "Join REPPD." : "Welcome back."}</h1>
-          <p>
-            {signup
-              ? "A little perspective can take you a long way."
-              : "Find your next running conversation."}
-          </p>
-          <div className="form-notice">
-            Stage 1 preview. Use made-up details to try the form. Nothing is
-            sent or saved, and no account is created.
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setSubmitted(true);
-            }}
-          >
+          <h1>{signup ? "Create an account." : "Log in."}</h1>
+          {!enabled && (
+            <p className="form-notice">
+              {signup
+                ? "Registration opens soon. Existing members can log in below."
+                : "Accounts aren’t open yet. You can browse the athletes while we finish setup."}
+            </p>
+          )}
+          {confirmationFailed && (
+            <p role="alert" className="form-notice">
+              That confirmation link has expired or is invalid. Try logging in,
+              or request help.
+            </p>
+          )}
+          {passwordUpdated && (
+            <p role="status" className="form-success">
+              Password updated. You can log in now.
+            </p>
+          )}
+          <form action={action}>
+            <input type="hidden" name="next" value={next} />
             {signup && (
               <label>
-                Full name
+                Name
                 <input
                   name="name"
                   autoComplete="name"
+                  maxLength={100}
                   required
-                  placeholder="Your name"
-                  onChange={() => setSubmitted(false)}
+                  disabled={!enabled || pending}
                 />
               </label>
             )}
             <label>
-              Email address
+              Email
               <input
                 name="email"
                 type="email"
                 autoComplete="email"
+                maxLength={254}
                 required
-                placeholder="you@example.com"
-                onChange={() => setSubmitted(false)}
+                disabled={!enabled || pending}
               />
             </label>
             <label>
@@ -81,69 +84,54 @@ export function AuthForm({ mode }: { mode: "signup" | "login" }) {
                   aria-label="Password"
                   type={show ? "text" : "password"}
                   autoComplete={signup ? "new-password" : "current-password"}
-                  minLength={signup ? 8 : undefined}
+                  minLength={signup ? 12 : 1}
+                  maxLength={128}
                   required
-                  placeholder={
-                    signup ? "At least 8 characters" : "Your password"
-                  }
-                  onChange={() => setSubmitted(false)}
+                  disabled={!enabled || pending}
                 />
                 <button
                   type="button"
-                  aria-label={show ? "Hide password" : "Show password"}
                   aria-pressed={show}
                   onClick={() => setShow(!show)}
                 >
                   {show ? "Hide" : "Show"}
                 </button>
               </span>
+              {signup && <small>At least 12 characters.</small>}
             </label>
-            {!signup && (
-              <button
-                type="button"
-                className="forgot-button"
-                onClick={() => setForgot(!forgot)}
-              >
+            <button
+              className="button dark auth-submit"
+              disabled={!enabled || pending}
+            >
+              {pending ? "Please wait…" : signup ? "Create account" : "Log in"}
+            </button>
+            {!signup && enabled && (
+              <Link className="forgot-button" href="/forgot-password">
                 Forgot password?
-              </button>
+              </Link>
             )}
-            {forgot && (
-              <p className="form-notice" role="status">
-                Password reset will be available when real accounts are
-                connected. No reset email has been sent.
+            {state.error && (
+              <p role="alert" className="form-notice">
+                {state.error}
               </p>
             )}
-            <button className="button dark auth-submit" type="submit">
-              {signup ? "Try signup" : "Try login"} <span>↗</span>
-            </button>
-            {submitted && (
-              <div className="form-success" role="status">
-                <strong>
-                  {signup ? "Signup form checked." : "Login form checked."}
-                </strong>
-                <p>
-                  {signup
-                    ? "Your demo details passed validation. No account has been created."
-                    : "This demo has not authenticated you. Real login is coming in a later stage."}
-                </p>
-                <Link href="/athletes" className="text-link">
-                  Keep exploring athletes ↗
-                </Link>
-              </div>
+            {state.message && (
+              <p role="status" className="form-success">
+                {state.message}
+              </p>
             )}
           </form>
           <p className="auth-switch">
-            {signup ? "Already have an account?" : "New to REPPD?"}{" "}
-            <Link href={signup ? "/login" : "/signup"}>
-              {signup ? "Log in" : "Join REPPD"}
+            {signup ? "Already registered?" : "New to REPPD?"}{" "}
+            <Link
+              href={`${signup ? "/login" : "/signup"}?next=${encodeURIComponent(next)}`}
+            >
+              {signup ? "Log in" : "Create an account"}
             </Link>
           </p>
-          {signup && (
-            <p className="athlete-apply-note">
-              An elite runner? Athlete applications and manual approval will
-              open in a later stage.
-            </p>
-          )}
+          <p className="athlete-apply-note">
+            Elite athlete accounts are invitation-only.
+          </p>
         </div>
       </section>
     </div>

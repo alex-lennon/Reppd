@@ -1,0 +1,96 @@
+import { requireAccount } from "@/lib/account";
+import { notFound } from "next/navigation";
+import { AccountForm } from "@/components/account-form";
+import { reviewAthlete, enableAthlete } from "./actions";
+import styles from "@/app/dashboard/dashboard.module.css";
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Athlete approvals" };
+export default async function Admin() {
+  const { client, user } = await requireAccount();
+  const { data: admin } = await client
+    .from("site_admins")
+    .select("user_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!admin) notFound();
+  const [{ data: profiles, error }, { data: members, error: memberError }] =
+    await Promise.all([
+      client
+        .from("athlete_profiles")
+        .select("*")
+        .order("updated_at", { ascending: false }),
+      client
+        .from("members")
+        .select("id,full_name,role")
+        .order("created_at", { ascending: false }),
+    ]);
+  if (error || memberError)
+    throw new Error("The approval list could not be loaded.");
+  return (
+    <div className={styles.page}>
+      <a href="/dashboard">← My account</a>
+      <h1>Athlete approvals.</h1>
+      <div className={styles.grid}>
+        <section>
+          <h2>Give athlete access</h2>
+          <p>
+            Enable only athletes you have personally checked. They can then
+            prepare a private draft.
+          </p>
+          {members
+            ?.filter((m) => m.role === "runner")
+            .map((m) => (
+              <div className={styles.row} key={m.id}>
+                <strong>{m.full_name || "Unnamed account"}</strong>
+                <p>Account ID: {m.id}</p>
+                <AccountForm
+                  action={enableAthlete}
+                  submit="Enable athlete access"
+                >
+                  <input type="hidden" name="id" value={m.id} />
+                </AccountForm>
+              </div>
+            ))}
+        </section>
+        {profiles?.map((p) => (
+          <section key={p.athlete_id}>
+            <p>{p.status.toUpperCase()}</p>
+            <h2>{p.display_name}</h2>
+            {p.photo_path && (
+              <img
+                src={`/athlete-photo/${p.athlete_id}?v=${encodeURIComponent(p.updated_at)}`}
+                alt={p.display_name}
+                style={{ width: 160, height: 190, objectFit: "cover" }}
+              />
+            )}
+            <p>
+              {p.location} · {p.events.join(" / ")}
+            </p>
+            <p>{p.headline}</p>
+            <p style={{ whiteSpace: "pre-wrap" }}>{p.bio}</p>
+            <ul>
+              {p.achievements.map((x: string) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+            {p.status === "pending" && (
+              <AccountForm action={reviewAthlete} submit="Approve and publish">
+                <input type="hidden" name="id" value={p.athlete_id} />
+                <input type="hidden" name="approve" value="yes" />
+              </AccountForm>
+            )}
+            {p.status !== "draft" && (
+              <AccountForm
+                action={reviewAthlete}
+                submit="Return to draft / hide"
+              >
+                <input type="hidden" name="id" value={p.athlete_id} />
+                <input type="hidden" name="approve" value="no" />
+              </AccountForm>
+            )}
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}

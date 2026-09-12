@@ -26,6 +26,7 @@ export function Header() {
             Find an athlete
           </Link>
           <Link href="/#how-it-works">How it works</Link>
+          <Link href="/dashboard">My account</Link>
         </nav>
         <div className="header-account">
           <Link href="/login">Log in</Link>
@@ -51,6 +52,7 @@ export function Header() {
           {[
             ["/athletes", "Find an athlete"],
             ["/#how-it-works", "How it works"],
+            ["/dashboard", "My account"],
             ["/login", "Log in"],
             ["/signup", "Join REPPD"],
           ].map(([url, label]) => (
@@ -71,19 +73,13 @@ export function Footer() {
         <Link href="/" aria-label="REPPD home">
           <Logo />
         </Link>
-        <p>
-          Good conversations.
-          <br />
-          Better running.
-        </p>
         <Link href="/athletes" className="text-link">
           Find your athlete ↗
         </Link>
       </div>
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} REPPD</span>
-        <span>Built around the long run.</span>
-        <span>Stage 1 preview · Fictional athletes & sample prices</span>
+        <span>Early access · Reservations are unpaid</span>
       </div>
     </footer>
   );

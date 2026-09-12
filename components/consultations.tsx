@@ -3,8 +3,18 @@ import { useState } from "react";
 import Link from "next/link";
 import { type Athlete, money } from "@/lib/athletes";
 export function Consultations({ athlete }: { athlete: Athlete }) {
-  const [selected, setSelected] = useState(athlete.consultations[1].id);
+  const [selected, setSelected] = useState(athlete.consultations[0]?.id);
   const product = athlete.consultations.find((s) => s.id === selected)!;
+  if (!product)
+    return (
+      <section className="consultation-panel" id="sessions">
+        <h2>Sessions coming soon.</h2>
+        <p>
+          {athlete.name} is preparing their session options. Please check back
+          soon.
+        </p>
+      </section>
+    );
   return (
     <section className="consultation-panel" id="sessions">
       <div className="eyebrow">YOUR NEXT CONVERSATION</div>
@@ -50,13 +60,14 @@ export function Consultations({ athlete }: { athlete: Athlete }) {
           {product.minutes} min <span className="muted">/</span>{" "}
           {money(product.pricePence)}
         </span>
-        <span>Bookings open later</span>
+        <span>Choose a time</span>
       </div>
       <p className="booking-note">
-        This is a preview. Sessions can’t be booked or paid for yet.
+        Request a reservation. No payment is taken; your athlete will confirm in
+        your account.
       </p>
-      <Link href="/signup" className="text-link">
-        Explore the signup experience ↗
+      <Link href={`/book/${product.id}`} className="button dark">
+        View available times ↗
       </Link>
     </section>
   );

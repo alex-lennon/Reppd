@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { AthleteDirectory } from "@/components/athlete-directory";
+import { listAthletes } from "@/lib/athlete-data";
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Find your athlete" };
-export default function Athletes() {
+export default async function Athletes() {
+  const athletes = await listAthletes();
   return (
     <div className="page-wrap">
       <div className="eyebrow">THE PEOPLE BEHIND THE PERFORMANCES</div>
@@ -16,10 +19,9 @@ export default function Athletes() {
         </p>
       </div>
       <p className="demo-note">
-        Preview roster — fictional names, achievements and prices. Stock
-        photographs are illustrative; no athlete affiliation is implied.
+        Every athlete on REPPD is individually approved.
       </p>
-      <AthleteDirectory />
+      <AthleteDirectory athletes={athletes} />
     </div>
   );
 }

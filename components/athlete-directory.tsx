@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
-import { athletes, eventGroups } from "@/lib/athletes";
+import { type Athlete, eventGroups } from "@/lib/athletes";
 import { AthleteCard } from "./athlete-card";
-export function AthleteDirectory() {
+export function AthleteDirectory({ athletes }: { athletes: Athlete[] }) {
   const [query, setQuery] = useState("");
   const [event, setEvent] = useState("All events");
   const [sort, setSort] = useState("featured");
@@ -70,8 +70,16 @@ export function AthleteDirectory() {
         </div>
       ) : (
         <div className="empty-state">
-          <h2>No runners in this lane.</h2>
-          <p>Try another name, location or event.</p>
+          <h2>
+            {athletes.length
+              ? "No runners in this lane."
+              : "The start list is taking shape."}
+          </h2>
+          <p>
+            {athletes.length
+              ? "Try another name, location or event."
+              : "Our first athlete profiles are being prepared. Approved athletes will appear here."}
+          </p>
           <button
             className="button dark"
             onClick={() => {

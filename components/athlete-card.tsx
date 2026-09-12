@@ -16,7 +16,7 @@ export function AthleteCard({
       <div className="athlete-photo">
         <img
           src={athlete.image}
-          alt="Illustrative stock photograph for this fictional runner"
+          alt={athlete.name}
           style={{ objectPosition: athlete.imagePosition }}
           loading="lazy"
         />
@@ -31,17 +31,15 @@ export function AthleteCard({
         <span>{athlete.events[0]}</span>
         <span>{athlete.location}</span>
       </div>
-      <h3>
-        {athlete.name}
-        <span className="demo-badge">DEMO</span>
-      </h3>
+      <h3>{athlete.name}</h3>
       <p>{athlete.headline}</p>
       <div className="card-bottom">
         <span>1-to-1 video sessions</span>
         <span>
-          From{" "}
           <strong>
-            {money(Math.min(...athlete.consultations.map((s) => s.pricePence)))}
+            {athlete.consultations.length
+              ? `From ${money(Math.min(...athlete.consultations.map((s) => s.pricePence)))}`
+              : "Sessions coming soon"}
           </strong>
         </span>
       </div>

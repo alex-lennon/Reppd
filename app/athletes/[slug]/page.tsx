@@ -1,18 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { athletes, getAthlete } from "@/lib/athletes";
+import { findAthlete } from "@/lib/athlete-data";
 import { Consultations } from "@/components/consultations";
-export function generateStaticParams() {
-  return athletes.map((a) => ({ slug: a.slug }));
-}
+import styles from "@/app/editorial.module.css";
+export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const a = getAthlete(slug);
+  const a = await findAthlete(slug);
   return {
     title: a ? `${a.name} · Athlete profile` : "Athlete not found",
     description: a?.headline,
@@ -24,18 +23,14 @@ export default async function Profile({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const a = getAthlete(slug);
+  const a = await findAthlete(slug);
   if (!a) notFound();
   return (
-    <div className="profile-page page-wrap">
+    <div className={`profile-page page-wrap ${styles.profile}`}>
       <div className="profile-breadcrumb">
         <Link href="/athletes">← All athletes</Link>
-        <span>DEMO ATHLETE / {a.location.toUpperCase()}</span>
+        <span>REPPD ATHLETE / {a.location.toUpperCase()}</span>
       </div>
-      <p className="demo-note">
-        Fictional demo profile. Stock imagery and sample achievements; this
-        person is not a REPPD partner.
-      </p>
       <div className="profile-grid">
         <div>
           <div className="profile-title">
@@ -43,7 +38,7 @@ export default async function Profile({
             <h1>
               {a.name.split(" ")[0]}
               <br />
-              <span>{a.name.split(" ")[1]}.</span>
+              <span>{a.name.split(" ").slice(1).join(" ")}.</span>
             </h1>
             <p>{a.headline}</p>
             <a href="#sessions" className="mobile-session-link text-link">
@@ -53,7 +48,7 @@ export default async function Profile({
           <div className="profile-photo">
             <img
               src={a.image}
-              alt="Illustrative stock photo for this fictional athlete profile"
+              alt={a.name}
               style={{ objectPosition: a.imagePosition }}
             />
             <span>THE PERSON BEHIND THE PERFORMANCE.</span>

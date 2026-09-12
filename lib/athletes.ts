@@ -34,7 +34,7 @@ const sessions = (base: number): Consultation[] => [
   {
     id: "quick-questions",
     title: "Quick questions",
-    minutes: 20,
+    minutes: 15,
     pricePence: base,
     description:
       "One question. A fresh perspective. Talk through a specific training or racing challenge.",
@@ -43,7 +43,7 @@ const sessions = (base: number): Consultation[] => [
   {
     id: "training-consultation",
     title: "Training consultation",
-    minutes: 45,
+    minutes: 30,
     pricePence: base * 2,
     description:
       "Bring your training, your goals and your sticking points. Let’s find a clearer way forward.",
@@ -149,7 +149,8 @@ export function money(pence: number) {
   return new Intl.NumberFormat("en-GB", {
     style: "currency",
     currency: "GBP",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: pence % 100 ? 2 : 0,
+    maximumFractionDigits: 2,
   }).format(pence / 100);
 }
 export function getAthlete(slug: string) {

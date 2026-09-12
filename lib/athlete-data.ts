@@ -1,0 +1,70 @@
+import { createClient } from "@supabase/supabase-js";
+import { cache } from "react";
+import type { Athlete } from "./athletes";
+
+// Public reads deliberately use no user session: draft profiles stay private even for their owner.
+export function publicClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return null;
+  return createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (url, options) => fetch(url, { ...options, cache: "no-store" }),
+    },
+  });
+}
+export const listAthletes = cache(async (): Promise<Athlete[]> => {
+  const client = publicClient();
+  if (!client) return [];
+  const { data, error } = await client
+    .from("athlete_profiles")
+    .select(
+      "athlete_id,slug,display_name,bio,location,headline,events,achievements,photo_path",
+    )
+    .eq("status", "approved")
+    .order("display_name");
+  if (error)
+    throw new Error(
+      "The athlete directory is temporarily unavailable. Please try again.",
+    );
+  if (!data.length) return [];
+  const { data: sessions, error: sessionError } = await client
+    .from("session_types")
+    .select("id,athlete_id,title,description,minutes,price_pence")
+    .in(
+      "athlete_id",
+      data.map((p) => p.athlete_id),
+    )
+    .order("minutes");
+  if (sessionError) throw new Error("Session details could not be loaded.");
+  return data.map((p) => ({
+    id: p.athlete_id,
+    slug: p.slug,
+    name: p.display_name,
+    bio: p.bio,
+    location: p.location,
+    headline: p.headline,
+    events: p.events,
+    achievements: p.achievements,
+    sport: "running",
+    image: `/athlete-photo/${p.athlete_id}`,
+    imagePosition: "center",
+    intro: "In their words.",
+    bests: [],
+    specialties: p.events,
+    consultations: (sessions || [])
+      .filter((s) => s.athlete_id === p.athlete_id)
+      .map((s) => ({
+        id: s.id,
+        title: s.title,
+        description: s.description,
+        minutes: s.minutes,
+        pricePence: s.price_pence,
+        topics: [],
+      })),
+  }));
+});
+export async function findAthlete(slug: string) {
+  return (await listAthletes()).find((a) => a.slug === slug);
+}
