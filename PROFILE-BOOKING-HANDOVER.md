@@ -24,7 +24,7 @@ No real athletes were invented, approved or contacted. No persistent test accoun
 
 This is an early-access reservation system. It does not collect payment, create video links or send reservation notifications. The wording in the site makes those limits explicit. Users must check their account for reservation updates.
 
-Public signup is off by default (`REPPD_PUBLIC_SIGNUP_ENABLED` must be exactly `true` to enable it). The existing Supabase account setup uses restricted default email delivery; configure and test custom email delivery before enabling general signup. Do not disable email confirmation to work around delivery. Athlete invitation/password setup also needs a real email-flow check before onboarding external athletes. Existing confirmed accounts can log in.
+Public signup is off by default (`REPPD_PUBLIC_SIGNUP_ENABLED` must be exactly `true` to enable it). Resend custom SMTP is configured for the Supabase project, and production email callbacks use `https://www.reppd.xyz`. Complete one final confirmation/recovery click-through before enabling general signup. Do not disable email confirmation to work around delivery. Existing confirmed accounts can log in.
 
 Search indexing remains disabled while the roster is being prepared.
 
@@ -39,9 +39,9 @@ Search indexing remains disabled while the roster is being prepared.
 
 ## Configuration
 
-Production and Preview Vercel settings were added for the new database URL, publishable key, accounts enabled flag and canonical site URL `https://reppd-one.vercel.app`. Existing Expo variables were preserved.
+Production and Preview Vercel settings were added for the new database URL, publishable key, accounts enabled flag, canonical site URL `https://www.reppd.xyz`, and the server-only Supabase secret used for invitations. Existing Expo variables were preserved.
 
-Supabase Site URL is the live site. Both production confirmation and password-recovery callbacks were added to its allow list; existing local callback URLs were preserved.
+Supabase Site URL is `https://www.reppd.xyz`. Production confirmation and password-recovery callbacks for the live domain were added to its allow list; existing local and legacy Vercel callback URLs were preserved. The callback accepts both PKCE codes and one-time token hashes.
 
 Remote schema migrations: `athlete_profiles_and_reservations`, `restrict_reservation_mutations`, `avoid_cross_role_calendar_conflicts`. `database/athlete-booking-schema.sql` contains the resulting additive schema; it is a reference, not an idempotent script to rerun against the configured database.
 
