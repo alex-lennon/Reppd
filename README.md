@@ -1,8 +1,8 @@
 # REPPD
 
-## Current milestone — 12 September 2026
+## Current milestone — 13 September 2026
 
-The website now includes database-backed athlete profiles, owner approval, session and availability management, and an unpaid reservation calendar. Read [PROFILE-BOOKING-HANDOVER.md](PROFILE-BOOKING-HANDOVER.md) for current setup, testing and remaining launch dependencies. Public signup is closed until email delivery is configured; existing confirmed members can log in. Public pages display only approved real profiles.
+The live site at [www.reppd.xyz](https://www.reppd.xyz) includes database-backed athlete profiles, owner approval, session and availability management, and an unpaid reservation calendar. Supabase Auth uses Resend custom SMTP and production callbacks on the canonical domain. Read [PROFILE-BOOKING-HANDOVER.md](PROFILE-BOOKING-HANDOVER.md) and [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md) for current setup, testing and remaining launch dependencies. Public signup remains closed until one fresh confirmation or recovery link is verified end to end. Public pages display only approved real profiles.
 
 The Stage 1 notes below are retained as historical project context and no longer describe the current functionality.
 
@@ -10,7 +10,9 @@ The Stage 1 notes below are retained as historical project context and no longer
 
 # Historical Stage 1 notes
 
-A responsive Next.js + TypeScript frontend for a UK elite endurance-running consultation marketplace. This is a local design prototype, not a live service.
+The following notes describe the original prototype and are retained for context. They do not describe the current live service.
+
+A responsive Next.js + TypeScript frontend for a UK elite endurance-running consultation marketplace.
 
 ## Run
 
