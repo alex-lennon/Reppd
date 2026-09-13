@@ -2,6 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.hostname === "reppd-one.vercel.app") {
+    const canonical = request.nextUrl.clone();
+    canonical.hostname = "www.reppd.xyz";
+    return NextResponse.redirect(canonical, 308);
+  }
   let response = NextResponse.next({ request });
   if (
     process.env.REPPD_ACCOUNTS_ENABLED !== "true" ||
@@ -31,6 +36,8 @@ export async function proxy(request: NextRequest) {
 }
 export const config = {
   matcher: [
+    "/:path*",
+    /* The hostname redirect above needs to see auth links on every route. */
     "/dashboard/:path*",
     "/login",
     "/signup",
