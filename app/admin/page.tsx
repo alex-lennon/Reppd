@@ -1,7 +1,7 @@
 import { requireAccount } from "@/lib/account";
 import { notFound } from "next/navigation";
 import { AccountForm } from "@/components/account-form";
-import { reviewAthlete, enableAthlete } from "./actions";
+import { inviteAthlete, reviewAthlete, enableAthlete } from "./actions";
 import styles from "@/app/dashboard/dashboard.module.css";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Athlete approvals" };
@@ -31,6 +31,20 @@ export default async function Admin() {
       <a href="/dashboard">← My account</a>
       <h1>Athlete approvals.</h1>
       <div className={styles.grid}>
+        <section>
+          <h2>Invite an athlete</h2>
+          <p>Send a private invitation. The athlete chooses their password from the email.</p>
+          <AccountForm action={inviteAthlete} submit="Send invitation">
+            <label>
+              Athlete name
+              <input name="name" required maxLength={100} autoComplete="name" />
+            </label>
+            <label>
+              Email address
+              <input name="email" required type="email" maxLength={254} autoComplete="email" />
+            </label>
+          </AccountForm>
+        </section>
         <section>
           <h2>Give athlete access</h2>
           <p>

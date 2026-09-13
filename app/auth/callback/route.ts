@@ -5,10 +5,13 @@ import { safeReturn } from "@/lib/booking";
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const requestedNext = request.nextUrl.searchParams.get("next");
+  const invite = request.nextUrl.searchParams.get("type") === "invite";
   const store = await cookies();
   const next =
-    requestedNext === "/update-password"
-      ? requestedNext
+    invite || requestedNext === "/update-password"
+      ? invite
+        ? "/update-password"
+        : requestedNext!
       : safeReturn(store.get("reppd_return")?.value);
   // Next's internal request URL can use localhost instead of the public host.
   const origin = process.env.REPPD_SITE_URL;
