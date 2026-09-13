@@ -4,8 +4,10 @@ import { cookies } from "next/headers";
 import { safeReturn } from "@/lib/booking";
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
+  const tokenHash = request.nextUrl.searchParams.get("token_hash");
+  const tokenType = request.nextUrl.searchParams.get("type");
   const requestedNext = request.nextUrl.searchParams.get("next");
-  const invite = request.nextUrl.searchParams.get("type") === "invite";
+  const invite = tokenType === "invite";
   const store = await cookies();
   const next =
     invite || requestedNext === "/update-password"
@@ -17,9 +19,23 @@ export async function GET(request: NextRequest) {
   const origin = process.env.REPPD_SITE_URL;
   if (!origin)
     return new NextResponse("Account setup is unavailable.", { status: 503 });
-  if (code && accountsEnabled()) {
+  if (accountsEnabled()) {
     const client = await accountClient();
-    const { error } = await client.auth.exchangeCodeForSession(code);
+    const { error } = code
+      ? await client.auth.exchangeCodeForSession(code)
+      : tokenHash &&
+          ["signup", "invite", "recovery", "email_change"].includes(
+            tokenType ?? "",
+          )
+        ? await client.auth.verifyOtp({
+            token_hash: tokenHash,
+            type: tokenType as
+              | "signup"
+              | "invite"
+              | "recovery"
+              | "email_change",
+          })
+        : { error: new Error("Missing authentication code") };
     if (!error) {
       store.delete("reppd_return");
       return NextResponse.redirect(new URL(next, origin));
