@@ -23,6 +23,7 @@ This is the current release map for the early-access site.
 
 ## Athlete onboarding still needing owner input
 
+- Use [ATHLETE-ONBOARDING-BRIEF.md](ATHLETE-ONBOARDING-BRIEF.md) to gather and verify the first athlete's details.
 - Add the first real athlete's approved profile information and image.
 - Invite that athlete from `/admin`, have them set a password, then enable access.
 - Review and publish the profile only after the owner has checked the details.
