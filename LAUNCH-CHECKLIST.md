@@ -30,6 +30,7 @@ This is the current release map for the early-access site.
 
 ## Product decisions before a broader launch
 
+- Record the decisions in [PRODUCT-DECISIONS-BRIEF.md](PRODUCT-DECISIONS-BRIEF.md) before enabling these features.
 - Payments: Stripe Connect account ownership, prices, refunds, cancellation terms and commission costs.
 - Video: provider, link creation, recording policy and consent.
 - Under-18 accounts: eligibility, guardian consent and safeguarding workflow.
