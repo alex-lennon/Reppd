@@ -29,7 +29,7 @@ export default async function Admin() {
   if (error || memberError || authError)
     throw new Error("The approval list could not be loaded.");
   const pendingInvitations = (authUsers?.users ?? [])
-    .filter((account) => !account.email_confirmed_at)
+    .filter((account) => account.invited_at && !account.email_confirmed_at)
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
   return (
     <div className={styles.page}>
