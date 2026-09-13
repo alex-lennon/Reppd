@@ -21,9 +21,11 @@ The new code uses separate members/session_types/weekly_availability tables. It 
 2. DONE: database/accounts-schema.sql applied via remote migration API as account_foundation. Security advisor returned no lints. Transactional role tests passed for default runner role despite forged metadata, prevention of role edits, rejection of runner-created sessions, athlete session/availability writes, overlapping-window rejection and cross-user reads. All test records rolled back.
 3. Configure .env.local using .env.example. Use a publishable key only; do not add a service role key to browser code.
 4. Local settings verified in the dashboard: email signup and Confirm email are enabled. Production uses Site URL https://www.reppd.xyz, custom Resend SMTP, and live callback URLs; local callback URLs remain allowed. Complete one final production confirmation/recovery click-through before public launch.
-5. Invite elite athletes from the owner-only `/admin` screen. It sends a Supabase invitation through Resend; the invite callback opens password setup, and the owner can then enable athlete access for the exact verified account. Set the server-only `SUPABASE_SERVICE_ROLE_KEY` in each deployed environment. Public signup always creates runners.
-6. DONE locally: password recovery flow added. A live reset email was sent; the callback now accepts both PKCE codes and one-time token hashes. Confirm the newest link opens on the live domain, then decide under-18 account/guardian flow before public signup.
-7. Connect approved athlete records to the public directory; it still uses fictional preview data.
+
+5. DONE: owner tools include a pending-invitation status panel, so unconfirmed athlete accounts can be tracked without exposing admin credentials.
+6. Invite elite athletes from the owner-only `/admin` screen. It sends a Supabase invitation through Resend; the invite callback opens password setup, and the owner can then enable athlete access for the exact verified account. Set the server-only `SUPABASE_SECRET_KEY` (or legacy `SUPABASE_SERVICE_ROLE_KEY`) in each deployed environment. Public signup always creates runners.
+7. Password recovery is implemented; the callback accepts both PKCE codes and one-time token hashes. Confirm one newest live reset link before enabling public signup, then decide the under-18 account/guardian flow.
+8. Connect approved athlete records to the public directory; it still uses fictional preview data.
 
 Bookings, date-specific availability exceptions, video, payments and summaries remain future milestones. Session edits currently use remove/add; do not permit removal of referenced sessions once bookings are added. Commission processing costs remain undecided.
 
