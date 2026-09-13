@@ -1,36 +1,37 @@
-# Account milestone
+# Account and email handover
 
-## Isolation
+Reppd uses the separate Supabase project `REPPD Website` (`vimkqydfggdagwriwrkl`, London) for the live Next.js service. The older Expo project and database are unchanged.
 
-No changes were made to the existing Supabase project or its records. GitHub's earlier default branch contains an Expo app and a Supabase client; its checked-in environment template has placeholders, so it does not prove which project is connected or whether anyone uses it.
+## Live account features
 
-Separate project created with user approval: REPPD Website, vimkqydfggdagwriwrkl, eu-west-2 (London), under the Reppd organization. Provider quoted amount 0 monthly. account_foundation migration applied. .env.local contains its URL and publishable key, and accounts are enabled for local testing. No secret/service-role key was added.
+- Runner signup, email confirmation, password login, password recovery, logout and protected dashboards.
+- Runner name editing and athlete profile, sessions, weekly availability and date-off management.
+- Owner-only invitations, athlete access enablement and profile approval.
+- Public signup is enabled for runners. Athlete accounts remain invitation-only.
+- Public pages show only approved database-backed profiles.
 
-The new code uses separate members/session_types/weekly_availability tables. It is enabled only in the ignored local environment while authentication is tested. Never point it at the older database without a separate review.
+## Email configuration
 
-## Implemented locally
+- Supabase Auth sends through Resend custom SMTP.
+- Sender: `noreply@auth.reppd.xyz`.
+- Production site URL and callbacks use `https://www.reppd.xyz`.
+- Confirmation, invitation and reset templates use Supabase's generated `{{ .ConfirmationURL }}`.
+- A test invitation and password-recovery flow were completed and verified in Supabase Auth Logs.
 
-- Signup, confirmed-email callback, password login, password recovery, logout, protected dashboard.
-- Runner name editing; athlete bio editing, session creation/removal, recurring UK availability creation/removal.
-- Server identity checks and owner-scoped writes; draft database restrictions prevent self-promotion or another user's access.
-- Honest unavailable state when no database is configured. No pretend successful accounts or saved data.
+## Owner workflow
 
-## Before enabling accounts
+1. Invite an athlete from `/admin`.
+2. Wait for the athlete to confirm the invitation and set a password.
+3. Enable athlete access for the confirmed account.
+4. Have the athlete complete a private draft and upload a permitted photo.
+5. Review and approve the profile before publication.
 
-1. DONE: separate London project and cost approved by the owner.
-2. DONE: database/accounts-schema.sql applied via remote migration API as account_foundation. Security advisor returned no lints. Transactional role tests passed for default runner role despite forged metadata, prevention of role edits, rejection of runner-created sessions, athlete session/availability writes, overlapping-window rejection and cross-user reads. All test records rolled back.
-3. Configure .env.local using .env.example. Use a publishable key only; do not add a service role key to browser code.
-4. Local settings verified in the dashboard: email signup and Confirm email are enabled. Production uses Site URL https://www.reppd.xyz, custom Resend SMTP, and live callback URLs; local callback URLs remain allowed. Complete one final production confirmation/recovery click-through before public launch.
+Use [ATHLETE-ONBOARDING-BRIEF.md](ATHLETE-ONBOARDING-BRIEF.md) for the information required from the first real athlete. The owner account is `alex.e.lennon@icloud.com`.
 
-5. DONE: owner tools include a pending-invitation status panel, so unconfirmed athlete accounts can be tracked without exposing admin credentials.
-6. Invite elite athletes from the owner-only `/admin` screen. It sends a Supabase invitation through Resend; the invite callback opens password setup, and the owner can then enable athlete access for the exact verified account. Set the server-only `SUPABASE_SECRET_KEY` (or legacy `SUPABASE_SERVICE_ROLE_KEY`) in each deployed environment. Public signup always creates runners.
-7. Password recovery is implemented; the callback accepts both PKCE codes and one-time token hashes. Confirm one newest live reset link before enabling public signup, then decide the under-18 account/guardian flow.
-8. Connect approved athlete records to the public directory; it still uses fictional preview data.
+## Future milestones
 
-Bookings, date-specific availability exceptions, video, payments and summaries remain future milestones. Session edits currently use remove/add; do not permit removal of referenced sessions once bookings are added. Commission processing costs remain undecided.
+Bookings are currently unpaid reservation requests. Payments, Stripe Connect, video links, recording or transcription, under-18 safeguards, calendar integration, reminders, rescheduling, support and audit history remain intentionally gated product decisions. See [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md).
 
 ## Verification
 
-Production build and TypeScript checks passed before connection. Node validation tests pass for session durations, integer-pence prices, invalid prices, weekdays and reversed/equal/invalid time windows. Database access policies are now tested against the separate project as above. Email confirmation and end-to-end browser authentication still require verification. Do not describe this milestone as live or production-ready.
-
-Docs used: https://supabase.com/docs/guides/auth/server-side/creating-a-client and https://supabase.com/docs/guides/auth/server-side/advanced-guide .
+`npm run typecheck`, `npm run build` and `node --test tests/*.test.ts` pass for the current source. Database policy and booking-security checks were run against the separate project with test records rolled back.
