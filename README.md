@@ -2,7 +2,7 @@
 
 ## Current milestone — 13 September 2026
 
-The live site at [www.reppd.xyz](https://www.reppd.xyz) includes database-backed athlete profiles, owner approval, session and availability management, and an unpaid reservation calendar. Supabase Auth uses Resend custom SMTP and production callbacks on the canonical domain. Read [PROFILE-BOOKING-HANDOVER.md](PROFILE-BOOKING-HANDOVER.md) and [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md) for current setup, testing and remaining launch dependencies. Public signup remains closed until one fresh confirmation or recovery link is verified end to end. Public pages display only approved real profiles.
+The live site at [www.reppd.xyz](https://www.reppd.xyz) includes database-backed athlete profiles, owner approval, session and availability management, and an unpaid reservation calendar. Supabase Auth uses Resend custom SMTP and production callbacks on the canonical domain. Read [PROFILE-BOOKING-HANDOVER.md](PROFILE-BOOKING-HANDOVER.md) and [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md) for current setup, testing and remaining launch dependencies. Public signup is live for runner accounts; elite athlete accounts remain invitation-only. Public pages display only approved real profiles.
 
 The Stage 1 notes below are retained as historical project context and no longer describe the current functionality.
 

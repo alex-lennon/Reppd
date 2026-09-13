@@ -18,13 +18,13 @@ Implemented 12 September 2026 in the existing Next.js website. Uses only REPPD W
 
 The confirmed account `alex.e.lennon@icloud.com` has a row in `site_admins`, assigned after the owner explicitly identified that email. Log in, open My account, then Athlete approvals (or `/admin`). The owner can give an existing member athlete access, review pending profiles, approve publication, or return a profile to draft.
 
-No real athletes were invented, approved or contacted. No persistent test accounts were created.
+No real athletes were invented, approved or contacted. One persistent test athlete account was created for invitation and recovery verification; it has not been approved or published as a real profile.
 
 ## Release limits
 
 This is an early-access reservation system. It does not collect payment, create video links or send reservation notifications. The wording in the site makes those limits explicit. Users must check their account for reservation updates.
 
-Public signup is off by default (`REPPD_PUBLIC_SIGNUP_ENABLED` must be exactly `true` to enable it). Resend custom SMTP is configured for the Supabase project, and production email callbacks use `https://www.reppd.xyz`. Complete one final confirmation/recovery click-through before enabling general signup. Do not disable email confirmation to work around delivery. Existing confirmed accounts can log in.
+Public signup is live for runner accounts (`REPPD_PUBLIC_SIGNUP_ENABLED=true` in Vercel Production); elite athlete accounts remain invitation-only. Resend custom SMTP is configured for the Supabase project, and production email callbacks use `https://www.reppd.xyz`. The test invitation and recovery flows have been verified through Supabase Auth logs. Do not disable email confirmation to work around delivery. Existing confirmed accounts can log in.
 
 Search indexing remains disabled while the roster is being prepared.
 

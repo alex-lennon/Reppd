@@ -14,12 +14,12 @@ This is the current release map for the early-access site.
 - Approved database-backed profiles, session setup, UK availability and unpaid reservations are live.
 - Production homepage and signup page return HTTP 200.
 
-## Gate before public signup
+## Public signup now live
 
-1. Open one newly generated password-recovery email on the live domain.
-2. Confirm the link reaches the intended live page and completes the flow.
-3. Keep `REPPD_PUBLIC_SIGNUP_ENABLED` unset or false until that click-through succeeds.
-4. After enabling signup, repeat one fresh signup and confirmation test before inviting the public.
+- Production `REPPD_PUBLIC_SIGNUP_ENABLED=true` is active.
+- The live `/signup` page shows the account form and keeps elite athlete accounts invitation-only.
+- Confirmation and password-recovery links use the canonical domain; the test athlete invitation and recovery flows have been verified through Supabase Auth logs.
+- Keep email confirmation enabled. Do not bypass confirmation to work around delivery problems.
 
 ## Athlete onboarding still needing owner input
 
