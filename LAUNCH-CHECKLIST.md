@@ -7,6 +7,7 @@ This is the current release map for the early-access site.
 - Canonical site: `https://www.reppd.xyz`
 - Vercel production deployment is ready and serves the canonical domain.
 - Supabase Auth uses Resend custom SMTP from `noreply@auth.reppd.xyz`.
+- Supabase confirmation, invitation and reset-password templates use the generated `{{ .ConfirmationURL }}` placeholder.
 - Auth callbacks use the canonical site URL and accept both PKCE codes and one-time token hashes.
 - Owner-only `/admin` tools can invite athletes, show pending invitations, enable athlete access and approve profiles.
 - Approved database-backed profiles, session setup, UK availability and unpaid reservations are live.
