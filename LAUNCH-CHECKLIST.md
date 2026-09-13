@@ -10,12 +10,13 @@ This is the current release map for the early-access site.
 - Supabase confirmation, invitation and reset-password templates use the generated `{{ .ConfirmationURL }}` placeholder.
 - Auth callbacks use the canonical site URL and accept both PKCE codes and one-time token hashes.
 - Owner-only `/admin` tools can invite athletes, show pending invitations, enable athlete access and approve profiles.
+- Invitation flow verified: the test athlete account is confirmed and has signed in.
 - Approved database-backed profiles, session setup, UK availability and unpaid reservations are live.
 - Production homepage and signup page return HTTP 200.
 
 ## Gate before public signup
 
-1. Open one newly generated confirmation or password-recovery email on the live domain.
+1. Open one newly generated password-recovery email on the live domain.
 2. Confirm the link reaches the intended live page and completes the flow.
 3. Keep `REPPD_PUBLIC_SIGNUP_ENABLED` unset or false until that click-through succeeds.
 4. After enabling signup, repeat one fresh signup and confirmation test before inviting the public.
