@@ -95,6 +95,7 @@ export async function startAthleteStripeOnboarding(
     const account = await stripe.v2.core.accounts.create({
       display_name: profile.full_name || "REPPD athlete",
       contact_email: user.email ?? undefined,
+      identity: { country: "GB" },
       dashboard: "express",
       configuration: { recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } } },
       defaults: { responsibilities: { fees_collector: "application", losses_collector: "application" } },
