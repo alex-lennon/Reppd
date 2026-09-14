@@ -15,6 +15,8 @@ import { AthleteProfileEditor } from "@/components/athlete-profile-editor";
 import { BookingList } from "@/components/booking-list";
 import { SessionFields } from "@/components/session-fields";
 import { startAthleteStripeOnboarding } from "@/app/payments/actions";
+import { adminClient } from "@/lib/supabase/admin";
+import { stripeClient } from "@/lib/stripe";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your account" };
 const days = [
@@ -42,6 +44,34 @@ export default async function Dashboard() {
     );
   const { client, user, profile } = await requireAccount();
   const elite = profile.role === "athlete";
+  let stripeTransfersStatus: string | null = null;
+  if (elite) {
+    const { data: stripeAccount } = await adminClient()
+      .from("stripe_connected_accounts")
+      .select("stripe_account_id,transfers_status")
+      .eq("athlete_id", user.id)
+      .maybeSingle();
+    stripeTransfersStatus = stripeAccount?.transfers_status ?? null;
+    if (stripeAccount) {
+      try {
+        const account = await stripeClient().v2.core.accounts.retrieve(
+          stripeAccount.stripe_account_id,
+          { include: ["configuration.recipient"] },
+        );
+        stripeTransfersStatus =
+          account.configuration?.recipient?.capabilities?.stripe_balance
+            ?.stripe_transfers?.status ?? stripeTransfersStatus;
+        if (stripeTransfersStatus !== stripeAccount.transfers_status) {
+          await adminClient()
+            .from("stripe_connected_accounts")
+            .update({ transfers_status: stripeTransfersStatus })
+            .eq("athlete_id", user.id);
+        }
+      } catch {
+        // Keep the saved status if Stripe is temporarily unavailable.
+      }
+    }
+  }
   const { data: owner } = await client
     .from("site_admins")
     .select("user_id")
@@ -92,14 +122,20 @@ export default async function Dashboard() {
         {elite && (
           <section>
             <h2>Get paid for calls</h2>
-            <p>
-              Connect your Stripe account before publishing paid sessions. Stripe
-              handles identity checks and sends your share to your bank account.
-            </p>
-            <AccountForm
-              action={startAthleteStripeOnboarding}
-              submit="Connect Stripe ↗"
-            />
+            {stripeTransfersStatus === "active" ? (
+              <p>Stripe is connected and ready to receive payments.</p>
+            ) : (
+              <>
+                <p>
+                  Connect your Stripe account before publishing paid sessions. Stripe
+                  handles identity checks and sends your share to your bank account.
+                </p>
+                <AccountForm
+                  action={startAthleteStripeOnboarding}
+                  submit={stripeTransfersStatus ? "Continue Stripe setup ↗" : "Connect Stripe ↗"}
+                />
+              </>
+            )}
           </section>
         )}
         <section>
