@@ -11,7 +11,7 @@ The early-access release includes:
 - Owner-only athlete invitations, access enablement and profile approval.
 - Private athlete profile editing, photo upload, sessions and UK availability.
 - Public approved-athlete directory and profile pages.
-- Four-week availability calendar and unpaid reservation requests.
+- Four-week availability calendar and Stripe-paid reservation requests.
 - Athlete confirmation or decline, participant cancellation and calendar-event download.
 
 Runner signup is live. Elite athlete accounts remain invitation-only. Public pages show only approved database-backed profiles; the site displays an honest empty state while the roster is being prepared.
@@ -43,6 +43,6 @@ Read [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md), [ACCOUNTS-HANDOVER.md](ACCOUNTS
 
 ## Boundaries
 
-Reservations are currently unpaid requests. Payment collection, Stripe Connect, video links, recording or transcription, under-18 safeguards, calendar integration, reminders, rescheduling, support and audit history remain gated product decisions. See [PRODUCT-DECISIONS-BRIEF.md](PRODUCT-DECISIONS-BRIEF.md).
+Stripe Checkout and Stripe Connect payment wiring is implemented but requires the migration, environment keys, webhook and athlete onboarding before it is live. Video links, recording or transcription, under-18 safeguards, calendar integration, reminders, rescheduling, support and audit history remain gated decisions. See [PRODUCT-DECISIONS-BRIEF.md](PRODUCT-DECISIONS-BRIEF.md).
 
 Search indexing remains disabled while the roster is prepared. Do not publish invented athlete details or images.

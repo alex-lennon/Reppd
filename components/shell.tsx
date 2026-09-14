@@ -79,7 +79,7 @@ export function Footer() {
       </div>
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} REPPD</span>
-        <span>Early access · Reservations are unpaid</span>
+        <span>Early access · Secure Stripe payments</span>
       </div>
     </footer>
   );

@@ -38,7 +38,7 @@ export async function GET(
     `DTSTART:${stamp(b.starts_at)}`,
     `DTEND:${stamp(b.ends_at)}`,
     `SUMMARY:${escape("REPPD: " + b.title)}`,
-    "DESCRIPTION:Unpaid reservation. Check your REPPD account for the latest status. Video links are not yet available.",
+    "DESCRIPTION:REPPD reservation. Check your REPPD account for the latest status. Video links are not yet available.",
     "END:VEVENT",
     "END:VCALENDAR",
   ];

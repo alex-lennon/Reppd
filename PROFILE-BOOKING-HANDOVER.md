@@ -11,7 +11,7 @@ Implemented 12 September 2026 in the existing Next.js website. Uses only REPPD W
 - Public homepage, directory and profiles read approved database records. Fictional sample athletes are no longer published. With no approved athletes, the site shows an honest empty state.
 - Public calendar shows four weeks at a time, within a 60-day booking horizon, with 24 hours minimum notice. All displayed times use Europe/London, including summer-time changes.
 - Choose a time before login. Login/signup links preserve the selection; the time is not held until the reservation is submitted.
-- Logged-in members request unpaid reservations. Athletes confirm or decline; either participant can cancel a future reservation. Both see status in their dashboard. Confirmed reservations can be downloaded as calendar events.
+- Logged-in members submit paid reservation requests through Stripe Checkout. Athletes confirm or decline; paid declines and cancellations are refunded automatically. Both see status in their dashboard. Confirmed reservations can be downloaded as calendar events.
 - Database locks and exclusion constraints prevent overlaps. A person cannot book as a runner while already scheduled as an athlete. Prices and session details are copied into each reservation to preserve history.
 
 ## Owner access
@@ -22,7 +22,7 @@ No real athletes were invented, approved or contacted. One persistent test athle
 
 ## Release limits
 
-This is an early-access reservation system. It does not collect payment, create video links or send reservation notifications. The wording in the site makes those limits explicit. Users must check their account for reservation updates.
+This is an early-access reservation system. Stripe payment wiring is implemented but remains disabled until the database migration, keys, webhook and athlete onboarding are configured. It does not create video links or send reservation notifications. Users must check their account for reservation updates.
 
 Public signup is live for runner accounts (`REPPD_PUBLIC_SIGNUP_ENABLED=true` in Vercel Production); elite athlete accounts remain invitation-only. Resend custom SMTP is configured for the Supabase project, and production email callbacks use `https://www.reppd.xyz`. The test invitation and recovery flows have been verified through Supabase Auth logs. Do not disable email confirmation to work around delivery. Existing confirmed accounts can log in.
 

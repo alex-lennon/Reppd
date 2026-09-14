@@ -14,6 +14,7 @@ import styles from "./dashboard.module.css";
 import { AthleteProfileEditor } from "@/components/athlete-profile-editor";
 import { BookingList } from "@/components/booking-list";
 import { SessionFields } from "@/components/session-fields";
+import { startAthleteStripeOnboarding } from "@/app/payments/actions";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your account" };
 const days = [
@@ -88,6 +89,19 @@ export default async function Dashboard() {
           </section>
         )}
         {elite && <AthleteProfileEditor />}
+        {elite && (
+          <section>
+            <h2>Get paid for calls</h2>
+            <p>
+              Connect your Stripe account before publishing paid sessions. Stripe
+              handles identity checks and sends your share to your bank account.
+            </p>
+            <AccountForm
+              action={startAthleteStripeOnboarding}
+              submit="Connect Stripe ↗"
+            />
+          </section>
+        )}
         <section>
           <h2>Your details</h2>
           <p>{user.email}</p>
@@ -120,8 +134,8 @@ export default async function Dashboard() {
             <section>
               <h2>Your sessions</h2>
               <p>
-                You receive 80% of each session price, before any separately
-                agreed fees.
+                Your share is sent through Stripe after a customer pays. REPPD’s
+                configured platform fee is shown in the payment flow.
               </p>
               {sessions.data?.length === 0 && <p>No sessions added yet.</p>}
               {sessions.data?.map((s) => (

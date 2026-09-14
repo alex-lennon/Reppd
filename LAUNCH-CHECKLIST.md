@@ -11,7 +11,7 @@ This is the current release map for the early-access site.
 - Auth callbacks use the canonical site URL and accept both PKCE codes and one-time token hashes.
 - Owner-only `/admin` tools can invite athletes, show pending invitations, enable athlete access and approve profiles.
 - Invitation flow verified: the test athlete account is confirmed and has signed in.
-- Approved database-backed profiles, session setup, UK availability and unpaid reservations are live.
+- Approved database-backed profiles, session setup, UK availability and reservation requests are live.
 - Production homepage and signup page return HTTP 200.
 
 ## Public signup now live
@@ -31,9 +31,9 @@ This is the current release map for the early-access site.
 ## Product decisions before a broader launch
 
 - Record the decisions in [PRODUCT-DECISIONS-BRIEF.md](PRODUCT-DECISIONS-BRIEF.md) before enabling these features.
-- Payments: Stripe Connect account ownership, prices, refunds, cancellation terms and commission costs.
+- Payments: apply `database/stripe-payments-schema.sql`, configure test/live Stripe keys and webhook, use `REPPD_PLATFORM_FEE_BPS=2000` for REPPD’s 20% commission, onboard an athlete, and complete a test payment/refund.
 - Video: provider, link creation, recording policy and consent.
 - Under-18 accounts: eligibility, guardian consent and safeguarding workflow.
 - Operations: booking notifications, calendar integration, reminders, rescheduling, support and audit history.
 
-Until those decisions are made, the site remains an unpaid early-access reservation service. No payment, video link or notification is implied by a booking.
+Until the payment setup checklist above is complete, payment remains disabled. Video links and notifications are not implied by a booking.

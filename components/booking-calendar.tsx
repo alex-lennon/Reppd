@@ -105,9 +105,9 @@ export function BookingCalendar({
               Session price: <strong>{money(price)}</strong>
             </p>
             <p>
-              Early access: no payment is taken. This is a reservation request
-              for the athlete to confirm. Payment collection and video links are
-              not available yet.
+              Payment is taken securely by Stripe when you submit this request.
+              The athlete will still confirm the reservation, and a declined
+              request is refunded automatically.
             </p>
             {signedIn ? (
               <AccountForm
@@ -129,8 +129,8 @@ export function BookingCalendar({
                     value="yes"
                     required
                   />
-                  I understand this is an unpaid request and is subject to
-                  athlete confirmation.
+                  I understand this payment is subject to athlete confirmation
+                  and will be refunded if the request is declined.
                 </label>
               </AccountForm>
             ) : (

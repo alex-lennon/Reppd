@@ -3,6 +3,7 @@ import { ukLabel } from "@/lib/booking";
 import { money } from "@/lib/athletes";
 import { AccountForm } from "./account-form";
 import { changeBooking } from "@/app/book/[id]/actions";
+import { payForBooking } from "@/app/payments/actions";
 export async function BookingList() {
   const { client, user } = await requireAccount();
   const { data: bookings, error } = await client
@@ -15,8 +16,8 @@ export async function BookingList() {
     <section>
       <h2>Your reservations</h2>
       <p>
-        Reservations are unpaid. Check this page for updates; email
-        notifications and video links are not yet available.
+        Payments are handled securely by Stripe. Check this page for reservation
+        updates; email notifications and video links are not yet available.
       </p>
       {!bookings?.length && (
         <p>
@@ -35,6 +36,12 @@ export async function BookingList() {
               ? `Runner: ${b.runner_name}`
               : `Athlete: ${b.athlete_name}`}
           </p>
+          {b.athlete_id !== user.id && b.payment_status !== "paid" && b.status !== "cancelled" && b.status !== "declined" && (
+            <AccountForm action={payForBooking} submit="Pay now ↗">
+              <input type="hidden" name="id" value={b.id} />
+            </AccountForm>
+          )}
+          {b.payment_status === "paid" && <p>Payment received.</p>}
           {b.notes && <p style={{ whiteSpace: "pre-wrap" }}>{b.notes}</p>}
           {b.status === "confirmed" && (
             <a href={`/bookings/${b.id}/calendar`}>Download calendar event ↗</a>

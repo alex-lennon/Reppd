@@ -1,13 +1,13 @@
 # Product decisions before broad launch
 
-These choices are intentionally outside the unpaid early-access milestone. Decide them before enabling the related feature in production.
+These choices were intentionally outside the unpaid early-access milestone. The payment decision below is now recorded; the remaining sections are still gated.
 
 ## Payments
 
-- Stripe Connect account type and who is responsible for athlete onboarding and verification.
-- Session prices, REPPD commission, Stripe fees and who absorbs refunds.
-- When payment is collected: at request, after athlete confirmation or after the session.
-- Cancellation, no-show and refund rules, including the athlete's response window.
+- Reppd is a marketplace: Reppd owns checkout and athletes receive their share through Stripe Connect recipient accounts with an Express dashboard.
+- Destination charges are used. Reppd collects the configured platform fee and is responsible for negative balances; Stripe handles athlete identity and payout onboarding.
+- Payment is collected when the runner submits a reservation request. REPPD retains 20% of the session price (`REPPD_PLATFORM_FEE_BPS=2000`); the athlete receives the remaining 80% before Stripe processing costs.
+- A declined or cancelled paid reservation is fully refunded automatically, including reversal of the transfer and platform fee. No-show rules and response windows still need an operational decision.
 
 ## Video and records
 
@@ -29,4 +29,4 @@ These choices are intentionally outside the unpaid early-access milestone. Decid
 - Rescheduling rules, support ownership and escalation time.
 - Admin audit history, data retention and account deletion process.
 
-Until these decisions are recorded and implemented, keep reservations unpaid, do not create video links, and direct users to their REPPD dashboard for status.
+Until the payment migration, keys, webhook and athlete onboarding are configured, keep payments disabled. Video links and the remaining operational decisions are still not implemented.

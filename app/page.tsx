@@ -120,8 +120,10 @@ export default async function Home() {
           ))}
         </div>
         <p className={styles.preview}>
-          Early access: reservations are unpaid and subject to athlete
-          confirmation. Payment and video links are not available yet.
+          Early access: payment is taken securely by Stripe when you request a
+          call. Requests remain subject to athlete confirmation; declined
+          requests are refunded automatically. Video links are not available
+          yet.
         </p>
       </section>
       <section className={styles.closing}>
