@@ -49,23 +49,17 @@ export async function reserveSession(
     return { error: "We could not save your reservation. Please try again." };
   }
   revalidatePath("/dashboard");
+  let checkoutUrl: string;
   try {
-    await createCheckoutSession(String(bookingId));
+    checkoutUrl = await createCheckoutSession(String(bookingId));
   } catch (error) {
-    if (
-      error &&
-      typeof error === "object" &&
-      "digest" in error &&
-      String(error.digest).startsWith("NEXT_REDIRECT")
-    )
-      throw error;
     await client.rpc("change_booking", {
       p_booking: bookingId,
       p_status: "cancelled",
     });
     return { error: "We could not open secure payment. Please try again." };
   }
-  redirect("/dashboard?reserved=1");
+  redirect(checkoutUrl);
 }
 export async function changeBooking(
   _: FormResult,

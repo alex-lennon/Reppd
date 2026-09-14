@@ -21,10 +21,10 @@ export async function createCheckoutSession(bookingId: string) {
     .eq("runner_id", user.id)
     .single();
   if (error || !booking) throw new Error("Reservation could not be loaded.");
-  if (booking.payment_status === "paid") redirect("/dashboard?paid=1");
+  if (booking.payment_status === "paid") return `${siteUrl()}/dashboard?paid=1`;
   if (booking.stripe_checkout_session_id) {
     const existing = await stripeClient().checkout.sessions.retrieve(booking.stripe_checkout_session_id);
-    if (existing.status === "open" && existing.url) redirect(existing.url);
+    if (existing.status === "open" && existing.url) return existing.url;
   }
   const { data: connected, error: connectedError } = await db
     .from("stripe_connected_accounts")
@@ -71,15 +71,15 @@ export async function createCheckoutSession(bookingId: string) {
     platform_fee_pence: fee,
   }).eq("id", booking.id).eq("runner_id", user.id);
   if (!session.url) throw new Error("Stripe did not return a checkout URL.");
-  redirect(session.url);
+  return session.url;
 }
 
 export async function payForBooking(
   _: FormResult,
   form: FormData,
 ): Promise<FormResult> {
-  await createCheckoutSession(String(form.get("id")));
-  return { message: "Opening secure payment…" };
+  const checkoutUrl = await createCheckoutSession(String(form.get("id")));
+  redirect(checkoutUrl);
 }
 
 export async function startAthleteStripeOnboarding(
