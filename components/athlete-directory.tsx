@@ -78,7 +78,7 @@ export function AthleteDirectory({ athletes }: { athletes: Athlete[] }) {
           <p>
             {athletes.length
               ? "Try another name, location or event."
-              : "Our first athlete profiles are being prepared. Approved athletes will appear here."}
+              : "Our first athlete profiles are being prepared. Accepted athletes will appear here."}
           </p>
           <button
             className="button dark"

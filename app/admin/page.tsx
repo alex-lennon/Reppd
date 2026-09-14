@@ -1,11 +1,11 @@
 import { requireAccount } from "@/lib/account";
 import { notFound } from "next/navigation";
 import { AccountForm } from "@/components/account-form";
-import { inviteAthlete, reviewAthlete, enableAthlete } from "./actions";
+import { inviteAthlete, enableAthlete } from "./actions";
 import styles from "@/app/dashboard/dashboard.module.css";
 import { adminClient } from "@/lib/supabase/admin";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Athlete approvals" };
+export const metadata = { title: "Athlete management" };
 export default async function Admin() {
   const { client, user } = await requireAccount();
   const { data: admin } = await client
@@ -34,7 +34,7 @@ export default async function Admin() {
   return (
     <div className={styles.page}>
       <a href="/dashboard">← My account</a>
-      <h1>Athlete approvals.</h1>
+      <h1>Athlete management.</h1>
       <div className={styles.grid}>
         <section>
           <h2>Invite an athlete</h2>
@@ -54,7 +54,7 @@ export default async function Admin() {
           <h2>Give athlete access</h2>
           <p>
             Enable only athletes you have personally checked. They can then
-            prepare a private draft.
+            create and manage their public profile.
           </p>
           {members
             ?.filter((m) => m.role === "runner")
@@ -104,21 +104,6 @@ export default async function Admin() {
                 <li key={x}>{x}</li>
               ))}
             </ul>
-            {p.status === "pending" && (
-              <AccountForm action={reviewAthlete} submit="Approve and publish">
-                <input type="hidden" name="id" value={p.athlete_id} />
-                <input type="hidden" name="approve" value="yes" />
-              </AccountForm>
-            )}
-            {p.status !== "draft" && (
-              <AccountForm
-                action={reviewAthlete}
-                submit="Return to draft / hide"
-              >
-                <input type="hidden" name="id" value={p.athlete_id} />
-                <input type="hidden" name="approve" value="no" />
-              </AccountForm>
-            )}
           </section>
         ))}
       </div>

@@ -87,8 +87,7 @@ export async function saveAthleteProfile(
     revalidatePath("/athletes");
     revalidatePath("/");
     return {
-      message:
-        "Draft saved. Submit your completed profile for approval when you are ready.",
+      message: "Profile saved and published.",
     };
   } catch (e) {
     return {
@@ -106,7 +105,7 @@ export async function submitProfile(): Promise<FormResult> {
     };
   revalidatePath("/dashboard");
   return {
-    message: "Submitted. Your profile stays hidden until REPPD approves it.",
+    message: "Profile submitted.",
   };
 }
 export async function addDayOff(

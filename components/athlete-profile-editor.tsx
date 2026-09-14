@@ -3,7 +3,6 @@ import { eventGroups } from "@/lib/athletes";
 import { AccountForm } from "./account-form";
 import {
   saveAthleteProfile,
-  submitProfile,
   addDayOff,
   removeDayOff,
 } from "@/app/dashboard/profile-actions";
@@ -29,11 +28,11 @@ export async function AthleteProfileEditor() {
       <section>
         <h2>Your public profile</h2>
         <p>
-          Status: <strong>{p?.status || "draft"}</strong>
+          Status: <strong>{p?.status === "approved" ? "public" : "not published"}</strong>
         </p>
         <p>
-          New profiles and changes stay hidden until REPPD approves them. Saving
-          changes returns your profile to draft.
+          Once REPPD accepts your athlete account, profile changes go live
+          immediately.
         </p>
         {p?.photo_path && (
           <img
@@ -42,7 +41,7 @@ export async function AthleteProfileEditor() {
             style={{ width: 140, height: 170, objectFit: "cover" }}
           />
         )}
-        <AccountForm action={saveAthleteProfile} submit="Save profile draft">
+        <AccountForm action={saveAthleteProfile} submit="Save profile">
           <label>
             Public name
             <input
@@ -107,9 +106,6 @@ export async function AthleteProfileEditor() {
           </label>
           <p>Use a photo you have permission to publish.</p>
         </AccountForm>
-        {p?.status === "draft" && (
-          <AccountForm action={submitProfile} submit="Submit for approval" />
-        )}
         {p?.status === "approved" && (
           <a className="text-link" href={`/athletes/${p.slug}`}>
             View public profile ↗

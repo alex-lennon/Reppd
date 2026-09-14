@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { cache } from "react";
 import type { Athlete } from "./athletes";
 
-// Public reads deliberately use no user session: draft profiles stay private even for their owner.
+// Public reads deliberately use no user session.
 export function publicClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;

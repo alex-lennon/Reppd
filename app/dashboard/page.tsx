@@ -114,7 +114,7 @@ export default async function Dashboard() {
             <h2>Owner tools</h2>
             <p>Review profiles and manage athlete access.</p>
             <Link href="/admin" className="button dark">
-              Athlete approvals ↗
+              Athlete management ↗
             </Link>
           </section>
         )}

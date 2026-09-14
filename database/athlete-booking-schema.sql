@@ -24,7 +24,7 @@ create table public.athlete_profiles (
  events text[] not null default '{}' check(cardinality(events)<=4 and events <@ array['800m & 1500m','5K & 10K','Cross country','Half & marathon']),
  achievements text[] not null default '{}' check(cardinality(achievements)<=10 and length(array_to_string(achievements,''))<=2000),
  photo_path text not null default '' check(length(photo_path)<=200 and (photo_path='' or photo_path like athlete_id::text || '/%')),
- status text not null default 'draft' check(status in ('draft','pending','approved')),
+ status text not null default 'approved' check(status in ('draft','pending','approved')),
  updated_at timestamptz not null default now()
 );
 alter table public.athlete_profiles enable row level security;
@@ -38,7 +38,6 @@ create policy own_profiles on public.athlete_profiles for all to authenticated
 create policy admin_profiles on public.athlete_profiles for select to authenticated using((select private.is_admin()));
 create function private.profile_edit() returns trigger language plpgsql set search_path='' as $$
 begin
- if TG_OP='UPDATE' and (new.display_name,new.bio,new.location,new.headline,new.events,new.achievements,new.photo_path) is distinct from (old.display_name,old.bio,old.location,old.headline,old.events,old.achievements,old.photo_path) then new.status:='draft'; end if;
  new.updated_at:=now(); return new;
 end; $$;
 revoke all on function private.profile_edit() from public,anon,authenticated;

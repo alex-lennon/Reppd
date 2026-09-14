@@ -67,7 +67,7 @@ export default async function Home() {
         </div>
         <p className={styles.preview}>
           {athletes.length
-            ? "Individually approved. Experience worth sharing."
+            ? "Accepted athletes. Experience worth sharing."
             : "Our first athlete profiles are being prepared. Explore REPPD while the start list takes shape."}
         </p>
       </section>

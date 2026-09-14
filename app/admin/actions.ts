@@ -66,6 +66,6 @@ export async function enableAthlete(
   revalidatePath("/admin");
   return {
     message:
-      "Athlete access enabled. Their profile remains hidden until approved.",
+      "Athlete access enabled. They can now publish and edit their profile.",
   };
 }

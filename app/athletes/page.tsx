@@ -19,7 +19,7 @@ export default async function Athletes() {
         </p>
       </div>
       <p className="demo-note">
-        Every athlete on REPPD is individually approved.
+        Every athlete on REPPD has been accepted onto the platform.
       </p>
       <AthleteDirectory athletes={athletes} />
     </div>
