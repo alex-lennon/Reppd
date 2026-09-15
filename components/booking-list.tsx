@@ -54,8 +54,8 @@ export async function BookingList() {
     <section>
       <h2>Your reservations</h2>
       <p>
-        Payments are handled securely by Stripe. Check this page for reservation
-        updates; email notifications and video links are not yet available.
+        Payments are handled securely by Stripe. Confirmed sessions include a
+        private video link and temporary AI summary notes.
       </p>
       {!bookings?.length && (
         <p>
@@ -80,6 +80,15 @@ export async function BookingList() {
             </AccountForm>
           )}
           {b.payment_status === "paid" && <p>Payment received.</p>}
+          {b.status === "confirmed" && b.video_room_url && (
+            <a href={`/video/${b.id}`}>Join private video call ↗</a>
+          )}
+          {b.summary_notes && (
+            <div>
+              <strong>AI summary</strong>
+              <p style={{ whiteSpace: "pre-wrap" }}>{b.summary_notes}</p>
+            </div>
+          )}
           {b.notes && <p style={{ whiteSpace: "pre-wrap" }}>{b.notes}</p>}
           {b.status === "confirmed" && (
             <a href={`/bookings/${b.id}/calendar`}>Download calendar event ↗</a>

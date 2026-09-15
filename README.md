@@ -41,6 +41,8 @@ Copy `.env.example` to `.env.local` for local configuration. Keep the Supabase s
 
 Read [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md), [ACCOUNTS-HANDOVER.md](ACCOUNTS-HANDOVER.md), [PROFILE-BOOKING-HANDOVER.md](PROFILE-BOOKING-HANDOVER.md) and [ATHLETE-ONBOARDING-BRIEF.md](ATHLETE-ONBOARDING-BRIEF.md) before changing production behavior.
 
+For unresolved owner choices, see [OWNER-DECISIONS-HANDOFF.md](OWNER-DECISIONS-HANDOFF.md).
+
 ## Boundaries
 
 Stripe Checkout and Stripe Connect payment wiring is implemented but requires the migration, environment keys, webhook and athlete onboarding before it is live. Video links, recording or transcription, under-18 safeguards, calendar integration, reminders, rescheduling, support and audit history remain gated decisions. See [PRODUCT-DECISIONS-BRIEF.md](PRODUCT-DECISIONS-BRIEF.md).

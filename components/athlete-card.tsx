@@ -34,7 +34,7 @@ export function AthleteCard({
       <h3>{athlete.name}</h3>
       <p>{athlete.headline}</p>
       <div className="card-bottom">
-        <span>1-to-1 video sessions</span>
+        <span>1-to-1 running sessions</span>
         <span>
           <strong>
             {athlete.consultations.length

@@ -109,6 +109,11 @@ export function BookingCalendar({
               The athlete will still confirm the reservation, and a declined
               request is refunded automatically.
             </p>
+            <p>
+              This call is transcribed temporarily to create AI summary notes.
+              Audio and video are not recorded or retained. Both participants
+              receive the summary.
+            </p>
             {signedIn ? (
               <AccountForm
                 key={selected}
@@ -131,6 +136,15 @@ export function BookingCalendar({
                   />
                   I understand this payment is subject to athlete confirmation
                   and will be refunded if the request is declined.
+                </label>
+                <label className="check-label">
+                  <input
+                    type="checkbox"
+                    name="transcript_consent"
+                    value="yes"
+                    required
+                  />
+                  I agree to temporary transcription for shared AI summary notes.
                 </label>
               </AccountForm>
             ) : (

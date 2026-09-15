@@ -20,7 +20,7 @@ export function Consultations({ athlete }: { athlete: Athlete }) {
       <div className="eyebrow">YOUR NEXT CONVERSATION</div>
       <h2>Learn with {athlete.name.split(" ")[0]}.</h2>
       <p className="panel-subtitle">
-        One-to-one. Over video. All about your running.
+        One-to-one. All about your running.
       </p>
       <fieldset className="session-options">
         <legend className="sr-only">Choose a consultation</legend>
@@ -63,8 +63,8 @@ export function Consultations({ athlete }: { athlete: Athlete }) {
         <span>Choose a time</span>
       </div>
       <p className="booking-note">
-        Request a reservation. No payment is taken; your athlete will confirm in
-        your account.
+        Request a reservation. Payment is taken securely by Stripe and refunded
+        automatically if your athlete declines.
       </p>
       <Link href={`/book/${product.id}`} className="button dark">
         View available times ↗

@@ -11,9 +11,12 @@ These choices were intentionally outside the unpaid early-access milestone. The 
 
 ## Video and records
 
-- Video provider and whether REPPD creates the meeting link or accepts an athlete-supplied link.
-- Whether sessions may be recorded, where recordings are stored and when they are deleted.
-- Explicit participant consent for recording, transcription and session notes.
+- Provider: Daily video rooms, with Reppd creating a private room automatically after athlete confirmation.
+- Access: confirmed runner and athlete receive participant-specific access; the link appears in the dashboard and calendar download.
+- Recording: audio and video are not recorded or retained.
+- Transcription: temporary transcription is used only to create shared AI summary notes, then the raw transcript is deleted.
+- Both participants consent to temporary transcription at booking/confirmation time.
+- AI notes are shared with both the runner and athlete.
 
 ## Under-18 accounts
 
@@ -28,5 +31,7 @@ These choices were intentionally outside the unpaid early-access milestone. The 
 - Calendar integration and the authoritative time zone for each participant.
 - Rescheduling rules, support ownership and escalation time.
 - Admin audit history, data retention and account deletion process.
+
+The athlete response window is 48 hours. Unanswered requests are cancelled automatically and paid requests are refunded.
 
 Until the payment migration, keys, webhook and athlete onboarding are configured, keep payments disabled. Video links and the remaining operational decisions are still not implemented.

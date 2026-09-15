@@ -23,7 +23,7 @@ export async function GET(
   const { id } = await params;
   const { data: b } = await client
     .from("bookings")
-    .select("id,title,starts_at,ends_at,status")
+    .select("id,title,starts_at,ends_at,status,video_room_url")
     .eq("id", id)
     .maybeSingle();
   if (!b || b.status !== "confirmed")
@@ -38,7 +38,7 @@ export async function GET(
     `DTSTART:${stamp(b.starts_at)}`,
     `DTEND:${stamp(b.ends_at)}`,
     `SUMMARY:${escape("REPPD: " + b.title)}`,
-    "DESCRIPTION:REPPD reservation. Check your REPPD account for the latest status. Video links are not yet available.",
+    `DESCRIPTION:${escape(b.video_room_url ? `REPPD reservation. Join your private call: ${b.video_room_url}` : "REPPD reservation. Check your REPPD account for the private video link.")}`,
     "END:VEVENT",
     "END:VCALENDAR",
   ];
