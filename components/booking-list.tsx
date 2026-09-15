@@ -4,6 +4,8 @@ import { money } from "@/lib/athletes";
 import { AccountForm } from "./account-form";
 import { changeBooking } from "@/app/book/[id]/actions";
 import { payForBooking } from "@/app/payments/actions";
+import { adminClient } from "@/lib/supabase/admin";
+import { stripeClient } from "@/lib/stripe";
 export async function BookingList() {
   const { client, user } = await requireAccount();
   const { data: bookings, error } = await client
@@ -12,6 +14,42 @@ export async function BookingList() {
     .order("starts_at", { ascending: false })
     .limit(100);
   if (error) throw new Error("Your reservations could not be loaded.");
+  const reconciledBookings = await Promise.all(
+    (bookings || []).map(async (booking) => {
+      if (
+        booking.payment_status === "paid" ||
+        !booking.stripe_checkout_session_id ||
+        booking.athlete_id === user.id
+      )
+        return booking;
+      try {
+        const session = await stripeClient().checkout.sessions.retrieve(
+          booking.stripe_checkout_session_id,
+        );
+        if (
+          session.payment_status === "paid" &&
+          session.metadata?.booking_id === booking.id
+        ) {
+          await adminClient()
+            .from("bookings")
+            .update({
+              payment_status: "paid",
+              stripe_payment_intent_id:
+                typeof session.payment_intent === "string"
+                  ? session.payment_intent
+                  : null,
+              paid_at: new Date().toISOString(),
+            })
+            .eq("id", booking.id)
+            .eq("runner_id", user.id);
+          return { ...booking, payment_status: "paid" };
+        }
+      } catch {
+        // Keep the stored status if Stripe is temporarily unavailable.
+      }
+      return booking;
+    }),
+  );
   return (
     <section>
       <h2>Your reservations</h2>
@@ -24,7 +62,7 @@ export async function BookingList() {
           No reservations yet. <a href="/athletes">Find your athlete ↗</a>
         </p>
       )}
-      {bookings?.map((b) => (
+      {reconciledBookings.map((b) => (
         <article className="reservation-card" key={b.id}>
           <p className="eyebrow">{b.status}</p>
           <h3>{b.title}</h3>

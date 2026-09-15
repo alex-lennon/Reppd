@@ -9,7 +9,7 @@ export function stripeClient() {
 }
 
 export function stripeCurrency() {
-  return process.env.REPPD_STRIPE_CURRENCY || "gbp";
+  return "gbp";
 }
 
 export function platformFee(amount: number) {
