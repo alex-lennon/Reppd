@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { requireAccount } from "@/lib/account";
 import { createDailyToken } from "@/lib/daily";
 import styles from "@/app/dashboard/dashboard.module.css";
+import { VideoRoom } from "@/components/video-room";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your REPPD call" };
@@ -27,12 +28,7 @@ export default async function VideoCall({ params }: { params: Promise<{ id: stri
       <p className="eyebrow">YOUR REPPD SESSION</p>
       <h1>{booking.title}</h1>
       <p>This call is transcribed temporarily to create AI summary notes. Audio and video are not recorded or retained.</p>
-      <iframe
-        title="REPPD video call"
-        src={`${booking.video_room_url}?t=${encodeURIComponent(token)}`}
-        allow="camera; microphone; fullscreen; display-capture"
-        style={{ width: "100%", minHeight: "min(70vh, 720px)", border: "1px solid currentColor" }}
-      />
+      <VideoRoom bookingId={booking.id} roomUrl={booking.video_room_url} token={token} />
     </div>
   );
 }

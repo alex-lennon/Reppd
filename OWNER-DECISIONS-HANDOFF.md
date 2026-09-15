@@ -13,7 +13,7 @@ This is the short handoff for decisions that should not be guessed by the implem
 
 - Create the Daily account/domain and add `DAILY_API_KEY` and `DAILY_DOMAIN` to the deployment.
 - Create the OpenAI API key and add `OPENAI_API_KEY` to the deployment.
-- Configure the Daily transcript webhook to point to the production Reppd endpoint once the transcript handler is enabled.
+- The current implementation sends temporary transcript segments directly from the private call to Reppd; no Daily transcript webhook is required for this version.
 
 ## Young runners and safeguarding
 

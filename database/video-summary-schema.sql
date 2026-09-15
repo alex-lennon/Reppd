@@ -5,6 +5,7 @@ alter table public.bookings
   add column if not exists athlete_response_deadline timestamptz,
   add column if not exists video_room_name text,
   add column if not exists video_room_url text,
+  add column if not exists summary_transcript text,
   add column if not exists summary_notes text,
   add column if not exists summary_status text not null default 'not_started',
   add column if not exists summary_generated_at timestamptz;
