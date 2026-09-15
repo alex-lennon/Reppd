@@ -56,6 +56,7 @@ export async function createCheckoutSession(bookingId: string) {
     customer_email: user.email ?? undefined,
     client_reference_id: booking.id,
     expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
+    adaptive_pricing: { enabled: false },
     success_url: `${siteUrl()}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${siteUrl()}/dashboard?payment=cancelled`,
     integration_identifier: integrationIdentifier(),

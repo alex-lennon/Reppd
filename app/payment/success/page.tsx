@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { requireAccount } from "@/lib/account";
 import { adminClient } from "@/lib/supabase/admin";
+import { accountClient } from "@/lib/supabase/server";
 import { stripeClient } from "@/lib/stripe";
 import { money } from "@/lib/athletes";
 import { ukLabel } from "@/lib/booking";
@@ -16,7 +16,6 @@ export default async function PaymentSuccess({
 }: {
   searchParams: Promise<{ session_id?: string }>;
 }) {
-  const { user } = await requireAccount();
   const { session_id: sessionId } = await searchParams;
   if (!sessionId || !/^cs_/.test(sessionId)) notFound();
 
@@ -39,10 +38,14 @@ export default async function PaymentSuccess({
     .from("bookings")
     .select("id,title,starts_at,price_pence,runner_id,stripe_checkout_session_id")
     .eq("id", bookingId)
-    .eq("runner_id", user.id)
     .eq("stripe_checkout_session_id", session.id)
     .single();
   if (!booking) notFound();
+
+  const client = await accountClient();
+  const {
+    data: { user },
+  } = await client.auth.getUser();
 
   await db
     .from("bookings")
@@ -52,8 +55,7 @@ export default async function PaymentSuccess({
         typeof session.payment_intent === "string" ? session.payment_intent : null,
       paid_at: new Date().toISOString(),
     })
-    .eq("id", booking.id)
-    .eq("runner_id", user.id);
+    .eq("id", booking.id);
   revalidatePath("/dashboard");
 
   return (
@@ -68,8 +70,8 @@ export default async function PaymentSuccess({
         <p>
           {ukLabel(booking.starts_at)} · {money(booking.price_pence)}
         </p>
-        <Link className="button dark" href="/dashboard">
-          View my reservation ↗
+        <Link className="button dark" href={user ? "/dashboard" : "/login"}>
+          {user ? "View my reservation ↗" : "Sign in to view reservation ↗"}
         </Link>
       </section>
     </div>
