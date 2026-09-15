@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import type Stripe from "stripe";
 import { adminClient } from "@/lib/supabase/admin";
-import { accountClient } from "@/lib/supabase/server";
 import { stripeClient } from "@/lib/stripe";
 import { money } from "@/lib/athletes";
 import { ukLabel } from "@/lib/booking";
@@ -19,9 +19,25 @@ export default async function PaymentSuccess({
   const { session_id: sessionId } = await searchParams;
   if (!sessionId || !/^cs_/.test(sessionId)) notFound();
 
-  const session = await stripeClient().checkout.sessions.retrieve(sessionId);
-  const bookingId = session.metadata?.booking_id;
-  if (session.payment_status !== "paid" || !bookingId) {
+  const db = adminClient();
+  const { data: booking } = await db
+    .from("bookings")
+    .select("id,title,starts_at,price_pence,runner_id,payment_status,stripe_checkout_session_id")
+    .eq("stripe_checkout_session_id", sessionId)
+    .single();
+  if (!booking) notFound();
+
+  let session: Stripe.Checkout.Session | null = null;
+  try {
+    session = await stripeClient().checkout.sessions.retrieve(sessionId);
+  } catch {
+    // The stored paid booking is sufficient if Stripe is briefly unavailable.
+  }
+
+  const stripePaid =
+    session?.payment_status === "paid" &&
+    session.metadata?.booking_id === booking.id;
+  if (!stripePaid && booking.payment_status !== "paid") {
     return (
       <div className={styles.page}>
         <h1>Payment not completed</h1>
@@ -33,26 +49,12 @@ export default async function PaymentSuccess({
     );
   }
 
-  const db = adminClient();
-  const { data: booking } = await db
-    .from("bookings")
-    .select("id,title,starts_at,price_pence,runner_id,stripe_checkout_session_id")
-    .eq("id", bookingId)
-    .eq("stripe_checkout_session_id", session.id)
-    .single();
-  if (!booking) notFound();
-
-  const client = await accountClient();
-  const {
-    data: { user },
-  } = await client.auth.getUser();
-
   await db
     .from("bookings")
     .update({
       payment_status: "paid",
       stripe_payment_intent_id:
-        typeof session.payment_intent === "string" ? session.payment_intent : null,
+        typeof session?.payment_intent === "string" ? session.payment_intent : null,
       paid_at: new Date().toISOString(),
     })
     .eq("id", booking.id);
@@ -70,8 +72,8 @@ export default async function PaymentSuccess({
         <p>
           {ukLabel(booking.starts_at)} · {money(booking.price_pence)}
         </p>
-        <Link className="button dark" href={user ? "/dashboard" : "/login"}>
-          {user ? "View my reservation ↗" : "Sign in to view reservation ↗"}
+        <Link className="button dark" href="/dashboard">
+          View my reservation ↗
         </Link>
       </section>
     </div>
