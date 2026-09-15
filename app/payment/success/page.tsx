@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { revalidatePath } from "next/cache";
 import type Stripe from "stripe";
 import { adminClient } from "@/lib/supabase/admin";
 import { stripeClient } from "@/lib/stripe";
@@ -58,7 +57,6 @@ export default async function PaymentSuccess({
       paid_at: new Date().toISOString(),
     })
     .eq("id", booking.id);
-  revalidatePath("/dashboard");
 
   return (
     <div className={styles.page}>
