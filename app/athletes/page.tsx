@@ -3,7 +3,12 @@ import { AthleteDirectory } from "@/components/athlete-directory";
 import { listAthletes } from "@/lib/athlete-data";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Find your athlete" };
-export default async function Athletes() {
+export default async function Athletes({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; event?: string }>;
+}) {
+  const params = await searchParams;
   const athletes = await listAthletes();
   return (
     <div className="page-wrap">
@@ -21,7 +26,11 @@ export default async function Athletes() {
       <p className="demo-note">
         Every athlete on REPPD has been accepted onto the platform.
       </p>
-      <AthleteDirectory athletes={athletes} />
+      <AthleteDirectory
+        athletes={athletes}
+        initialQuery={params.q || ""}
+        initialEvent={params.event || "All events"}
+      />
     </div>
   );
 }

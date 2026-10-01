@@ -7,33 +7,34 @@ This is the short handoff for decisions that should not be guessed by the implem
 - Provider: Daily, with Reppd creating a private room automatically after confirmation.
 - The link is shown after confirmation and included in the calendar download.
 - Audio and video are not recorded or retained.
-- Temporary transcription creates shared AI notes for both participants; the raw transcript is deleted.
+- Both participants must explicitly consent before temporary transcription. Until a consent gate is built and verified, the current source keeps transcription and AI notes disabled; production status has not been checked after this local change.
 
-### Setup still needed
+### Current setup
 
-- Create the Daily account/domain and add `DAILY_API_KEY` and `DAILY_DOMAIN` to the deployment.
-- Create the OpenAI API key and add `OPENAI_API_KEY` to the deployment.
-- The current implementation sends temporary transcript segments directly from the private call to Reppd; no Daily transcript webhook is required for this version.
+- Daily is configured in the development deployment and has been verified with a real participant booking.
+- Keep `DAILY_API_KEY` and `DAILY_DOMAIN` server-only. Recheck room creation after deployment or environment changes.
+- The current local call page no longer sends transcript segments to REPPD, and its transcript/finalize endpoints are disabled. Before re-enabling summaries, implement a server-verified two-person consent gate and review any existing transcript/note records under the retention policy.
 
-## Young runners and safeguarding
+## Young runners and safeguarding — decided
 
-- Minimum age for runners and athletes.
-- Whether a parent or guardian must consent or attend.
-- Safeguarding contact and reporting route.
-- Rules for private messages and sharing contact details.
+- No minimum age for runners or athletes.
+- Minors can book independently; no guardian approval or attendance is required.
+- Safeguarding reports and privacy questions go to `alexlennon1500@gmail.com`; account deletion is self-service from the dashboard.
+- Calls are not recorded or transcribed in the current source, and AI notes are paused pending a two-person consent gate. The updated public notices are not live until the matching deployment is released.
 
-## Booking operations — partly decided
+The site publishes `/privacy`, `/terms` and `/safety`. Legal review is still recommended before public launch.
 
-- Athletes have 48 hours to accept or decline; unanswered requests are cancelled and refunded.
-- Cancellation and rescheduling windows for both sides.
-- No-show handling and refund policy.
-- Who handles support and what happens when an athlete does not respond.
-- Whether calendars should be connected, and whose time zone is authoritative.
+## Booking operations — decided for development
+
+- Bookings are confirmed immediately in the current development release; an athlete cancellation or decline receives a full refund.
+- Buyer cancellation at least 24 hours before the call receives a full refund; inside 24 hours receives a 50% refund.
+- An athlete no-show is reported to support and receives a full refund once confirmed. A buyer no-show has no automatic refund; genuine technical problems can be reviewed for a reschedule or refund.
+- Support ownership is alexlennon1500@gmail.com. Calendar downloads are available; the booking instant is authoritative and is rendered in each participant's local timezone where available.
 
 ## Launch inputs
 
-- First 3–5 real athletes, including approved copy, photos, session prices and availability.
-- Confirmation that the Stripe payment migration, webhook and live/test mode are correct.
-- One complete real-account booking test from payment through confirmation and refund.
+- Owner approval of the current athlete profile copy, photo permission, session prices and availability.
+- Confirmation that the Stripe payment migration, webhook and live/test mode remain correct.
+- One complete real-account booking test from payment through video call and refund. The payment/video path has been tested; a refund-policy test covers the 24-hour boundary and partial refund calculation.
 
-Until these choices are made, keep video links, reminders and broader public launch messaging gated.
+Keep broader launch messaging gated until the remaining safety, legal and operational decisions are made.

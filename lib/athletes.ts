@@ -14,7 +14,7 @@ export type Athlete = {
   sport: "running";
   events: string[];
   headline: string;
-  image: string;
+  image: string | null;
   imagePosition: string;
   intro: string;
   bio: string;
@@ -128,7 +128,7 @@ export const athletes: Athlete[] = [
     sport: "running",
     events: ["800m & 1500m", "5K & 10K"],
     headline: "Track speed. A calmer head on the start line.",
-    image: "/images/hero.jpg",
+    image: null,
     imagePosition: "43% center",
     intro: "Small details. A different race.",
     bio: "A middle-distance runner who still gets excited by the sound of the last-lap bell. Years of track racing have taught me how much the little things matter: recovering well, committing to a plan and keeping a cool head when a race changes. Let’s talk about what that could mean for your running.",

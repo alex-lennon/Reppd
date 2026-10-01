@@ -30,7 +30,7 @@ Use [ATHLETE-ONBOARDING-BRIEF.md](ATHLETE-ONBOARDING-BRIEF.md) for the informati
 
 ## Future milestones
 
-Bookings now have Stripe Checkout and Connect wiring, but payments are not live until the payment migration, keys, webhook and athlete onboarding are completed. Video links, recording or transcription, under-18 safeguards, calendar integration, reminders, rescheduling, support and audit history remain intentionally gated. See [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md).
+Bookings now have live Stripe Checkout and Connect wiring, with payment reconciliation, refund handling and Daily video links. The current source disables call transcription and AI summaries until two-person consent is implemented; this change has not been deployed or verified in production. There is no minimum age; privacy, terms and safety pages are published. Calendar downloads, reminders, no-show support and refund/audit handling are implemented; rescheduling remains discretionary. See [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md).
 
 ## Verification
 

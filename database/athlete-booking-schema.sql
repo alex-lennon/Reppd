@@ -1,6 +1,16 @@
 -- REPPD Website only. Additive profile and reservation milestone.
 begin;
 create extension if not exists btree_gist with schema extensions;
+create table private.booking_settings (
+ id boolean primary key default true check (id),
+ minimum_notice interval not null default interval '24 hours'
+);
+insert into private.booking_settings(id,minimum_notice) values(true,interval '24 hours');
+revoke all on private.booking_settings from public,anon,authenticated;
+create function private.booking_minimum_notice() returns interval language sql stable security definer set search_path='' as $$
+ select coalesce((select minimum_notice from private.booking_settings where id=true),interval '24 hours');
+$$;
+revoke all on function private.booking_minimum_notice() from public,anon,authenticated;
 create table public.site_admins (user_id uuid primary key references public.members(id));
 alter table public.site_admins enable row level security;
 revoke all on public.site_admins from anon, authenticated;
@@ -43,7 +53,7 @@ end; $$;
 revoke all on function private.profile_edit() from public,anon,authenticated;
 create trigger profile_edit before update on public.athlete_profiles for each row execute function private.profile_edit();
 
-insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('athlete-photos','athlete-photos',false,2097152,array['image/jpeg','image/png','image/webp']);
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('athlete-photos','athlete-photos',false,null,array['image/jpeg','image/png','image/webp']);
 create policy photo_upload on storage.objects for insert to authenticated with check(bucket_id='athlete-photos' and (storage.foldername(name))[1]=(select auth.uid())::text and exists(select 1 from public.members where id=(select auth.uid()) and role='athlete'));
 create policy photo_owner on storage.objects for select to authenticated using(bucket_id='athlete-photos' and ((storage.foldername(name))[1]=(select auth.uid())::text or (select private.is_admin())));
 create policy photo_published on storage.objects for select to anon,authenticated using(bucket_id='athlete-photos' and exists(select 1 from public.athlete_profiles p where p.photo_path=name and p.status='approved'));
@@ -84,13 +94,14 @@ create policy own_days_off on public.unavailable_dates for all to authenticated 
 
 create table public.bookings (
  id uuid primary key default gen_random_uuid(),
- athlete_id uuid not null references public.members(id), runner_id uuid not null references public.members(id),
+ athlete_id uuid references public.members(id) on delete set null, runner_id uuid references public.members(id) on delete set null,
  session_id uuid not null references public.session_types(id),
  starts_at timestamptz not null, ends_at timestamptz not null,
  title text not null, price_pence integer not null, athlete_name text not null, runner_name text not null,
  notes text not null default '' check(length(notes)<=1000),
- status text not null default 'requested' check(status in ('requested','confirmed','cancelled','declined')),
+ status text not null default 'confirmed' check(status in ('requested','confirmed','cancelled','declined')),
  created_at timestamptz not null default now(), check(athlete_id<>runner_id), check(ends_at>starts_at),
+ confirmation_email_sent_at timestamptz,
  exclude using gist (athlete_id with =, tstzrange(starts_at,ends_at,'[)') with &&) where(status in ('requested','confirmed')),
  exclude using gist (runner_id with =, tstzrange(starts_at,ends_at,'[)') with &&) where(status in ('requested','confirmed'))
 );
@@ -112,7 +123,7 @@ returns table(starts_at timestamptz,ends_at timestamptz) language sql stable sec
  greatest(p_from,(now() at time zone 'Europe/London')::date)::timestamp at time zone 'Europe/London',
  (least(p_from+least(greatest(p_days,1),31),(now() at time zone 'Europe/London')::date+60))::timestamp at time zone 'Europe/London' - interval '15 minutes', interval '15 minutes') t
  ) select distinct c.start_at,c.end_at from candidates c join public.weekly_availability w on w.athlete_id=c.athlete_id
- where c.start_at>now()+interval '24 hours' and c.start_at<now()+interval '60 days'
+ where c.start_at>now()+(select private.booking_minimum_notice()) and c.start_at<now()+interval '60 days'
  and w.day_of_week=extract(isodow from c.start_at at time zone 'Europe/London')::integer-1
  and (c.start_at at time zone 'Europe/London')::date=(c.end_at at time zone 'Europe/London')::date
  and (c.start_at at time zone 'Europe/London')::time>=w.start_time and (c.end_at at time zone 'Europe/London')::time<=w.end_time
@@ -134,12 +145,11 @@ begin
  select * into p from public.athlete_profiles where athlete_id=s.athlete_id and status='approved' for share;
  if not found then raise exception 'This athlete is not accepting reservations'; end if;
  if s.price_pence is distinct from p_expected_price then raise exception 'The price changed. Refresh and review the session'; end if;
- if (select count(*) from public.bookings where runner_id=auth.uid() and status='requested' and starts_at>now())>=5 then raise exception 'You already have five pending reservations'; end if;
  select a.ends_at into finish from public.available_slots(p_session,(p_start at time zone 'Europe/London')::date,1) a where a.starts_at=p_start;
  if finish is null then raise exception 'That time is no longer available. Choose another'; end if;
  if exists(select 1 from public.bookings b where auth.uid() in (b.athlete_id,b.runner_id) and b.status in ('requested','confirmed') and tstzrange(b.starts_at,b.ends_at,'[)') && tstzrange(p_start,finish,'[)')) then raise exception 'You already have a reservation at that time'; end if;
- insert into public.bookings(athlete_id,runner_id,session_id,starts_at,ends_at,title,price_pence,athlete_name,runner_name,notes)
- values(s.athlete_id,auth.uid(),s.id,p_start,finish,s.title,s.price_pence,p.display_name,(select full_name from public.members where id=auth.uid()),coalesce(p_notes,'')) returning id into result;
+ insert into public.bookings(athlete_id,runner_id,session_id,starts_at,ends_at,title,price_pence,athlete_name,runner_name,notes,status)
+ values(s.athlete_id,auth.uid(),s.id,p_start,finish,s.title,s.price_pence,p.display_name,(select full_name from public.members where id=auth.uid()),coalesce(p_notes,''),'confirmed') returning id into result;
  return result;
 end; $$;
 create function public.change_booking(p_booking uuid,p_status text) returns void language plpgsql security definer set search_path='' as $$
@@ -148,10 +158,10 @@ begin
  if auth.uid() is null then raise exception 'Sign in first'; end if;
  select * into b from public.bookings where id=p_booking and auth.uid() in (athlete_id,runner_id) for update;
  if not found or b.starts_at<=now() then raise exception 'Reservation cannot be changed'; end if;
- if not ((p_status='cancelled' and b.status in ('requested','confirmed')) or (auth.uid()=b.athlete_id and b.status='requested' and p_status in ('confirmed','declined'))) then raise exception 'Invalid reservation change'; end if;
+ if not ((p_status='cancelled' and b.status in ('requested','confirmed')) or (auth.uid()=b.athlete_id and b.status in ('requested','confirmed') and p_status in ('confirmed','declined'))) then raise exception 'Invalid reservation change'; end if;
  update public.bookings set status=p_status where id=b.id;
 end; $$;
 revoke all on function public.available_slots(uuid,date,integer),public.reserve_session(uuid,timestamptz,text,integer),public.change_booking(uuid,text) from public,anon,authenticated;
-grant execute on function public.available_slots(uuid,date,integer) to anon,authenticated;
+grant execute on function public.available_slots(uuid,date,integer) to anon;
 grant execute on function public.reserve_session(uuid,timestamptz,text,integer),public.change_booking(uuid,text) to authenticated;
 commit;

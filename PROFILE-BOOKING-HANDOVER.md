@@ -4,14 +4,14 @@ Implemented 12 September 2026 in the existing Next.js website. Uses only REPPD W
 
 ## What works
 
-- Athlete dashboard: public name, bio, location, introduction, events, achievements and private photo upload (JPG/PNG/WebP, 2 MB).
+- Athlete dashboard: public name, bio, location, introduction, events, achievements and private photo upload (JPG/PNG/WebP, no application size limit).
 - Profiles start as drafts. Submission requires the key fields and an uploaded photo. Only the owner can approve publication. Editing profile content returns it to draft and hides it until reapproved.
 - Athlete session creation/editing/removal with 15, 30 and 60 minute durations and exact pence prices. Sessions referenced by reservation history cannot be deleted.
 - Weekly availability creation/editing/removal and individual dates off. Existing reservations are not silently changed by schedule edits.
 - Public homepage, directory and profiles read approved database records. Fictional sample athletes are no longer published. With no approved athletes, the site shows an honest empty state.
 - Public calendar shows four weeks at a time, within a 60-day booking horizon, with 24 hours minimum notice. All displayed times use Europe/London, including summer-time changes.
 - Choose a time before login. Login/signup links preserve the selection; the time is not held until the reservation is submitted.
-- Logged-in members submit paid reservation requests through Stripe Checkout. Athletes confirm or decline; paid declines and cancellations are refunded automatically. Both see status in their dashboard. Confirmed reservations can be downloaded as calendar events.
+- Logged-in members submit paid reservations through Stripe Checkout. Bookings are confirmed immediately; the athlete can cancel or decline, and paid cancellations are refunded automatically. Daily video links appear in the participant dashboard and confirmed reservations can be downloaded as calendar events.
 - Database locks and exclusion constraints prevent overlaps. A person cannot book as a runner while already scheduled as an athlete. Prices and session details are copied into each reservation to preserve history.
 
 ## Owner access
@@ -22,7 +22,7 @@ No real athletes were invented, approved or contacted. One persistent test athle
 
 ## Release limits
 
-This is an early-access reservation system. Stripe payment wiring is implemented but remains disabled until the database migration, keys, webhook and athlete onboarding are configured. It does not create video links or send reservation notifications. Users must check their account for reservation updates.
+This is an early-access development reservation system. Stripe payment wiring and Daily video rooms are configured and have been tested with the current athlete account. There is no minimum age, and privacy, terms and safety guidance are published in the site footer. Users should check their account for reservation updates; confirmation/reminder delivery, no-show support and refund/audit handling are implemented. Rescheduling remains discretionary for support.
 
 Public signup is live for runner accounts (`REPPD_PUBLIC_SIGNUP_ENABLED=true` in Vercel Production); elite athlete accounts remain invitation-only. Resend custom SMTP is configured for the Supabase project, and production email callbacks use `https://www.reppd.xyz`. The test invitation and recovery flows have been verified through Supabase Auth logs. Do not disable email confirmation to work around delivery. Existing confirmed accounts can log in.
 

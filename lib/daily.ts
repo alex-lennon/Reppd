@@ -52,13 +52,11 @@ export async function createDailyRoom(bookingId: string, endsAt: string) {
 export async function createDailyToken({
   roomName,
   userName,
-  isOwner,
   startsAt,
   endsAt,
 }: {
   roomName: string;
   userName: string;
-  isOwner: boolean;
   startsAt: string;
   endsAt: string;
 }) {
@@ -71,11 +69,10 @@ export async function createDailyToken({
       properties: {
         room_name: roomName,
         user_name: userName,
-        is_owner: isOwner,
         nbf: Math.max(now, nbf),
         exp,
         eject_at_token_exp: true,
-        auto_start_transcription: isOwner,
+        auto_start_transcription: false,
         enable_recording_ui: false,
       },
     }),

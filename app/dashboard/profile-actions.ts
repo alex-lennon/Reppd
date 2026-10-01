@@ -41,31 +41,26 @@ export async function saveAthleteProfile(
       .maybeSingle();
     if (readError) return { error: "Your profile could not be loaded." };
     let photo_path = existing?.photo_path || "";
-    const photo = form.get("photo");
-    if (photo instanceof File && photo.size) {
-      if (
-        photo.size > 2 * 1024 * 1024 ||
-        !["image/jpeg", "image/png", "image/webp"].includes(photo.type)
-      )
-        return { error: "Choose a JPG, PNG or WebP photo smaller than 2 MB." };
-      const bytes = new Uint8Array(await photo.arrayBuffer());
-      const valid =
-        (photo.type === "image/jpeg" &&
-          bytes[0] === 255 &&
-          bytes[1] === 216 &&
-          bytes[2] === 255) ||
-        (photo.type === "image/png" &&
-          bytes.slice(0, 8).join(",") === "137,80,78,71,13,10,26,10") ||
-        (photo.type === "image/webp" &&
-          new TextDecoder().decode(bytes.slice(0, 4)) === "RIFF" &&
-          new TextDecoder().decode(bytes.slice(8, 12)) === "WEBP");
-      if (!valid) return { error: "That file is not a supported image." };
-      photo_path = `${user.id}/${crypto.randomUUID()}.${photo.type === "image/jpeg" ? "jpg" : photo.type.split("/")[1]}`;
-      const { error } = await client.storage
+    const submittedPhotoPath = field(form, "photo_path", 200);
+    if (submittedPhotoPath) {
+      if (!submittedPhotoPath.startsWith(`${user.id}/`))
+        return { error: "Choose a photo from your account." };
+      const filename = submittedPhotoPath.slice(user.id.length + 1);
+      const { data: photos, error: photoError } = await client.storage
         .from("athlete-photos")
-        .upload(photo_path, photo, { contentType: photo.type, upsert: false });
-      if (error)
-        return { error: "Your photo could not be uploaded. Please try again." };
+        .list(user.id, { search: filename });
+      const photo = photos?.find((item) => item.name === filename);
+      if (photoError || !photo)
+        return { error: "Upload your profile photo before saving." };
+      const extension = submittedPhotoPath.split(".").pop();
+      const contentType = photo.metadata?.mimetype;
+      if (
+        !["jpg", "png", "webp"].includes(extension || "") ||
+        typeof contentType !== "string" ||
+        !["image/jpeg", "image/png", "image/webp"].includes(contentType)
+      )
+        return { error: "Choose a JPG, PNG or WebP photo." };
+      photo_path = submittedPhotoPath;
     }
     const values = {
       display_name,
@@ -84,6 +79,7 @@ export async function saveAthleteProfile(
     const { error } = await query;
     if (error) return { error: "Your profile could not be saved." };
     revalidatePath("/dashboard");
+    revalidatePath("/dashboard/athlete");
     revalidatePath("/athletes");
     revalidatePath("/");
     return {
@@ -104,6 +100,7 @@ export async function submitProfile(): Promise<FormResult> {
         "Add your bio, location, events, achievements and photo before submitting.",
     };
   revalidatePath("/dashboard");
+  revalidatePath("/dashboard/athlete");
   return {
     message: "Profile submitted.",
   };
@@ -126,6 +123,7 @@ export async function addDayOff(
   if (error)
     return { error: "This date is already blocked or could not be saved." };
   revalidatePath("/dashboard");
+  revalidatePath("/dashboard/athlete");
   return {
     message:
       "Date blocked. Existing reservations are unchanged; cancel them separately if needed.",
@@ -143,5 +141,6 @@ export async function removeDayOff(
     .eq("id", form.get("id"));
   if (error) return { error: "Could not remove this blocked date." };
   revalidatePath("/dashboard");
+  revalidatePath("/dashboard/athlete");
   return { message: "Date unblocked." };
 }

@@ -46,11 +46,18 @@ export default async function Profile({
             </a>
           </div>
           <div className="profile-photo">
-            <img
-              src={a.image}
-              alt={a.name}
-              style={{ objectPosition: a.imagePosition }}
-            />
+            {a.image ? (
+              <img
+                src={a.image}
+                alt={a.name}
+                style={{ objectPosition: a.imagePosition }}
+              />
+            ) : (
+              <div className="profile-photo-placeholder" aria-hidden="true">
+                <span>ATHLETE PROFILE</span>
+                <strong>{a.name}</strong>
+              </div>
+            )}
             <span>THE PERSON BEHIND THE PERFORMANCE.</span>
           </div>
           <div className="personal-bests">

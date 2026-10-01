@@ -14,12 +14,19 @@ export function AthleteCard({
       aria-label={`View ${athlete.name}'s profile`}
     >
       <div className="athlete-photo">
-        <img
-          src={athlete.image}
-          alt={athlete.name}
-          style={{ objectPosition: athlete.imagePosition }}
-          loading="lazy"
-        />
+        {athlete.image ? (
+          <img
+            src={athlete.image}
+            alt={athlete.name}
+            style={{ objectPosition: athlete.imagePosition }}
+            loading="lazy"
+          />
+        ) : (
+          <div className="athlete-photo-placeholder" aria-hidden="true">
+            <span>ATHLETE / {String(index + 1).padStart(3, "0")}</span>
+            <strong>{athlete.name}</strong>
+          </div>
+        )}
         <span className="photo-bib">
           REP / {String(index + 1).padStart(3, "0")}
         </span>

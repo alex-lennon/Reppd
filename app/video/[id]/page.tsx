@@ -19,7 +19,6 @@ export default async function VideoCall({ params }: { params: Promise<{ id: stri
   const token = await createDailyToken({
     roomName: booking.video_room_name,
     userName: user.email || "REPPD participant",
-    isOwner: booking.athlete_id === user.id,
     startsAt: booking.starts_at,
     endsAt: booking.ends_at,
   });
@@ -27,8 +26,8 @@ export default async function VideoCall({ params }: { params: Promise<{ id: stri
     <div className={styles.page}>
       <p className="eyebrow">YOUR REPPD SESSION</p>
       <h1>{booking.title}</h1>
-      <p>This call is transcribed temporarily to create AI summary notes. Audio and video are not recorded or retained.</p>
-      <VideoRoom bookingId={booking.id} roomUrl={booking.video_room_url} token={token} />
+      <p>Calls are not recorded or transcribed, and AI notes are currently unavailable. If a participant does not join, leave the call and contact alexlennon1500@gmail.com.</p>
+      <VideoRoom roomUrl={booking.video_room_url} token={token} />
     </div>
   );
 }

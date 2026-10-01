@@ -17,7 +17,7 @@ export async function saveProfile(
     const full_name = field(form, "full_name", 100);
     if (!full_name) return { error: "Enter your name." };
     const changes =
-      profile.role === "athlete"
+      profile.role === "athlete" && form.has("bio")
         ? { full_name, bio: field(form, "bio", 2000) }
         : { full_name };
     const { data, error } = await client
@@ -28,6 +28,7 @@ export async function saveProfile(
       .single();
     if (error || !data) return { error: "Your changes couldn’t be saved." };
     revalidatePath("/dashboard");
+    revalidatePath("/dashboard/athlete");
     return { message: "Saved." };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Check your details." };
@@ -56,6 +57,7 @@ export async function addSession(
     const { error, data } = await query.select("id").single();
     if (error || !data) return { error: "The session couldn’t be saved." };
     revalidatePath("/dashboard");
+    revalidatePath("/dashboard/athlete");
     return {
       message:
         "Session saved. Existing reservations keep their original price and duration.",
@@ -90,6 +92,7 @@ export async function addAvailability(
         error: "That time overlaps an existing window, or couldn’t be saved.",
       };
     revalidatePath("/dashboard");
+    revalidatePath("/dashboard/athlete");
     return {
       message: "Availability saved. Existing reservations are unchanged.",
     };
@@ -124,5 +127,6 @@ export async function removeItem(
         "Couldn’t remove this item. Sessions with reservation history must be kept.",
     };
   revalidatePath("/dashboard");
+  revalidatePath("/dashboard/athlete");
   return { message: "Removed." };
 }

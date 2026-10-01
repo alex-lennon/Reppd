@@ -2,9 +2,19 @@
 import { useState } from "react";
 import { type Athlete, eventGroups } from "@/lib/athletes";
 import { AthleteCard } from "./athlete-card";
-export function AthleteDirectory({ athletes }: { athletes: Athlete[] }) {
-  const [query, setQuery] = useState("");
-  const [event, setEvent] = useState("All events");
+export function AthleteDirectory({
+  athletes,
+  initialQuery = "",
+  initialEvent = "All events",
+}: {
+  athletes: Athlete[];
+  initialQuery?: string;
+  initialEvent?: string;
+}) {
+  const [query, setQuery] = useState(initialQuery);
+  const [event, setEvent] = useState(
+    eventGroups.find((group) => group === initialEvent) || "All events",
+  );
   const [sort, setSort] = useState("featured");
   const result = athletes
     .filter(

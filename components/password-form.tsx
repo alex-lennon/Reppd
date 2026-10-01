@@ -24,7 +24,17 @@ export function PasswordForm({
     <div className="auth-page">
       <aside className="auth-brand">
         <h2>REPPD.</h2>
-        <img src="/images/hero.jpg" alt="Runner on a track" />
+        <div className="auth-brand-visual" aria-hidden="true">
+          <span>REPPD / 001</span>
+          <strong>
+            BOOK
+            <br />
+            BETTER
+            <br />
+            ADVICE.
+          </strong>
+          <small>ATHLETE-LED / ONE-TO-ONE</small>
+        </div>
       </aside>
       <section className="auth-content">
         <Link href="/login" className="auth-back">

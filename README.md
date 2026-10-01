@@ -11,10 +11,11 @@ The early-access release includes:
 - Owner-only athlete invitations, access enablement and profile approval.
 - Private athlete profile editing, photo upload, sessions and UK availability.
 - Public approved-athlete directory and profile pages.
-- Four-week availability calendar and Stripe-paid reservation requests.
-- Athlete confirmation or decline, participant cancellation and calendar-event download.
+- Four-week availability calendar and Stripe-paid reservations, confirmed immediately.
+- Private Daily video rooms and participant access. Call transcription and AI summaries are paused in the current source until two-person consent is implemented; production has not been rechecked or updated.
+- Participant cancellation, automatic paid refunds and calendar-event download.
 
-Runner signup is live. Elite athlete accounts remain invitation-only. Public pages show only approved database-backed profiles; the site displays an honest empty state while the roster is being prepared.
+Runner signup is live. Elite athlete accounts remain invitation-only. Public pages show only approved database-backed profiles; the development site currently uses its single approved athlete profile for testing.
 
 ## Local development
 
@@ -28,6 +29,8 @@ npm run dev
 Open `http://127.0.0.1:3000`. Run `npm run typecheck`, `npm run build` and `node --test tests/*.test.ts` for validation.
 
 Copy `.env.example` to `.env.local` for local configuration. Keep the Supabase secret key server-only and never expose it through a `NEXT_PUBLIC_` variable.
+
+Native reservation/payment schema changes must be applied in this order: `database/native-reservation-idempotency.sql`, then `database/native-payment-attempts.sql`. The payment-attempt functions use the private native-reservation request table.
 
 ## Structure
 
@@ -45,6 +48,6 @@ For unresolved owner choices, see [OWNER-DECISIONS-HANDOFF.md](OWNER-DECISIONS-H
 
 ## Boundaries
 
-Stripe Checkout and Stripe Connect payment wiring is implemented but requires the migration, environment keys, webhook and athlete onboarding before it is live. Video links, recording or transcription, under-18 safeguards, calendar integration, reminders, rescheduling, support and audit history remain gated decisions. See [PRODUCT-DECISIONS-BRIEF.md](PRODUCT-DECISIONS-BRIEF.md).
+Stripe Checkout, Stripe Connect payments and Daily video rooms are configured in the current development release. There is no minimum age; users can read the [privacy notice](/privacy), [booking terms](/terms), and [safety guidance](/safety). Cancellation refunds, reminders, support/no-show reporting, rate limits, audit events and a 12-character server-side password minimum are implemented. The current source pauses call transcription and AI notes pending a two-person consent gate; this change is not deployed. See [PRODUCT-DECISIONS-BRIEF.md](PRODUCT-DECISIONS-BRIEF.md).
 
 Search indexing remains disabled while the roster is prepared. Do not publish invented athlete details or images.

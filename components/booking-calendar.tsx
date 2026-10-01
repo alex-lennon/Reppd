@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { type Slot, ukDate, ukTime, ukLabel } from "@/lib/booking";
+import { type Slot, ukDate } from "@/lib/booking";
 import { money } from "@/lib/athletes";
 import { AccountForm } from "./account-form";
 import { reserveSession } from "@/app/book/[id]/actions";
+import { LocalDateTime, LocalTime } from "./local-time";
 export function BookingCalendar({
   slots,
   session,
@@ -42,8 +43,9 @@ export function BookingCalendar({
       <section>
         <h2>Choose a day</h2>
         <p>
-          All times are UK time. Reserve at least 24 hours ahead, up to 60 days
-          in advance.
+          Availability is set in UK time. Selected times are shown in your
+          local timezone when available. Dates are available up to 60 days
+          ahead.
         </p>
         <div
           className="calendar-days"
@@ -76,7 +78,9 @@ export function BookingCalendar({
             </button>
           ))}
         </div>
-        <h3>Available times</h3>
+      </section>
+      <section className="booking-times-panel">
+        <h2>Available times</h2>
         {!slots.length ? (
           <p>
             No available times in these four weeks. Try the next dates or
@@ -90,35 +94,33 @@ export function BookingCalendar({
                 aria-pressed={selected === s.starts_at}
                 onClick={() => setSelected(s.starts_at)}
               >
-                {ukTime(s.starts_at)}
+                <LocalTime value={s.starts_at} />
               </button>
             ))}
           </div>
         )}
       </section>
-      <section>
+      <section className="booking-summary-panel">
         <h2>Your reservation</h2>
         {selected ? (
           <>
-            <p className="selected-time">{ukLabel(selected)}</p>
+            <p className="selected-time">
+              <LocalDateTime value={selected} />
+            </p>
             <p>
               Session price: <strong>{money(price)}</strong>
             </p>
             <p>
-              Payment is taken securely by Stripe when you submit this request.
-              The athlete will still confirm the reservation, and a declined
-              request is refunded automatically.
+              Payment is taken securely by Stripe when you submit this booking.
+              Your booking is confirmed immediately. The athlete can cancel or
+              decline it, in which case you receive a full refund.
             </p>
-            <p>
-              This call is transcribed temporarily to create AI summary notes.
-              Audio and video are not recorded or retained. Both participants
-              receive the summary.
-            </p>
+            <p>Calls are not recorded or transcribed. AI notes are currently unavailable.</p>
             {signedIn ? (
               <AccountForm
                 key={selected}
                 action={reserveSession}
-                submit="Request reservation"
+                submit="Book and pay ↗"
               >
                 <input type="hidden" name="session" value={session} />
                 <input type="hidden" name="start" value={selected} />
@@ -134,17 +136,8 @@ export function BookingCalendar({
                     value="yes"
                     required
                   />
-                  I understand this payment is subject to athlete confirmation
-                  and will be refunded if the request is declined.
-                </label>
-                <label className="check-label">
-                  <input
-                    type="checkbox"
-                    name="transcript_consent"
-                    value="yes"
-                    required
-                  />
-                  I agree to temporary transcription for shared AI summary notes.
+                  I understand this booking is confirmed immediately and will be
+                  fully refunded if the athlete cancels or declines it.
                 </label>
               </AccountForm>
             ) : (

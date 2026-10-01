@@ -1,6 +1,6 @@
 .home,
 .profile {
-  background: #0b0b0a;
+  background: #11110f;
   color: #f1f0e9;
 }
 .opening,
@@ -21,7 +21,7 @@
 .label,
 .runnerDetails,
 .bib {
-  font-family: "DM Sans", sans-serif;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 11px;
   letter-spacing: 0.09em;
   font-weight: 500;
@@ -35,6 +35,7 @@
   letter-spacing: -0.035em;
   font-weight: 700;
   margin: 48px 0 32px;
+  max-width: 1200px;
 }
 .intro {
   display: flex;
@@ -99,6 +100,28 @@
   filter: grayscale(1);
   transition: transform 0.35s;
 }
+.portraitPlaceholder {
+  height: 100%;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #ddea9b;
+  color: #10110f;
+}
+.portraitPlaceholder span {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+.portraitPlaceholder strong {
+  max-width: 6ch;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: clamp(52px, 6vw, 100px);
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+}
 .runner:hover img {
   transform: scale(1.035);
 }
@@ -123,7 +146,7 @@
   bottom: 20px;
   left: 18px;
   z-index: 1;
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-weight: 700;
   text-transform: uppercase;
   font-size: clamp(48px, 5.9vw, 96px);
@@ -147,27 +170,26 @@
   background: #eeece3;
   color: #10110f;
 }
-.manifestoPhoto {
+.manifestoVisual {
   min-height: 580px;
-  position: relative;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #ddea9b;
+  color: #10110f;
 }
-.manifestoPhoto img {
-  height: 100%;
-  width: 100%;
-  object-fit: cover;
-  position: absolute;
-  filter: grayscale(1);
-}
-.manifestoPhoto span {
-  position: absolute;
-  bottom: 24px;
-  left: 24px;
-  right: 24px;
+.manifestoVisual > span,
+.manifestoVisual > small {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 10px;
-  letter-spacing: 0.08em;
-  color: white;
-  background: #111;
-  padding: 10px;
+  letter-spacing: 0.1em;
+}
+.manifestoVisual > strong {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: clamp(70px, 10vw, 150px);
+  line-height: 0.78;
+  letter-spacing: -0.045em;
 }
 .manifestoCopy {
   padding: 70px 10%;
@@ -207,7 +229,7 @@
   font-size: 14px;
 }
 .steps h3 {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-weight: 600;
   font-size: 32px;
   margin: 22px 0 12px;
@@ -224,7 +246,7 @@
 }
 .closing > a {
   display: block;
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: clamp(80px, 14vw, 210px);
   font-weight: 700;
   line-height: 0.84;
@@ -356,8 +378,9 @@
     grid-template-columns: 1fr;
     margin-top: 25px;
   }
-  .manifestoPhoto {
+  .manifestoVisual {
     min-height: 340px;
+    padding: 22px;
   }
   .manifestoCopy {
     padding: 42px 6%;
@@ -400,3 +423,99 @@
     padding: 24px 18px;
   }
 }
+
+/* Final layout safeguards for the marketplace hero. */
+.opening > .issue { grid-column: 1; grid-row: 1; }
+.opening > h1 { grid-column: 1; grid-row: 2; }
+.opening > .intro { grid-column: 1; grid-row: 3; }
+.opening::after { pointer-events: none; }
+@media (max-width: 700px) {
+  .opening > .issue,
+  .opening > h1,
+  .opening > .intro { grid-column: auto; grid-row: auto; }
+}
+
+/* Homepage marketplace treatment */
+.home { background: #fff; color: #090909; }
+.opening { min-height: 450px; padding: 40px 5% 30px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, .9fr); align-items: end; gap: 28px; border-bottom: 1px solid #dedede; position: relative; overflow: hidden; }
+.opening::after { content: "REPPD\A ATHLETE\A MARKETPLACE"; white-space: pre; position: absolute; right: 5%; top: 50%; width: 16%; height: 225px; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; background: #d9f2ea; color: #090909; font: 700 clamp(18px, 2.1vw, 32px)/.84 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -.07em; text-align: center; z-index: 0; }
+.opening > * { position: relative; z-index: 1; }
+.issue { color: #666; }
+.opening h1 { max-width: 500px; margin: 24px 0 0; color: #090909; font: 700 clamp(40px, 5.2vw, 82px)/.86 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -.075em; }
+.opening h1 span { color: #090909; }
+.intro { grid-column: 1; align-items: end; }
+.intro p { max-width: 290px; color: #565656; }
+.cta { background: #090909; color: #fff; }
+.cta:hover { background: #ee4b36; }
+.roster, .how, .closing { padding-left: 5%; padding-right: 5%; }
+.sectionLabel { border-top-color: #090909; color: #555; }
+.runners { gap: 20px; }
+.portrait { background: #e5e5e5; }
+.portrait img { filter: none; }
+.portraitPlaceholder { background: #e8e8e8; }
+.portraitPlaceholder strong { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 700; }
+.portrait h3 { color: #fff; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: clamp(36px, 4vw, 70px); letter-spacing: -.06em; }
+.runnerDetails { color: #090909; border-bottom: 1px solid #dedede; }
+.preview { color: #777; }
+.manifesto { background: #f5f5f5; color: #090909; border-top: 1px solid #dedede; border-bottom: 1px solid #dedede; }
+.manifestoVisual { background: #ee4b36; }
+.manifestoVisual > strong { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 700; letter-spacing: -.08em; }
+.manifestoCopy h2, .steps h3, .closing > a { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -.07em; }
+.how { background: #fff; }
+.steps > div { border-top: 1px solid #090909; }
+.steps p { color: #666; }
+.closing { border-top-color: #090909; }
+.closing > a { color: #090909; }
+@media (max-width: 700px) {
+  .opening { min-height: 520px; display: flex; flex-direction: column; align-items: stretch; padding-top: 30px; }
+  .opening::after { position: relative; right: auto; top: auto; order: 2; width: 100%; height: 115px; flex: 0 0 115px; transform: none; font-size: 23px; }
+  .opening h1 { margin-top: 28px; font-size: clamp(50px, 14vw, 88px); }
+  .intro { order: 3; }
+}
+
+/* Final black, white, and blue homepage palette. */
+.home { background: var(--brand-black); color: var(--brand-white); }
+.opening,
+.roster,
+.how,
+.closing { background: var(--brand-black); color: var(--brand-white); }
+.opening { border-bottom-color: rgba(255, 255, 255, .35); }
+.opening::after { background: var(--brand-blue); color: var(--brand-white); }
+.opening h1,
+.opening h1 span,
+.intro p,
+.issue,
+.sectionLabel,
+.runnerDetails,
+.preview,
+.closing > a { color: var(--brand-white); }
+.sectionLabel,
+.runnerDetails,
+.steps > div { border-color: rgba(255, 255, 255, .35); }
+.cta { background: var(--brand-blue); color: var(--brand-white); }
+.cta:hover { background: var(--brand-white); color: var(--brand-black); }
+.portraitPlaceholder { background: var(--brand-blue); color: var(--brand-white); }
+.manifesto { background: var(--brand-white); color: var(--brand-blue); border-color: var(--brand-white); }
+.manifestoVisual { background: var(--brand-blue); color: var(--brand-white); }
+.how { background: var(--brand-black); }
+.steps p { color: rgba(255, 255, 255, .72); }
+.profile { background: var(--brand-black); color: var(--brand-white); }
+.profile :global(.profile-title h1),
+.profile :global(.profile-title h1 > span),
+.profile :global(.profile-title > p),
+.profile :global(.profile-about p),
+.profile :global(.profile-breadcrumb > span),
+.profile :global(.personal-bests .eyebrow),
+.profile :global(.demo-note),
+.profile :global(.profile-about h2),
+.profile :global(.profile-achievements h3),
+.profile :global(.profile-achievements li),
+.profile :global(.mobile-session-link) { color: var(--brand-white); }
+.profile :global(.consultation-panel) {
+  background: var(--brand-white);
+  color: var(--brand-black);
+  border-top-color: var(--brand-blue);
+}
+.profile :global(.specialty-tags > span) { border-color: var(--brand-blue); }
+.profile :global(.profile-achievements li > span) { color: var(--brand-white); }
+.opening::after { display: none; }

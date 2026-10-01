@@ -4,7 +4,11 @@ import type Stripe from "stripe";
 import { adminClient } from "@/lib/supabase/admin";
 import { stripeClient } from "@/lib/stripe";
 import { money } from "@/lib/athletes";
-import { ukLabel } from "@/lib/booking";
+import { LocalDateTime } from "@/components/local-time";
+import {
+  ensureBookingConfirmationEmail,
+  ensureBookingVideoRoom,
+} from "@/lib/booking-video";
 import styles from "@/app/dashboard/dashboard.module.css";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +25,7 @@ export default async function PaymentSuccess({
   const db = adminClient();
   const { data: booking } = await db
     .from("bookings")
-    .select("id,title,starts_at,price_pence,runner_id,payment_status,stripe_checkout_session_id")
+    .select("id,title,starts_at,ends_at,price_pence,runner_id,athlete_id,athlete_name,runner_name,status,payment_status,stripe_checkout_session_id,video_room_name,video_room_url,confirmation_email_sent_at")
     .eq("stripe_checkout_session_id", sessionId)
     .single();
   if (!booking) notFound();
@@ -36,7 +40,12 @@ export default async function PaymentSuccess({
   const stripePaid =
     session?.payment_status === "paid" &&
     session.metadata?.booking_id === booking.id;
-  if (!stripePaid && booking.payment_status !== "paid") {
+  const finalOrRefundStatus = [
+    "refund_pending",
+    "refunded",
+    "refund_failed",
+  ].includes(booking.payment_status);
+  if (!stripePaid && booking.payment_status !== "paid" && !finalOrRefundStatus) {
     return (
       <div className={styles.page}>
         <h1>Payment not completed</h1>
@@ -48,28 +57,81 @@ export default async function PaymentSuccess({
     );
   }
 
-  await db
-    .from("bookings")
-    .update({
-      payment_status: "paid",
-      stripe_payment_intent_id:
-        typeof session?.payment_intent === "string" ? session.payment_intent : null,
-      paid_at: new Date().toISOString(),
-    })
-    .eq("id", booking.id);
+  let effectivePaymentStatus = booking.payment_status;
+  if (stripePaid && !finalOrRefundStatus) {
+    await db
+      .from("bookings")
+      .update({
+        payment_status: "paid",
+        stripe_payment_intent_id:
+          typeof session?.payment_intent === "string" ? session.payment_intent : null,
+        paid_at: new Date().toISOString(),
+      })
+      .eq("id", booking.id)
+      .in("payment_status", ["unpaid", "failed"]);
+    effectivePaymentStatus = "paid";
+  }
+
+  let videoRoomUrl = booking.video_room_url;
+  if (booking.status === "confirmed" && effectivePaymentStatus === "paid") {
+    try {
+      const video = await ensureBookingVideoRoom(booking);
+      videoRoomUrl = video?.video_room_url || videoRoomUrl;
+      if (videoRoomUrl) {
+        await ensureBookingConfirmationEmail(
+          { ...booking, ...video },
+          videoRoomUrl,
+        );
+      }
+    } catch {
+      // The dashboard can repair the room if Daily is temporarily unavailable.
+    }
+  }
+
+  const paymentCopy =
+    effectivePaymentStatus === "refunded"
+      ? "This reservation was cancelled and the payment was refunded."
+      : effectivePaymentStatus === "refund_pending"
+        ? "This reservation was cancelled. Its refund is in progress."
+        : effectivePaymentStatus === "refund_failed"
+          ? "This reservation was cancelled, but the refund failed. Please contact REPPD support."
+          : ["cancelled", "declined"].includes(booking.status)
+            ? "The reservation is cancelled. The payment status is being checked."
+            : "Your payment was received securely. Your reservation is confirmed.";
 
   return (
     <div className={styles.page}>
       <section>
-        <p className="eyebrow">PAYMENT CONFIRMED</p>
-        <h1>You’re booked in.</h1>
+        <p className="eyebrow">
+          {effectivePaymentStatus === "refunded"
+            ? "PAYMENT REFUNDED"
+            : effectivePaymentStatus === "refund_pending"
+              ? "REFUND IN PROGRESS"
+              : effectivePaymentStatus === "refund_failed"
+                ? "REFUND FAILED"
+                : "PAYMENT CONFIRMED"}
+        </p>
+        <h1>
+          {["cancelled", "declined"].includes(booking.status)
+            ? "Reservation cancelled."
+            : "You’re booked in."}
+        </h1>
         <p>
-          Your payment was received securely. {booking.title} is now waiting for
-          the athlete to confirm.
+          {paymentCopy} {booking.title}
         </p>
         <p>
-          {ukLabel(booking.starts_at)} · {money(booking.price_pence)}
+          <LocalDateTime value={booking.starts_at} /> · {money(booking.price_pence)}
         </p>
+        <p>
+          The booking time is shown in your local timezone when available.
+        </p>
+        {videoRoomUrl && (
+          <p>
+            <Link className="button light" href={"/video/" + booking.id}>
+              Join your private video call ↗
+            </Link>
+          </p>
+        )}
         <Link className="button dark" href="/dashboard">
           View my reservation ↗
         </Link>

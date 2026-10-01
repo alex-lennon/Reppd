@@ -12,7 +12,7 @@ Use this brief for each real athlete before inviting or publishing them. Do not 
 - Bio (roughly 80–150 words):
 - Events or distances (for example, 1500m, 5K, marathon):
 - Achievements (three to six factual items):
-- Profile photo file (JPG, PNG or WebP, under 2 MB):
+- Profile photo file (JPG, PNG or WebP):
 - Permission to use the name, bio, achievements and photo on REPPD: confirmed / pending
 
 ## Sessions

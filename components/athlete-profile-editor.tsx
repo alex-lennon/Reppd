@@ -1,6 +1,7 @@
 import { requireAccount } from "@/lib/account";
 import { eventGroups } from "@/lib/athletes";
 import { AccountForm } from "./account-form";
+import { ProfilePhotoUpload } from "./profile-photo-upload";
 import {
   saveAthleteProfile,
   addDayOff,
@@ -97,12 +98,8 @@ export async function AthleteProfileEditor() {
             />
           </label>
           <label>
-            Profile photo — JPG, PNG or WebP, up to 2 MB
-            <input
-              type="file"
-              name="photo"
-              accept="image/jpeg,image/png,image/webp"
-            />
+            Profile photo — JPG, PNG or WebP
+            <ProfilePhotoUpload currentPath={p?.photo_path || ""} />
           </label>
           <p>Use a photo you have permission to publish.</p>
         </AccountForm>

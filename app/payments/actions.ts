@@ -5,7 +5,11 @@ import { revalidatePath } from "next/cache";
 import { requireAccount } from "@/lib/account";
 import { adminClient } from "@/lib/supabase/admin";
 import { stripeClient, stripeCurrency, platformFee, integrationIdentifier } from "@/lib/stripe";
+import { paymentStatusForRefund } from "@/lib/payment-status";
 import type { FormResult } from "@/app/auth/actions";
+import { recordAuditEvent } from "@/lib/audit";
+import { cancellationRefund } from "@/lib/refund-policy";
+import { notifyBookingCancellation } from "@/lib/booking-notifications";
 
 function siteUrl() {
   return process.env.REPPD_SITE_URL || "http://127.0.0.1:3000";
@@ -16,15 +20,57 @@ export async function createCheckoutSession(bookingId: string) {
   const db = adminClient();
   const { data: booking, error } = await db
     .from("bookings")
-    .select("id,runner_id,athlete_id,title,price_pence,starts_at,payment_status,stripe_checkout_session_id")
+    .select("id,runner_id,athlete_id,title,price_pence,starts_at,status,payment_status,stripe_checkout_session_id")
     .eq("id", bookingId)
     .eq("runner_id", user.id)
     .single();
   if (error || !booking) throw new Error("Reservation could not be loaded.");
   if (booking.payment_status === "paid") return `${siteUrl()}/dashboard?paid=1`;
+  if (["refund_pending", "refunded", "refund_failed"].includes(booking.payment_status))
+    throw new Error("This reservation has a refund in progress or needs support. It cannot be paid again.");
   if (booking.stripe_checkout_session_id) {
-    const existing = await stripeClient().checkout.sessions.retrieve(booking.stripe_checkout_session_id);
-    if (existing.status === "open" && existing.url) return existing.url;
+    let existing;
+    try { existing = await stripeClient().checkout.sessions.retrieve(booking.stripe_checkout_session_id); }
+    catch { throw new Error("Could not verify the existing payment attempt."); }
+    if (existing.status === "complete")
+      throw new Error("Payment is processing. Refresh your bookings in a moment.");
+    if (existing.status === "open") {
+      const { data: attachedAttempt } = await db.from("booking_payment_attempts")
+        .select("id,channel,state")
+        .eq("booking_id", booking.id).eq("stripe_checkout_session_id", existing.id)
+        .eq("channel", "web").eq("state", "open").maybeSingle();
+      const attached = !!existing.url && booking.status === "confirmed"
+        && Date.parse(booking.starts_at) > Date.now()
+        && ["unpaid", "failed"].includes(booking.payment_status)
+        && !!attachedAttempt && existing.metadata?.booking_id === booking.id
+        && existing.metadata?.payment_attempt_id === attachedAttempt.id
+        && existing.client_reference_id === booking.id;
+      if (!attached) {
+        try { await stripeClient().checkout.sessions.expire(existing.id); } catch {}
+        try { existing = await stripeClient().checkout.sessions.retrieve(existing.id); }
+        catch { throw new Error("Could not verify the existing payment attempt."); }
+        if (existing.status !== "expired")
+          throw new Error("An existing payment attempt is still active. Please refresh and try again.");
+      }
+    }
+  }
+  const { data: paymentClaimData, error: paymentClaimError } = await db.rpc(
+    "claim_booking_payment_attempt",
+    { p_booking: booking.id, p_actor: user.id, p_channel: "web" },
+  ).single();
+  const paymentClaim = paymentClaimData as { claimed: boolean; attempt_id: string | null; state: string; checkout_session_id: string | null; payment_intent_id: string | null; attempt_expires_at: string | null } | null;
+  if (paymentClaimError || !paymentClaim?.claimed || !paymentClaim.attempt_id)
+    throw new Error("Another payment attempt is active for this reservation. Finish it before trying again.");
+  if (paymentClaim.checkout_session_id) {
+    const existing = await stripeClient().checkout.sessions.retrieve(paymentClaim.checkout_session_id);
+    if (existing.status === "open" && existing.url
+        && existing.metadata?.booking_id === booking.id
+        && existing.metadata?.payment_attempt_id === paymentClaim.attempt_id
+        && existing.client_reference_id === booking.id) return existing.url;
+    if (existing.status === "complete")
+      throw new Error("Payment is processing. Refresh your bookings in a moment.");
+    await db.from("booking_payment_attempts").update({ state: "expired", updated_at: new Date().toISOString() }).eq("id", paymentClaim.attempt_id).eq("state", "open");
+    throw new Error("That payment link expired. Refresh your bookings and try again.");
   }
   const { data: connected, error: connectedError } = await db
     .from("stripe_connected_accounts")
@@ -50,27 +96,46 @@ export async function createCheckoutSession(bookingId: string) {
       .eq("athlete_id", booking.athlete_id);
   const amount = booking.price_pence;
   const fee = platformFee(amount);
+  const currency = stripeCurrency();
+  const successUrl = `${siteUrl()}/payment/success?session_id={CHECKOUT_SESSION_ID}`;
+  const cancelUrl = `${siteUrl()}/dashboard?payment=cancelled`;
+  const { data: prepared, error: prepareError } = await db.rpc("prepare_web_checkout_attempt", {
+    p_attempt: paymentClaim.attempt_id,
+    p_amount: amount,
+    p_fee: fee,
+    p_destination: connected.stripe_account_id,
+    p_product: booking.title,
+    p_currency: currency,
+    p_success_url: successUrl,
+    p_cancel_url: cancelUrl,
+  });
+  if (prepareError || prepared !== true)
+    throw new Error("This payment attempt expired. Refresh your reservations and try again.");
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
-    line_items: [{ price_data: { currency: stripeCurrency(), product_data: { name: booking.title }, unit_amount: amount }, quantity: 1 }],
-    customer_email: user.email ?? undefined,
+    line_items: [{ price_data: { currency, product_data: { name: booking.title }, unit_amount: amount }, quantity: 1 }],
     client_reference_id: booking.id,
-    expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
     adaptive_pricing: { enabled: false },
-    success_url: `${siteUrl()}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${siteUrl()}/dashboard?payment=cancelled`,
-    integration_identifier: integrationIdentifier(),
+    success_url: successUrl,
+    cancel_url: cancelUrl,
+    integration_identifier: integrationIdentifier(paymentClaim.attempt_id),
     payment_intent_data: {
       application_fee_amount: fee,
       transfer_data: { destination: connected.stripe_account_id },
-      metadata: { booking_id: booking.id },
+      metadata: { booking_id: booking.id, payment_attempt_id: paymentClaim.attempt_id },
     },
-    metadata: { booking_id: booking.id },
+    metadata: { booking_id: booking.id, payment_attempt_id: paymentClaim.attempt_id },
+  }, { idempotencyKey: `booking-payment-attempt-${paymentClaim.attempt_id}` });
+  const { data: attached, error: attachError } = await db.rpc("attach_web_checkout_session", {
+    p_attempt: paymentClaim.attempt_id,
+    p_session: session.id,
   });
-  await db.from("bookings").update({
-    stripe_checkout_session_id: session.id,
-    platform_fee_pence: fee,
-  }).eq("id", booking.id).eq("runner_id", user.id);
+  if (attachError || attached !== true) {
+    if (session.status === "open") {
+      try { await stripe.checkout.sessions.expire(session.id); } catch {}
+    }
+    throw new Error("This payment attempt expired. Refresh your reservations and try again.");
+  }
   if (!session.url) throw new Error("Stripe did not return a checkout URL.");
   return session.url;
 }
@@ -124,13 +189,84 @@ export async function cancelPaidBooking(
   status: "cancelled" | "declined",
 ) {
   const { client, user } = await requireAccount();
+  if (status !== "cancelled" && status !== "declined")
+    return { error: "That reservation change is not supported." };
   const db = adminClient();
-  const { data: booking } = await db.from("bookings").select("id,runner_id,athlete_id,status,payment_status,stripe_payment_intent_id").eq("id", bookingId).or(`runner_id.eq.${user.id},athlete_id.eq.${user.id}`).single();
-  if (!booking || !booking.stripe_payment_intent_id || booking.payment_status !== "paid") return { error: "This payment cannot be refunded automatically." };
-  await stripeClient().refunds.create({ payment_intent: booking.stripe_payment_intent_id, reverse_transfer: true, refund_application_fee: true, metadata: { booking_id: booking.id } });
-  await db.from("bookings").update({ payment_status: "refunded" }).eq("id", booking.id);
+  const { data: booking } = await db.from("bookings").select("id,title,starts_at,ends_at,runner_id,athlete_id,status,payment_status,stripe_payment_intent_id,price_pence,athlete_name,runner_name,refunded_amount_pence,cancellation_email_sent_at").eq("id", bookingId).or(`runner_id.eq.${user.id},athlete_id.eq.${user.id}`).single();
+  if (!booking) return { error: "This reservation could not be loaded." };
+  if (!["requested", "confirmed"].includes(booking.status))
+    return { error: "This reservation has already been changed." };
+  if (Date.parse(booking.starts_at) <= Date.now())
+    return { error: "This reservation can no longer be cancelled." };
+
+  const refundDecision = cancellationRefund({
+    initiatedByAthlete: user.id === booking.athlete_id || status === "declined",
+    startsAt: booking.starts_at,
+    pricePence: booking.price_pence,
+  });
+
+  let paymentStatus = booking.payment_status;
+  if (paymentStatus === "paid") {
+    if (!booking.stripe_payment_intent_id)
+      return { error: "We couldn’t confirm the payment. Please contact REPPD support." };
+    try {
+      const refundParams = {
+          payment_intent: booking.stripe_payment_intent_id,
+          reverse_transfer: true,
+          refund_application_fee: true,
+          metadata: {
+            booking_id: booking.id,
+            refund_percentage: String(refundDecision.percentage),
+            refund_reason: refundDecision.reason,
+          },
+          ...(refundDecision.amountPence < booking.price_pence
+            ? { amount: refundDecision.amountPence }
+            : {}),
+        };
+      const refund = await stripeClient().refunds.create(
+        refundParams,
+        { idempotencyKey: `booking-refund-${booking.id}` },
+      );
+      paymentStatus = paymentStatusForRefund(refund.status);
+    } catch {
+      return { error: "Stripe couldn’t start the refund. Your reservation has not been changed. Please try again or contact REPPD support." };
+    }
+    const { error: paymentError } = await db
+      .from("bookings")
+      .update({ payment_status: paymentStatus, refunded_amount_pence: refundDecision.amountPence })
+      .eq("id", booking.id)
+      .eq("payment_status", "paid");
+    if (paymentError)
+      return { error: "The refund was requested, but its status could not be saved. Please refresh or contact REPPD support." };
+  } else if (paymentStatus === "refund_failed") {
+    return { error: "Stripe could not complete the refund. Please contact REPPD support before changing this reservation." };
+  } else if (!["refund_pending", "refunded"].includes(paymentStatus)) {
+    return { error: "This reservation does not have a confirmed payment to refund." };
+  }
+
   const { error } = await client.rpc("change_booking", { p_booking: booking.id, p_status: status });
   if (error) return { error: "The reservation could not be cancelled." };
+  await recordAuditEvent({
+    eventType: status === "declined" ? "booking_declined_refunded" : "booking_cancelled_refunded",
+    actorId: user.id,
+    bookingId: booking.id,
+    metadata: {
+      payment_status: paymentStatus,
+      refund_amount_pence: refundDecision.amountPence,
+      refund_percentage: refundDecision.percentage,
+      refund_reason: refundDecision.reason,
+    },
+  });
+  await notifyBookingCancellation(
+    { ...booking, refunded_amount_pence: refundDecision.amountPence },
+    status,
+    user.id === booking.athlete_id ? "athlete" : "buyer",
+  );
   revalidatePath("/dashboard");
-  return { message: status === "declined" ? "Request declined and refunded." : "Reservation cancelled and refunded." };
+  const action = status === "declined" ? "Request declined." : "Reservation cancelled.";
+  if (paymentStatus === "refunded")
+    return {
+      message: `${action} ${refundDecision.percentage === 100 ? "The payment was fully refunded." : "50% of the payment was refunded."}`,
+    };
+  return { message: `${action} The refund is in progress. We’ll update its status here.` };
 }

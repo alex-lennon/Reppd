@@ -57,5 +57,11 @@ do $$declare s uuid; b uuid; begin
  if not exists(select 1 from public.athlete_profiles where athlete_id=auth.uid() and status='draft')then raise exception 'Edit bypassed review';end if;
 end $$;
 reset role;
+delete from public.members where id=(select v from fixture where k='runner');
+do $$begin
+ if exists(select 1 from public.bookings where runner_id=(select v from fixture where k='runner')) then
+  raise exception 'Deleted member still owns booking';
+ end if;
+end $$;
 select 'PASS: draft privacy, session privacy, role security, price verification, reservation creation, conflict checks, cancellation, customer privacy, confirmation, dates off, historical sessions and reapproval' as result;
 rollback;

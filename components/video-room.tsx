@@ -7,34 +7,32 @@ declare global {
       createFrame: (element: HTMLElement, options: Record<string, unknown>) => {
         join: (options: Record<string, unknown>) => Promise<void>;
         leave: () => Promise<void>;
-        on: (event: string, handler: (event: { text?: string }) => void) => void;
       };
     };
   }
 }
 
-export function VideoRoom({ bookingId, roomUrl, token }: { bookingId: string; roomUrl: string; token: string }) {
+export function VideoRoom({ roomUrl, token }: { roomUrl: string; token: string }) {
   const container = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<ReturnType<NonNullable<Window["DailyIframe"]>["createFrame"]> | undefined>(undefined);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let frame: ReturnType<NonNullable<Window["DailyIframe"]>["createFrame"]> | undefined;
-    let transcript = "";
-    let stopped = false;
-    const finish = () => {
-      if (stopped) return;
-      stopped = true;
-      void fetch("/api/video/finalize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingId }) });
-    };
     const start = async () => {
       if (!container.current || !window.DailyIframe) return;
+      setError("");
+      setLoading(true);
       frame = window.DailyIframe.createFrame(container.current, { showLeaveButton: true, iframeStyle: { width: "100%", height: "min(70vh, 720px)", border: "0" } });
-      frame.on("transcription-message", (event) => {
-        if (!event.text) return;
-        transcript += `${event.text} `;
-        void fetch("/api/video/transcript", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingId, text: event.text }) });
-      });
-      frame.on("left-meeting", finish);
-      await frame.join({ url: roomUrl, token });
+      frameRef.current = frame;
+      try {
+        await frame.join({ url: roomUrl, token });
+        setLoading(false);
+      } catch {
+        setLoading(false);
+        setError("The video call could not be joined. Check your connection and try again.");
+      }
     };
     const existing = document.querySelector("script[data-daily-client]");
     if (existing) void start();
@@ -43,10 +41,10 @@ export function VideoRoom({ bookingId, roomUrl, token }: { bookingId: string; ro
       script.src = `https://unpkg.com/@daily-co/daily-js@${process.env.NEXT_PUBLIC_DAILY_CLIENT_VERSION || "0.79.0"}`;
       script.dataset.dailyClient = "true";
       script.onload = () => void start();
-      script.onerror = () => setError("The video call could not be loaded.");
+      script.onerror = () => { setLoading(false); setError("The video call could not be loaded."); };
       document.head.appendChild(script);
     }
-    return () => { void frame?.leave(); finish(); };
-  }, [bookingId, roomUrl, token]);
-  return <div><div ref={container} style={{ width: "100%", minHeight: "min(70vh, 720px)", border: "1px solid currentColor" }} />{error && <p role="alert">{error}</p>}</div>;
+    return () => { void frame?.leave(); };
+  }, [roomUrl, token, attempt]);
+  return <div><div ref={container} style={{ width: "100%", minHeight: "min(70vh, 720px)", border: "1px solid currentColor" }} />{loading && <p role="status">Loading your private video call…</p>}{error && <p role="alert">{error} <button className="button light small" type="button" onClick={() => { void frameRef.current?.leave(); setAttempt((value) => value + 1); }}>Try again</button></p>}</div>;
 }

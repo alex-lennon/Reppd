@@ -13,9 +13,9 @@ export default async function Home() {
           <span>UK DISTANCE RUNNING</span>
         </div>
         <h1>
-          LEARN FROM
+          BOOK TIME
           <br />
-          <span>THE FASTEST.</span>
+          <span>WITH AN ATHLETE.</span>
         </h1>
         <div className={styles.intro}>
           <p>
@@ -38,12 +38,19 @@ export default async function Home() {
               key={a.id}
             >
               <div className={styles.portrait}>
-                <img
-                  src={a.image}
-                  alt={a.name}
-                  style={{ objectPosition: a.imagePosition }}
-                  loading={i === 0 ? "eager" : "lazy"}
-                />
+                {a.image ? (
+                  <img
+                    src={a.image}
+                    alt={a.name}
+                    style={{ objectPosition: a.imagePosition }}
+                    loading={i === 0 ? "eager" : "lazy"}
+                  />
+                ) : (
+                  <div className={styles.portraitPlaceholder} aria-hidden="true">
+                    <span>ATHLETE / {String(i + 1).padStart(3, "0")}</span>
+                    <strong>{a.name}</strong>
+                  </div>
+                )}
                 <span className={styles.portraitArrow} aria-hidden="true">
                   ↗
                 </span>
@@ -72,12 +79,16 @@ export default async function Home() {
         </p>
       </section>
       <section className={styles.manifesto}>
-        <div className={styles.manifestoPhoto}>
-          <img
-            src="/images/hero.jpg"
-            alt="Runner training on a track"
-            loading="lazy"
-          />
+        <div className={styles.manifestoVisual} aria-hidden="true">
+          <span>REPPD / 001</span>
+          <strong>
+            TIME
+            <br />
+            IS THE
+            <br />
+            PRODUCT.
+          </strong>
+          <small>BOOK A SESSION / UK</small>
         </div>
         <div className={styles.manifestoCopy}>
           <h2>
@@ -108,8 +119,8 @@ export default async function Home() {
             ["02", "PICK A TIME.", "Choose a session and an available time."],
             [
               "03",
-              "REQUEST YOUR SESSION.",
-              "Reserve a time for the athlete to confirm.",
+              "BOOK YOUR SESSION.",
+              "Reserve a time. Your booking is confirmed immediately.",
             ],
           ].map(([n, title, copy]) => (
             <div key={n}>
@@ -121,9 +132,9 @@ export default async function Home() {
         </div>
         <p className={styles.preview}>
           Early access: payment is taken securely by Stripe when you request a
-          call. Requests remain subject to athlete confirmation; declined
-          requests are refunded automatically. Video links are not available
-          yet.
+          call. Your booking is confirmed immediately; if the athlete cancels or
+          declines, you receive a full refund. Your private video link appears
+          in your REPPD account after payment.
         </p>
       </section>
       <section className={styles.closing}>

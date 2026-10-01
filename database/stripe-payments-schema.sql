@@ -15,7 +15,8 @@ alter table public.bookings
   add column if not exists stripe_checkout_session_id text,
   add column if not exists stripe_payment_intent_id text,
   add column if not exists paid_at timestamptz,
-  add column if not exists platform_fee_pence integer not null default 0;
+  add column if not exists platform_fee_pence integer not null default 0,
+  add column if not exists refunded_amount_pence integer;
 
 create unique index if not exists bookings_stripe_checkout_session_id_key
   on public.bookings(stripe_checkout_session_id)
@@ -26,7 +27,7 @@ create unique index if not exists bookings_stripe_payment_intent_id_key
 
 do $$ begin
   alter table public.bookings add constraint bookings_payment_status_check
-    check (payment_status in ('unpaid','paid','failed','refunded'));
+    check (payment_status in ('unpaid','paid','failed','refund_pending','refunded','refund_failed'));
 exception when duplicate_object then null;
 end $$;
 do $$ begin

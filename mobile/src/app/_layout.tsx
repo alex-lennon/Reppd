@@ -1,0 +1,24 @@
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { AuthProvider } from '@/providers/auth';
+import { colors } from '@/theme';
+
+export default function RootLayout() {
+  return (
+    <AuthProvider>
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="login" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="signup" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="forgot-password" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="update-password" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="auth/callback" />
+        <Stack.Screen name="auth-confirmed" />
+        <Stack.Screen name="athletes/[id]" />
+        <Stack.Screen name="session/[id]" />
+        <Stack.Screen name="payment/[id]" />
+      </Stack>
+    </AuthProvider>
+  );
+}

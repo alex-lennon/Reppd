@@ -10,6 +10,7 @@ import {
 } from "@/app/payments/actions";
 import { adminClient } from "@/lib/supabase/admin";
 import { createDailyRoom, dailyRoomUrl } from "@/lib/daily";
+import { notifyBookingCancellation } from "@/lib/booking-notifications";
 export async function reserveSession(
   _: FormResult,
   form: FormData,
@@ -25,8 +26,7 @@ export async function reserveSession(
       !/^[0-9a-f-]{36}$/.test(session) ||
       !Number.isFinite(Date.parse(start)) ||
       !Number.isInteger(price) ||
-      form.get("understood") !== "yes" ||
-      form.get("transcript_consent") !== "yes"
+      form.get("understood") !== "yes"
     )
       return {
         error:
@@ -51,10 +51,6 @@ export async function reserveSession(
   } catch {
     return { error: "We could not save your reservation. Please try again." };
   }
-  await adminClient()
-    .from("bookings")
-    .update({ athlete_response_deadline: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString() })
-    .eq("id", bookingId);
   revalidatePath("/dashboard");
   let checkoutUrl: string;
   try {
@@ -72,14 +68,14 @@ export async function changeBooking(
   _: FormResult,
   form: FormData,
 ): Promise<FormResult> {
-  const { client } = await requireAccount();
+  const { client, user } = await requireAccount();
   if (form.get("status") === "cancelled") {
     const { data: booking } = await client
       .from("bookings")
       .select("payment_status")
       .eq("id", form.get("id"))
       .maybeSingle();
-    if (booking?.payment_status === "paid")
+    if (booking && ["paid", "refund_pending", "refunded", "refund_failed"].includes(booking.payment_status))
       return cancelPaidBooking(String(form.get("id")), "cancelled");
   }
   if (form.get("status") === "declined") {
@@ -88,7 +84,7 @@ export async function changeBooking(
       .select("payment_status")
       .eq("id", form.get("id"))
       .maybeSingle();
-    if (booking?.payment_status === "paid")
+    if (booking && ["paid", "refund_pending", "refunded", "refund_failed"].includes(booking.payment_status))
       return cancelPaidBooking(String(form.get("id")), "declined");
   }
   if (form.get("status") === "confirmed") {
@@ -115,8 +111,23 @@ export async function changeBooking(
   });
   if (error)
     return {
-      error: "That reservation could not be changed. Refresh and try again.",
+      error: error.message.includes("Payment state changed")
+        ? "A payment just completed. Refresh this booking and retry so REPPD can calculate the right refund."
+        : "That reservation could not be changed. Refresh and try again.",
     };
+  if (form.get("status") === "cancelled" || form.get("status") === "declined") {
+    const { data: changedBooking } = await adminClient()
+      .from("bookings")
+      .select("id,title,starts_at,ends_at,price_pence,athlete_name,runner_name,runner_id,athlete_id,refunded_amount_pence,cancellation_email_sent_at")
+      .eq("id", form.get("id"))
+      .single();
+    if (changedBooking)
+      await notifyBookingCancellation(
+        changedBooking,
+        String(form.get("status")) as "cancelled" | "declined",
+        user.id === changedBooking.athlete_id ? "athlete" : "buyer",
+      );
+  }
   revalidatePath("/dashboard");
   return { message: "Reservation updated." };
 }

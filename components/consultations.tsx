@@ -55,6 +55,13 @@ export function Consultations({ athlete }: { athlete: Athlete }) {
           ))}
         </ul>
       </div>
+      <div className="session-detail">
+        <span className="eyebrow">WHAT YOU LEAVE WITH</span>
+        <ul>
+          <li>A focused conversation about the topic you choose.</li>
+          <li>Practical next steps for your training or racing.</li>
+        </ul>
+      </div>
       <div className="booking-preview">
         <span>
           {product.minutes} min <span className="muted">/</span>{" "}
@@ -63,8 +70,8 @@ export function Consultations({ athlete }: { athlete: Athlete }) {
         <span>Choose a time</span>
       </div>
       <p className="booking-note">
-        Request a reservation. Payment is taken securely by Stripe and refunded
-        automatically if your athlete declines.
+        Book your confirmed reservation. Payment is taken securely by Stripe and
+        fully refunded if your athlete cancels or declines.
       </p>
       <Link href={`/book/${product.id}`} className="button dark">
         View available times ↗
