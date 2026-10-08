@@ -19,7 +19,9 @@ export function platformFee(amount: number) {
   return Math.floor((amount * bps) / 10000);
 }
 
-export function integrationIdentifier() {
-  const suffix = Math.random().toString(36).slice(2, 10).padEnd(8, "x");
+export function integrationIdentifier(seed?: string) {
+  const suffix = seed
+    ? seed.replace(/[^a-z0-9]/gi, "").slice(-8).toLowerCase().padStart(8, "0")
+    : Math.random().toString(36).slice(2, 10).padEnd(8, "x");
   return `reppd-checkout-${suffix}`;
 }
