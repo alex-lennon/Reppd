@@ -303,6 +303,110 @@
 .profile :global(.mobile-session-link) {
   color: #f1f0e9;
 }
+.profile :global(.profile-grid) {
+  display: block;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.profile :global(.profile-main) {
+  display: grid;
+  gap: 26px;
+}
+.profile :global(.profile-title h1) {
+  font-size: clamp(48px, 11vw, 82px);
+  line-height: .9;
+  letter-spacing: -.055em;
+  margin: 12px 0;
+}
+.profile :global(.profile-title > p) {
+  font-size: 16px;
+  line-height: 1.5;
+  margin: 0;
+}
+.profile :global(.profile-photo) {
+  height: min(72vw, 500px);
+  margin-top: 0;
+  background: #111;
+}
+.profile :global(.profile-photo > img) {
+  filter: none;
+}
+.profile :global(.profile-about) {
+  padding: 0;
+}
+.profile :global(.profile-about p) {
+  color: #f1f0e9;
+  font-family: "TTInterphasesProMonoTrialBold", monospace;
+  font-size: 19px;
+  line-height: 1.45;
+  text-transform: uppercase;
+  margin: 0;
+}
+.profile :global(.profile-achievements h3) {
+  color: #f1f0e9;
+  font-size: 22px;
+  text-transform: uppercase;
+}
+.profile :global(.profile-achievements ul) {
+  padding-bottom: 0;
+}
+.profile :global(.profile-achievements li) {
+  color: #f1f0e9;
+}
+.profile :global(.consultation-panel) {
+  position: static;
+  padding: 26px 0 0;
+  margin-top: 28px;
+  color: #f1f0e9;
+  background: transparent;
+  border-top: 1px solid #41413b;
+}
+.profile :global(.profile-sessions h2) {
+  color: #f1f0e9;
+  margin: 0 0 10px;
+  font-size: 22px;
+  text-transform: uppercase;
+}
+.profile :global(.profile-session) {
+  border-top: 1px solid #41413b;
+  padding: 18px 0;
+}
+.profile :global(.profile-session-heading) {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.profile :global(.profile-session-heading h3),
+.profile :global(.profile-session-heading strong) {
+  color: #f1f0e9;
+  font-size: 17px;
+  margin: 0;
+}
+.profile :global(.profile-session-meta) {
+  color: #b8b8ae;
+  font-family: "TTInterphasesProMonoTrialBold", monospace;
+  font-size: 10px;
+  letter-spacing: .08em;
+  margin: 8px 0;
+}
+.profile :global(.profile-session-description) {
+  color: #b8b8ae;
+  line-height: 1.5;
+}
+.profile :global(.profile-session .button) {
+  min-height: 48px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  padding: 0 16px;
+  border-radius: 0;
+  background: #0b10a2;
+  color: #fff;
+  font-family: "TTInterphasesProMonoTrialBold", monospace;
+  font-size: 12px;
+  text-transform: uppercase;
+}
 @media (min-width: 1600px) {
   .home,
   .profile {

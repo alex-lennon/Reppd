@@ -165,3 +165,36 @@
     min-height: 120px;
   }
 }
+
+/* Match the black canvas and fine outline cards used throughout the app. */
+.page { background: #000; color: #fff; }
+.grid section { background: rgba(255,255,255,.035); color: #fff; border: 1px solid rgba(255,255,255,.24); border-radius: 20px; }
+.stats { background: rgba(255,255,255,.035) !important; color: #fff; }
+.statCard { background: rgba(255,255,255,.06); color: #fff; border: 1px solid rgba(255,255,255,.2); border-radius: 14px; }
+.statCard small, .page > p, .grid p { color: rgba(255,255,255,.68); }
+.grid h2, .grid h3 { color: #fff; }
+.grid input, .grid select, .grid textarea { background: rgba(255,255,255,.06); color: #fff; border: 1px solid rgba(255,255,255,.36); border-radius: 13px; }
+.row { border-color: rgba(255,255,255,.24); }
+.page .button.light, .page .button.dark { min-height: 48px; border: 1px solid #fff; border-radius: 26px; background: transparent; color: #fff; }
+.page .button.light:hover, .page .button.dark:hover { background: rgba(255,255,255,.1); }
+.workspace { display: grid; gap: 22px; min-height: 75vh; padding: 36px clamp(20px, 6vw, 90px) 80px; background: #000; color: #fff; }
+.workspace header { width: min(100%, 900px); margin: 0 auto; align-items: start; }
+.workspace header h1 { margin: 8px 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: clamp(34px, 6vw, 56px); font-weight: 900; text-transform: uppercase; }
+.workspace header p { color: rgba(255,255,255,.68); }
+.workspace > .stats { width: min(100%, 900px); margin: 0 auto; padding: 20px; background: rgba(255,255,255,.04) !important; border: 1px solid rgba(255,255,255,.24); border-radius: 18px; }
+.workspace .statsHeading { align-items: center; margin-bottom: 12px; }
+.workspace .statsHeading h2 { margin: 0; color: #fff; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 20px; }
+.workspace .statsHeading > p { margin: 0; color: rgba(255,255,255,.65); }
+.workspace .statGrid { grid-template-columns: minmax(0, 240px); }
+.workspace .statCard { min-height: 110px; border: 1px solid rgba(255,255,255,.2); border-radius: 14px; background: #080808; }
+.workspace > :global(.athlete-workspace-links), .workspace > :global(.app-settings-panel) { width: min(100%, 900px); margin: 0 auto; }
+.section { display: grid; gap: 16px; width: min(100%, 900px); margin: 0 auto; padding: clamp(20px, 4vw, 34px); border: 1px solid rgba(255,255,255,.24); border-radius: 20px; background: rgba(255,255,255,.035); color: #fff; }
+.section h2, .section h3 { margin: 0; color: #fff; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.section p { color: rgba(255,255,255,.68); }
+.section label { display: grid; gap: 8px; color: #fff; }
+.section input, .section select, .section textarea { min-height: 46px; padding: 10px 12px; border: 1px solid rgba(255,255,255,.32); border-radius: 12px; background: #080808; color: #fff; font: inherit; }
+.section button { min-height: 44px; padding: 10px 16px; border: 1px solid #fff; border-radius: 24px; background: transparent; color: #fff; }
+.section button:hover { background: rgba(255,255,255,.12); }
+.section details { display: grid; gap: 12px; }
+.section summary { color: #fff; cursor: pointer; }
+.section .row { border-color: rgba(255,255,255,.2); }

@@ -33,10 +33,9 @@ export function Header({ authState }: { authState: AuthState }) {
         <Link href="/" aria-label="REPPD home" onClick={() => setOpen(false)}>
           <Logo />
         </Link>
-        <form className="header-search" action="/athletes" role="search">
-          <span aria-hidden="true">⌕</span>
-          <input name="q" type="search" placeholder="Search athletes" aria-label="Search athletes" />
+        <form className="header-search" action="/" role="search">
           <button type="submit">SEARCH</button>
+          <input name="q" type="search" aria-label="Search athletes" />
         </form>
         <nav aria-label="Main navigation" className="desktop-nav">
           <Link

@@ -101,6 +101,7 @@ p {
   position: relative;
   z-index: 10;
 }
+.menu-toggle { color: #fff; }
 .desktop-nav {
   display: flex;
   gap: 34px;
@@ -1777,6 +1778,63 @@ main {
   color: var(--brand-white);
   border-color: var(--line);
 }
+.account-menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+.profile-toggle {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #f5f5f5;
+  color: #d2d2d2;
+  cursor: pointer;
+}
+.profile-toggle svg {
+  width: 30px;
+  height: 30px;
+}
+.profile-avatar-head,
+.profile-avatar-shoulders {
+  fill: currentColor;
+}
+.account-menu-panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 190px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  background: var(--brand-black);
+  color: var(--brand-white);
+  box-shadow: 0 10px 30px #0003;
+}
+.account-menu-panel a,
+.account-menu-panel button {
+  display: block;
+  width: 100%;
+  padding: 12px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.account-menu-panel a:hover,
+.account-menu-panel button:hover {
+  background: #ffffff18;
+}
+.account-menu-panel form {
+  border-top: 1px solid var(--line);
+}
 .page-wrap,
 .directory-tools,
 .auth-page,
@@ -1992,6 +2050,659 @@ main {
   color: var(--brand-white);
   border-color: var(--brand-blue);
 }
+
+/* Clear pill controls with a plain white outline. */
+.button,
+.header-search,
+.search-field,
+.event-filters button {
+  color: #fff !important;
+  position: relative;
+  border: 1px solid #fff !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.button {
+  justify-content: center;
+}
+.button:hover {
+  filter: brightness(1.14);
+  transform: translateY(-1px);
+}
+.header-search,
+.search-field {
+  overflow: hidden;
+}
+.header-search input,
+.search-field input,
+.header-search button {
+  position: relative;
+  z-index: 2;
+  color: #fff !important;
+}
+.header-search > span,
+.header-search input,
+.header-search input::placeholder,
+.search-field input {
+  color: rgba(255,255,255,.94) !important;
+}
+.header-search input,
+.search-field input {
+  border: 0 !important;
+  background: transparent !important;
+}
+.header-search button {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+}
+.event-filters button[aria-pressed="true"] {
+  background: transparent !important;
+  border-color: #fff !important;
+}
+
+/* Desktop REPPD follows the native app's black discovery canvas and card system. */
+@font-face {
+  font-family: "TTInterphasesProMonoTrialBold";
+  src: url("/fonts/tt-interphases-pro-mono-bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+.site-header {
+  min-height: 76px;
+  height: 76px;
+  padding-inline: clamp(22px, 4vw, 72px);
+  background: #000;
+  color: #fff;
+  border-bottom: 1px solid rgba(255,255,255,.2);
+  gap: clamp(18px, 3vw, 48px);
+}
+.site-header > a {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+}
+.logo-wordmark {
+  width: 112px;
+  height: 42px;
+  color: #fff;
+}
+.brand-logo {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+}
+.brand-logo-mark {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.brand-logo-mark.is-active { opacity: 1; }
+.brand-logo.is-glitching { animation: brand-logo-glitch 110ms steps(1, end); }
+@keyframes brand-logo-glitch {
+  0% { translate: -3px 0; }
+  35% { translate: 3px 0; }
+  70% { translate: -1px 0; }
+  100% { translate: 0 0; }
+}
+.brand-logo-mark.mark-camo { transform: scaleX(1.18); }
+.brand-logo-mark.mark-star { transform: scaleX(1.35); }
+.brand-logo-mark.mark-gold { transform: scaleX(2.5); }
+.brand-logo-mark.mark-white { transform: scaleX(1.12); object-fit: cover; }
+.header-search {
+  flex: 0 1 420px;
+  min-width: 160px;
+  height: 44px;
+  margin: 0 auto;
+  padding: 0 12px;
+  border: 1px solid rgba(255,255,255,.68) !important;
+  border-radius: 24px !important;
+  background: #000 !important;
+  color: #fff;
+}
+.header-search > span { padding: 0 8px 2px 0; font-size: 23px; color: #fff; }
+.header-search input,
+.header-search input::placeholder {
+  margin: 0;
+  padding: 0;
+  color: rgba(255,255,255,.78) !important;
+}
+.header-search button {
+  height: 30px;
+  margin: 0;
+  padding: 0 13px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-family: "TTInterphasesProMonoTrialBold", monospace;
+  font-size: 10px;
+}
+.desktop-nav { gap: clamp(18px, 2vw, 32px); color: #fff; font-size: 12px; white-space: nowrap; }
+.desktop-nav a[aria-current] { border-bottom-color: #fff; }
+.market-nav {
+  min-height: 48px;
+  justify-content: center;
+  gap: clamp(18px, 3vw, 44px);
+  padding-inline: 20px;
+  background: #000;
+  color: #fff;
+  border-bottom: 1px solid rgba(255,255,255,.2);
+}
+.market-nav a { color: #fff; font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 10px; font-weight: 700; }
+.profile-toggle { background: #111; color: #fff; border: 1px solid rgba(255,255,255,.7); }
+.site-footer {
+  background: #000;
+  color: #fff;
+  border-top: 1px solid rgba(255,255,255,.2);
+}
+.site-footer .logo-wordmark { color: #fff; }
+.footer-bottom { border-color: rgba(255,255,255,.2); color: rgba(255,255,255,.68); }
+.footer-bottom a { color: #fff; }
+.app-discovery-page {
+  --ink: #fff;
+  --paper: #000;
+  --muted: rgba(255,255,255,.68);
+  --line: rgba(255,255,255,.25);
+  min-height: calc(100vh - 124px);
+  padding: 34px clamp(20px, 5vw, 84px) 76px;
+  background: #000;
+  color: #fff;
+}
+.discovery-kicker {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding: 7px 0 16px;
+  border-bottom: 1px solid rgba(255,255,255,.3);
+  color: rgba(255,255,255,.68);
+  font-family: "TTInterphasesProMonoTrialBold", monospace;
+  font-size: 10px;
+  letter-spacing: .06em;
+}
+.discovery-kicker a { color: #fff; }
+.app-discovery-page .directory-tools {
+  justify-content: flex-start;
+  gap: 28px;
+  padding: 21px 0 15px;
+  background: transparent !important;
+  border: 0;
+}
+.app-discovery-page .search-field { display: none; }
+.app-discovery-page .search-field {
+  max-width: 420px;
+  height: 42px;
+  padding: 0 13px;
+  border: 1px solid rgba(255,255,255,.68) !important;
+  border-radius: 24px !important;
+  background: transparent !important;
+  color: #fff;
+}
+.app-discovery-page .search-field > span { flex: 0 0 auto; color: rgba(255,255,255,.72); font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 10px; font-weight: 700; letter-spacing: .08em; white-space: nowrap; }
+.app-discovery-page .search-field input {
+  padding: 0;
+  color: #fff !important;
+  font-family: "TTInterphasesProMonoTrialBold", monospace;
+  font-size: 11px;
+}
+.app-discovery-page .search-field input::placeholder { color: rgba(255,255,255,.72) !important; }
+.app-discovery-page .sort-label {
+  color: rgba(255,255,255,.7);
+  font-family: "TTInterphasesProMonoTrialBold", monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+.app-discovery-page .sort-label select { color: #fff; font-size: 11px; }
+.app-discovery-page .sort-label option { background: #000; color: #fff; }
+.app-discovery-page .event-filters { gap: 24px; }
+.app-discovery-page .event-filters button {
+  padding: 7px 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #777 !important;
+  font-family: "TTInterphasesProMonoTrialBold", monospace;
+  font-size: 11px;
+  letter-spacing: .02em;
+}
+.app-discovery-page .event-filters button[aria-pressed="true"] { color: #fff !important; }
+.app-discovery-page .event-filters button:hover { color: #fff !important; }
+.app-discovery-page .results-heading {
+  padding: 27px 0 15px;
+  color: #fff;
+  font-family: "TTInterphasesProMonoTrialBold", monospace;
+  font-size: 11px;
+}
+.app-discovery-page .results-heading > span { color: rgba(255,255,255,.55); font-size: 9px; }
+.app-discovery-page .athlete-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.app-discovery-page .athlete-card {
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 11px;
+  border: 1px solid #fff;
+  border-radius: 4px;
+  background: #000;
+  color: #fff;
+  transition: opacity 160ms ease, border-color 160ms ease;
+}
+.app-discovery-page .athlete-card:hover { opacity: .82; }
+.app-discovery-page .athlete-card h3 {
+  min-height: 27px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: #fff;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: clamp(15px, 1.35vw, 21px);
+  font-weight: 800;
+  letter-spacing: -.025em;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: normal;
+}
+.app-discovery-page .athlete-photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: .9;
+  background: #111;
+}
+.app-discovery-page .athlete-photo img { filter: none; }
+.app-discovery-page .athlete-photo-placeholder { background: #101010; color: #fff; }
+.app-discovery-page .athlete-photo-placeholder span {
+  color: rgba(255,255,255,.65);
+  font-family: "TTInterphasesProMonoTrialBold", monospace;
+}
+.app-discovery-page .athlete-photo-placeholder strong {
+  font-size: clamp(30px, 3vw, 52px);
+  overflow-wrap: anywhere;
+}
+.app-discovery-page .athlete-card-price {
+  min-height: 17px;
+  color: #fff;
+  font-family: "TTInterphasesProMonoTrialBold", monospace;
+  font-size: 10px;
+  letter-spacing: .04em;
+  line-height: 1.5;
+  text-align: center;
+  text-transform: uppercase;
+}
+.app-discovery-page .empty-state {
+  margin-top: 28px;
+  padding: clamp(28px, 5vw, 64px);
+  border: 1px solid rgba(255,255,255,.35);
+  background: #000;
+  color: #fff;
+}
+.app-discovery-page .empty-state p { color: rgba(255,255,255,.68); }
+.how-it-works-panel { margin-top: 92px; }
+.how-it-works-panel .discovery-kicker { padding-top: 15px; }
+.how-it-works-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 30px;
+  padding: 28px 0;
+}
+.how-it-works-grid > div { border-top: 1px solid rgba(255,255,255,.3); padding-top: 14px; }
+.how-it-works-grid > div > span,
+.how-it-works-grid h2 { font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 11px; }
+.how-it-works-grid > div > span { color: rgba(255,255,255,.58); }
+.how-it-works-grid h2 { margin: 17px 0 9px; font-size: 14px; }
+.how-it-works-grid p,
+.booking-promise { max-width: 390px; color: rgba(255,255,255,.68); font-size: 13px; line-height: 1.6; }
+.booking-promise { max-width: 720px; border-top: 1px solid rgba(255,255,255,.25); padding-top: 17px; }
+@media (max-width: 1100px) {
+  .app-discovery-page .athlete-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .site-header { gap: 20px; }
+  .desktop-nav { gap: 16px; }
+}
+@media (max-width: 800px) {
+  .site-header { min-height: 68px; height: 68px; }
+  .logo-wordmark { width: 96px; height: 36px; }
+  .header-search { display: none; }
+  .market-nav { justify-content: flex-start; }
+  .app-discovery-page { padding: 23px 6% 54px; }
+  .app-discovery-page .athlete-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+  .app-discovery-page .athlete-card { padding: 8px; gap: 8px; }
+  .app-discovery-page .athlete-card h3 { font-size: 13px; }
+  .app-discovery-page .athlete-card-price { font-size: 9px; }
+  .app-discovery-page .directory-tools { flex-wrap: wrap; gap: 12px; }
+  .app-discovery-page .search-field { display: flex; max-width: none; }
+  .app-discovery-page .event-filters { gap: 18px; }
+  .app-discovery-page .results-heading { gap: 12px; }
+  .app-discovery-page .results-heading > span { text-align: right; }
+  .how-it-works-panel { margin-top: 60px; }
+  .how-it-works-grid { grid-template-columns: 1fr; gap: 18px; }
+}
+@media (max-width: 420px) {
+  .discovery-kicker { align-items: flex-start; flex-direction: column; gap: 4px; font-size: 9px; }
+  .app-discovery-page .sort-label { width: 100%; justify-content: flex-end; }
+  .app-discovery-page .event-filters { justify-content: space-between; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-logo-mark { transition: none; }
+}
+
+/* The web shell uses the native app's four-tab navigation and type system. */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: auto;
+  min-height: 112px;
+  padding: 10px clamp(18px, 4vw, 64px) 8px;
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) auto minmax(180px, 1fr);
+  grid-template-rows: 58px 42px;
+  gap: 2px 20px;
+  background: #000;
+  color: #fff;
+  border-bottom: 1px solid rgba(255,255,255,.2);
+}
+.site-header .header-brand { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
+.site-header .header-search { grid-column: 1; grid-row: 2; width: min(100%, 360px); min-width: 0; margin: 0; align-self: center; }
+.site-header .account-menu { grid-column: 3; grid-row: 1; justify-self: end; align-self: center; }
+.site-header .desktop-nav {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: center;
+  align-self: center;
+  display: flex;
+  gap: 5px;
+  height: 38px;
+  align-items: center;
+  font-family: "TTInterphasesProMonoTrialBold", monospace;
+  font-size: 11px;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+.desktop-nav a {
+  min-width: 100px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  color: rgba(255,255,255,.68);
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.desktop-nav a:hover { color: #fff; }
+.desktop-nav a[aria-current="page"] {
+  color: #fff;
+  background: rgba(255,255,255,.1);
+  border-color: rgba(255,255,255,.15);
+}
+.site-header .logo-wordmark { width: 112px; height: 42px; }
+.profile-toggle {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.48);
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+}
+.profile-toggle:hover { background: rgba(255,255,255,.1); }
+.profile-toggle svg { width: 21px; height: 21px; }
+.account-menu-panel {
+  top: calc(100% + 9px);
+  right: 0;
+  min-width: 190px;
+  padding: 7px;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 16px;
+  background: #111;
+  color: #fff;
+  box-shadow: 0 14px 36px #0009;
+}
+.account-menu-panel a,
+.account-menu-panel button { width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; color: #fff; text-align: left; font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 11px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+.account-menu-panel a:hover,
+.account-menu-panel button:hover { background: rgba(255,255,255,.1); }
+.site-footer { border-color: rgba(255,255,255,.18); padding: 24px clamp(20px, 5vw, 64px); }
+.site-footer .footer-bottom { max-width: 1500px; margin: 0 auto; border: 0; padding: 0; }
+
+.app-page {
+  --ink: #fff;
+  --paper: #000;
+  --muted: rgba(255,255,255,.68);
+  --line: rgba(255,255,255,.24);
+  min-height: calc(100vh - 150px);
+  padding: 36px 24px 80px;
+  display: grid;
+  align-content: start;
+  gap: 22px;
+  background: #000;
+  color: #fff;
+}
+.app-page > * { width: min(100%, 760px); margin-inline: auto; }
+.app-page-heading { display: grid; gap: 10px; padding: 5px 0 8px; }
+.app-page-heading h1,
+.app-page > h1 {
+  color: #fff;
+  font-family: "TTInterphasesProMonoTrialBold", monospace;
+  font-size: clamp(30px, 5vw, 40px);
+  line-height: 1.12;
+  letter-spacing: -.06em;
+  font-weight: 700;
+}
+.app-page-heading p:not(.app-eyebrow) { color: rgba(255,255,255,.68); font-size: 15px; line-height: 1.5; }
+.app-eyebrow,
+.app-back { color: rgba(255,255,255,.68); font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.app-back { width: fit-content; }
+.app-panel {
+  display: grid;
+  gap: 16px;
+  padding: clamp(18px, 3vw, 26px);
+  border: 1px solid rgba(255,255,255,.24);
+  border-radius: 20px;
+  background: rgba(255,255,255,.035);
+  color: #fff;
+}
+.app-panel > p,
+.app-panel li { color: rgba(255,255,255,.68); font-size: 14px; line-height: 1.55; }
+.app-panel h2,
+.app-panel h3 { color: #fff; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.app-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.app-button {
+  min-height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 22px;
+  border: 1px solid #fff;
+  border-radius: 28px;
+  background: #fff;
+  color: #000;
+  font-family: "TTInterphasesProMonoTrialBold", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .035em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.app-button:hover { background: transparent; color: #fff; }
+.app-button-secondary { background: transparent; color: #fff; }
+.app-button-secondary:hover { background: rgba(255,255,255,.1); }
+.app-segmented { display: flex; width: min(100%, 760px); margin: 0 auto; padding: 4px; border: 1px solid rgba(255,255,255,.24); border-radius: 30px; background: rgba(255,255,255,.035); }
+.app-segmented a { flex: 1; padding: 12px 14px; border-radius: 24px; color: rgba(255,255,255,.68); font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 10px; text-align: center; text-transform: uppercase; }
+.app-segmented a[aria-current="page"] { background: rgba(255,255,255,.15); color: #fff; }
+.app-booking-panel > section { display: grid; gap: 12px; }
+.app-booking-panel h2 { color: #fff; font-size: 22px; font-weight: 800; letter-spacing: -.03em; }
+.app-booking-panel > section > p { color: rgba(255,255,255,.68); font-size: 14px; }
+.app-booking-panel .reservation-card { display: grid; gap: 10px; padding: 18px; border: 1px solid rgba(255,255,255,.22); border-radius: 18px; background: rgba(255,255,255,.035); }
+.app-booking-panel .reservation-card p { color: rgba(255,255,255,.72); font-size: 13px; }
+.app-booking-panel .reservation-card .eyebrow { color: rgba(255,255,255,.62); font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 10px; text-transform: uppercase; }
+.app-booking-panel .reservation-card h3 { color: #fff; font-size: 17px; font-weight: 800; }
+.app-booking-panel .reservation-card a { width: fit-content; padding: 10px 15px; border: 1px solid rgba(255,255,255,.8); border-radius: 24px; font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 11px; text-transform: uppercase; }
+.app-booking-panel .reservation-card form button,
+.app-booking-panel .reservation-card form .button { min-height: 42px; padding: 8px 14px; border: 1px solid #fff; border-radius: 22px; background: transparent; color: #fff; }
+.app-settings-list { display: grid; gap: 10px; }
+.app-settings-row { min-height: 76px; padding: 15px 18px; display: flex; align-items: center; gap: 20px; border: 1px solid rgba(255,255,255,.24); border-radius: 18px; background: rgba(255,255,255,.045); }
+.app-settings-row > span:first-child { flex: 1; display: grid; gap: 4px; }
+.app-settings-row strong { color: #fff; font-size: 16px; font-weight: 800; }
+.app-settings-row small { color: rgba(255,255,255,.68); font-size: 12px; line-height: 1.4; }
+.app-settings-row > span:last-child { color: #fff; font-size: 20px; }
+.app-settings-panel { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: start; }
+.app-settings-panel > div:first-child > p:not(.app-eyebrow) { color: rgba(255,255,255,.68); font-size: 14px; }
+.app-settings-panel h2 { font-size: 20px; font-weight: 800; }
+.app-settings-panel form { min-width: 0; }
+.app-settings-panel fieldset { display: grid; gap: 14px; margin: 0; padding: 0; border: 0; }
+.app-settings-panel label:not(.photoField) { display: grid; gap: 7px; color: #fff; font-size: 13px; font-weight: 700; }
+.app-page .app-settings-panel input:not([type="file"]):not([type="checkbox"]),
+.app-page .app-settings-panel textarea { width: 100%; border: 1px solid rgba(255,255,255,.36); border-radius: 13px; padding: 12px 14px; background: rgba(255,255,255,.06); color: #fff; font: inherit; }
+.app-page .app-settings-panel input[type="file"] { color: rgba(255,255,255,.7); }
+.app-page .app-settings-panel .button.dark,
+.app-page .app-settings-panel .button.outline { min-height: 48px; padding: 10px 18px; border: 1px solid #fff; border-radius: 26px; background: transparent; color: #fff; }
+.app-page .app-settings-panel .button.dark:hover,
+.app-page .app-settings-panel .button.outline:hover { background: rgba(255,255,255,.1); }
+.app-page .app-settings-panel input[type="checkbox"] { width: 20px; height: 20px; flex: 0 0 auto; accent-color: #fff; }
+.app-page .app-settings-panel .check-label { display: flex; align-items: center; gap: 10px; }
+.app-settings-panel input::placeholder,
+.app-settings-panel textarea::placeholder { color: rgba(255,255,255,.55); }
+.app-settings-panel input[type="file"] { color: rgba(255,255,255,.7); }
+.app-settings-panel .avatar { background: #596b3f; color: #fff; }
+.app-settings-panel .securityLinks { grid-column: 2; }
+.app-settings-panel [role="alert"],
+.app-settings-panel [role="status"] { color: #fff; font-size: 13px; }
+.app-profile-photo { width: 100%; max-height: 440px; object-fit: cover; border-radius: 18px; }
+.app-profile-panel ul { margin: 0; padding-left: 22px; }
+
+/* Login and signup follow the centered, single-column native auth screens. */
+.auth-page { min-height: 100vh; display: block; padding: 24px; background: #000; color: #fff; }
+.auth-content { width: 100%; min-height: calc(100vh - 48px); display: grid; place-items: start center; padding: 18px 0 44px; background: #000; }
+.auth-form-wrap { width: min(100%, 430px); display: grid; gap: 16px; color: #fff; }
+.auth-wordmark { display: flex; justify-content: center; align-items: center; margin: 0 auto 8px; }
+.auth-wordmark .logo-wordmark { width: 150px; height: 56px; color: #fff; }
+.auth-form-wrap h1 { margin: 0 0 4px; color: #fff; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 42px; line-height: 1.05; font-weight: 900; letter-spacing: -.055em; text-align: center; }
+.auth-form-wrap form { display: grid; gap: 14px; }
+.auth-form-wrap label { display: grid; gap: 7px; color: #fff; font-size: 13px; font-weight: 700; }
+.auth-form-wrap label input { width: 100%; min-height: 50px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.36); border-radius: 13px; background: rgba(255,255,255,.06); color: #fff; }
+.auth-form-wrap .auth-age-check { display: flex; align-items: center; gap: 10px; margin: 8px 0; color: rgba(255,255,255,.82); font-size: 13px; }
+.auth-form-wrap .auth-age-check input { width: 19px; height: 19px; min-height: 0; accent-color: #fff; }
+.auth-form-wrap .password-field { display: flex; align-items: center; border: 1px solid rgba(255,255,255,.36); border-radius: 13px; background: rgba(255,255,255,.06); }
+.auth-form-wrap .password-field input { border: 0; background: transparent; }
+.auth-form-wrap .password-field button { padding: 0 14px; border: 0; background: transparent; color: #fff; }
+.auth-submit { width: 100%; min-height: 54px; justify-content: center; border: 1px solid #fff; border-radius: 28px; background: #fff; color: #000; font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 13px; text-transform: uppercase; }
+.auth-form-wrap .forgot-button,
+.auth-form-wrap .auth-switch a,
+.auth-form-wrap .auth-legal a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.auth-form-wrap .forgot-button,
+.auth-form-wrap .auth-switch,
+.auth-form-wrap .auth-legal,
+.auth-form-wrap .athlete-apply-note { color: rgba(255,255,255,.68); font-size: 13px; }
+.auth-form-wrap .auth-switch { margin-top: 0; }
+.social-auth-options { display: grid; gap: 12px; }
+.social-auth-button { min-height: 54px; display: flex; align-items: center; justify-content: center; gap: 12px; border: 1px solid #fff; border-radius: 28px; background: transparent; color: #fff; font-size: 14px; font-weight: 700; }
+.social-auth-button:disabled { opacity: .55; }
+.google-mark { color: #4285f4; font-size: 22px; font-weight: 900; }
+.apple-mark { color: #fff; font-size: 18px; font-weight: 900; }
+.auth-form-wrap .form-notice,
+.auth-form-wrap .form-success { margin: 0; padding: 12px 14px; border: 1px solid rgba(255,255,255,.25); border-radius: 14px; background: rgba(255,255,255,.045); color: #fff; font-size: 13px; }
+
+.app-discovery-page .directory-tools {
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.app-discovery-page .search-field { display: none; }
+.app-discovery-page .event-filters { align-items: center; gap: 24px; }
+.app-discovery-page .sort-label { margin-left: auto; }
+.app-discovery-page .results-heading,
+.app-discovery-page .event-filters button,
+.app-discovery-page .sort-label { font-family: "TTInterphasesProMonoTrialBold", monospace; }
+.app-discovery-page .results-heading > span { display: none; }
+.app-discovery-page .results-heading > p { font-family: "TTInterphasesProMonoTrialBold", monospace; }
+.app-discovery-page .athlete-card-price { font-family: "TTInterphasesProMonoTrialBold", monospace; }
+.app-discovery-page .discovery-kicker { border-color: rgba(255,255,255,.24); font-family: "TTInterphasesProMonoTrialBold", monospace; }
+.app-page .app-eyebrow,
+.app-page .app-back,
+.app-page input,
+.app-page select,
+.app-page button,
+.app-page .reservation-card a { font-family: "TTInterphasesProMonoTrialBold", monospace; }
+
+.app-loading {
+  min-height: calc(100vh - 150px);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #000;
+  color: #fff;
+  font-family: "TTInterphasesProMonoTrialBold", monospace;
+  font-size: 12px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 800px) {
+  .site-header { min-height: 100px; padding: 8px 14px 6px; grid-template-columns: 1fr auto 1fr; grid-template-rows: 48px 38px; gap: 3px 8px; }
+  .site-header .header-search { display: none; }
+  .site-header .header-brand { grid-column: 2; grid-row: 1; }
+  .site-header .account-menu { grid-column: 3; grid-row: 1; }
+  .site-header .logo-wordmark { width: 95px; height: 36px; }
+  .site-header .desktop-nav { grid-row: 2; width: min(100%, 460px); height: 36px; gap: 2px; }
+  .app-discovery-page .search-field { display: flex; max-width: none; }
+  .desktop-nav a { min-width: 0; flex: 1; height: 32px; padding-inline: 5px; font-size: 9px; }
+  .profile-toggle { width: 36px; height: 36px; }
+  .app-page { padding: 25px 18px 58px; gap: 18px; }
+  .app-settings-panel { grid-template-columns: 1fr; }
+  .app-settings-panel .securityLinks { grid-column: auto; }
+  .auth-page { padding: 18px; }
+  .auth-content { min-height: calc(100vh - 36px); }
+  .site-footer .footer-bottom { align-items: flex-start; flex-direction: column; gap: 7px; }
+}
+@media (max-width: 420px) {
+  .app-page { padding-inline: 14px; }
+  .app-segmented a { padding-inline: 8px; font-size: 9px; }
+  .app-actions .app-button { flex: 1; }
+}
+
+/* Desktop browser layout mirrors the app's discovery and account tabs. */
+@media (min-width: 801px) {
+  .site-header {
+    position: sticky;
+    top: 0;
+  }
+
+  .desktop-nav {
+    display: flex;
+    align-items: center;
+  }
+
+  .market-nav {
+    display: none;
+  }
+
+  .app-discovery-page {
+    width: min(100%, 1680px);
+    margin-inline: auto;
+  }
+
+  .app-discovery-page .athlete-grid {
+    max-width: 1450px;
+  }
+}
 @media (max-width: 1100px) {
   .booking-layout { grid-template-columns: 1fr 1fr; }
   .booking-summary-panel { grid-column: 1 / -1; min-height: auto !important; }
@@ -2000,4 +2711,70 @@ main {
   .booking-layout { grid-template-columns: 1fr; }
   .booking-summary-panel { grid-column: auto; }
   .booking-layout section { min-height: auto; padding: 24px; }
+}
+
+/* Keep the directory filters identical to the app's secondary face. */
+.app-discovery-page .event-filters button {
+  font-family: "TTInterphasesProMonoTrialBold", monospace;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .2px;
+  white-space: nowrap;
+}
+
+html,
+body { background-color: #000; }
+
+/* Policy pages use the same black, white and centered editorial language as the app. */
+.policy-page { width: 100%; max-width: none; min-height: 75vh; padding: clamp(42px, 7vw, 90px) clamp(22px, 7vw, 110px) 90px; background: #000; color: #fff; }
+.policy-page > * { max-width: 900px; margin-left: auto; margin-right: auto; }
+.policy-page > .eyebrow, .policy-page h1, .policy-page h2 { text-align: center; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.policy-page > .eyebrow { color: rgba(255,255,255,.65); font-size: 11px; letter-spacing: .12em; }
+.policy-page h1 { color: #fff; font-size: clamp(42px, 9vw, 84px); font-weight: 900; letter-spacing: -.06em; text-transform: uppercase; }
+.policy-page h2 { color: #fff; margin-top: 46px; font-size: clamp(21px, 4vw, 30px); font-weight: 800; letter-spacing: -.035em; text-transform: uppercase; }
+.policy-page p, .policy-page li { color: rgba(255,255,255,.8); font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.7; }
+.policy-page ul { max-width: 900px; margin-top: 0; padding-left: 24px; }
+.policy-page a:not(.text-link) { color: #fff; }
+.policy-page .policy-lede { max-width: 760px !important; color: #fff; text-align: center; font-size: clamp(18px, 2.4vw, 23px); }
+.policy-page .policy-updated { color: rgba(255,255,255,.58); text-align: center; }
+.policy-page .text-link { display: block; width: fit-content; margin: 0 auto; text-align: center; }
+
+.app-bookings-page .app-page-heading, .app-calls-page .app-page-heading { justify-items: center; text-align: center; }
+.app-bookings-page .app-page-heading h1, .app-calls-page .app-page-heading h1 { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: clamp(34px, 6vw, 46px); font-weight: 900; letter-spacing: -.045em; text-align: center; text-transform: uppercase; }
+.app-calls-page .app-booking-panel > section > h2, .app-calls-page .app-booking-panel > section > p { text-align: center; }
+.athlete-workspace-links { display: grid; gap: 10px; }
+.athlete-workspace-links a { min-height: 76px; display: flex; align-items: center; gap: 18px; padding: 15px 18px; border: 1px solid rgba(255,255,255,.24); border-radius: 16px; background: rgba(255,255,255,.04); color: #fff; }
+.athlete-workspace-links a > span:first-child { display: grid; flex: 1; gap: 5px; }
+.athlete-workspace-links strong { font-size: 16px; }
+.athlete-workspace-links small { color: rgba(255,255,255,.68); font-size: 12px; }
+.athlete-workspace-links a > span:last-child { font-size: 20px; }
+.athlete-workspace-links a:hover { background: rgba(255,255,255,.1); }
+.policy-page .eyebrow { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+
+.owner-dashboard-web { gap: 20px; }
+.owner-dashboard-web > h2 { margin: 0; color: #fff; font-size: 24px; }
+.owner-dashboard-web > p,
+.owner-subsection > p { margin: 0; color: rgba(255,255,255,.68); }
+.owner-dashboard-web label { display: grid; gap: 8px; color: #fff; font-size: 12px; }
+.owner-dashboard-web input { width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.32); border-radius: 12px; background: rgba(255,255,255,.04); color: #fff; }
+.owner-dashboard-web button:disabled { opacity: .5; }
+.owner-notice { padding: 12px 14px; border: 1px solid rgba(255,255,255,.3); border-radius: 12px; background: rgba(255,255,255,.04); color: #fff !important; }
+.owner-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.owner-metric { min-height: 78px; display: grid; align-content: center; gap: 6px; padding: 12px; border: 1px solid rgba(255,255,255,.24); border-radius: 12px; }
+.owner-metric strong { color: #fff; font-size: 22px; overflow-wrap: anywhere; }
+.owner-metric span { color: rgba(255,255,255,.68); font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 10px; }
+.owner-subsection { display: grid; gap: 12px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.2); }
+.owner-subsection h3 { margin: 0; color: #fff; font-size: 18px; }
+.owner-item { display: grid; gap: 8px; padding: 15px 0; border-top: 1px solid rgba(255,255,255,.2); color: #fff; }
+.owner-item p { margin: 0; color: rgba(255,255,255,.68); }
+.owner-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.app-owner-security-link > p:not(.app-eyebrow) { color: rgba(255,255,255,.68); }
+
+@media (min-width: 801px) and (max-width: 1000px) {
+  .site-header { grid-template-columns: minmax(0, 1fr) minmax(320px, auto) 48px; column-gap: 10px; }
+  .site-header .header-search { width: min(100%, 230px); }
+  .desktop-nav a { min-width: 76px; padding-inline: 7px; }
+}
+@media (max-width: 800px) {
+  .owner-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -36,11 +36,10 @@ export function AthleteDirectory({
     <>
       <div className="directory-tools">
         <div className="search-field">
-          <span aria-hidden="true">⌕</span>
+          <span aria-hidden="true">SEARCH</span>
           <input
             type="search"
             aria-label="Search athletes"
-            placeholder="Search by name, location or focus…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />

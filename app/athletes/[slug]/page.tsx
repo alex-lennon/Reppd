@@ -32,18 +32,13 @@ export default async function Profile({
         <span>REPPD ATHLETE / {a.location.toUpperCase()}</span>
       </div>
       <div className="profile-grid">
-        <div>
+        <div className="profile-main">
           <div className="profile-title">
-            <div className="eyebrow">{a.events.join(" / ").toUpperCase()}</div>
+            <div className="eyebrow">{a.events.join(" / ").toUpperCase()} · {a.location.toUpperCase()}</div>
             <h1>
-              {a.name.split(" ")[0]}
-              <br />
-              <span>{a.name.split(" ").slice(1).join(" ")}.</span>
+              {a.name}.
             </h1>
             <p>{a.headline}</p>
-            <a href="#sessions" className="mobile-session-link text-link">
-              Explore consultations ↓
-            </a>
           </div>
           <div className="profile-photo">
             {a.image ? (
@@ -58,37 +53,20 @@ export default async function Profile({
                 <strong>{a.name}</strong>
               </div>
             )}
-            <span>THE PERSON BEHIND THE PERFORMANCE.</span>
-          </div>
-          <div className="personal-bests">
-            {a.bests.map((b) => (
-              <div key={b.event}>
-                <span className="eyebrow">{b.event} / PB</span>
-                <strong>{b.time}</strong>
-              </div>
-            ))}
           </div>
           <section className="profile-about">
-            <div className="eyebrow">IN THEIR WORDS</div>
-            <h2>{a.intro}</h2>
             <p>{a.bio}</p>
           </section>
           <section className="profile-achievements">
-            <h3>The experience behind the advice</h3>
-            <ul>
-              {a.achievements.map((x) => (
+            {!!a.achievements.length && <>
+              <h3>Experience behind the advice</h3>
+              <ul>{a.achievements.map((x) => (
                 <li key={x}>
                   <span aria-hidden="true">↗</span>
                   {x}
                 </li>
-              ))}
-            </ul>
-            <h3>Good conversations start here</h3>
-            <div className="specialty-tags">
-              {a.specialties.map((s) => (
-                <span key={s}>{s}</span>
-              ))}
-            </div>
+              ))}</ul>
+            </>}
           </section>
         </div>
         <Consultations athlete={a} />

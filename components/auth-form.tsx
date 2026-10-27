@@ -2,12 +2,14 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { authenticate } from "@/app/auth/actions";
+import { BrandLogo } from "@/components/brand-logo";
+import { SocialAuthOptionsWeb } from "@/components/social-auth-options-web";
 export function AuthForm({
   mode,
   enabled = false,
   confirmationFailed = false,
   passwordUpdated = false,
-  next = "/dashboard",
+  next = "/",
 }: {
   mode: "signup" | "login";
   enabled?: boolean;
@@ -17,32 +19,17 @@ export function AuthForm({
 }) {
   const signup = mode === "signup";
   const [show, setShow] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [state, action, pending] = useActionState(
     authenticate.bind(null, mode),
     {},
   );
   return (
     <div className="auth-page">
-      <aside className="auth-brand">
-        <h2>REPPD.</h2>
-        <div className="auth-brand-visual" aria-hidden="true">
-          <span>REPPD / 001</span>
-          <strong>
-            BOOK
-            <br />
-            BETTER
-            <br />
-            ADVICE.
-          </strong>
-          <small>ATHLETE-LED / ONE-TO-ONE</small>
-        </div>
-      </aside>
       <section className="auth-content">
-        <Link href="/athletes" className="auth-back">
-          ← Browse athletes
-        </Link>
         <div className="auth-form-wrap">
-          <h1>{signup ? "Create an account." : "Log in."}</h1>
+          <Link href="/" className="auth-wordmark" aria-label="REPPD home"><BrandLogo className="logo-wordmark" /></Link>
+          <h1>{signup ? "Create an account" : "Log in"}</h1>
           {!enabled && (
             <p className="form-notice">
               {signup
@@ -61,8 +48,11 @@ export function AuthForm({
               Password updated. You can log in now.
             </p>
           )}
+          {signup && <label className="auth-age-check"><input type="checkbox" checked={ageConfirmed} onChange={(event) => setAgeConfirmed(event.target.checked)} /> I confirm I am at least 13 years old.</label>}
+          <SocialAuthOptionsWeb next={next} signup={signup} disabled={!enabled || (signup && !ageConfirmed)} />
           <form action={action}>
             <input type="hidden" name="next" value={next} />
+            {signup && <input type="hidden" name="age_confirmed" value={ageConfirmed ? "yes" : "no"} />}
             {signup && (
               <label>
                 Name
@@ -143,8 +133,8 @@ export function AuthForm({
             <p className="auth-legal">
               By creating an account, you agree to the{" "}
               <Link href="/terms">booking terms</Link> and acknowledge the{" "}
-              <Link href="/privacy">privacy notice</Link>. No minimum age is
-              required.
+              <Link href="/privacy">privacy notice</Link>. You must be at
+              least 13 to create an account.
             </p>
           )}
           <p className="athlete-apply-note">

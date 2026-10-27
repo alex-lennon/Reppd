@@ -21,6 +21,8 @@ export async function authenticate(
   let signedIn = false;
   const next = safeReturn(form.get("next"));
   try {
+    if (mode === "signup" && form.get("age_confirmed") !== "yes")
+      return { error: "You must confirm that you are at least 13 to create an account." };
     const email = field(form, "email", 254);
     const password = form.get("password");
     if (
