@@ -27,7 +27,7 @@ export function PrelaunchSignup() {
   if (status === "success") {
     return (
       <p className={styles.success} role="status">
-        YOU’RE ON THE LIST. SEE YOU AT THE START LINE.
+        YOU’RE ON THE LIST.
       </p>
     );
   }
@@ -48,7 +48,6 @@ export function PrelaunchSignup() {
       />
       <button type="submit" disabled={status === "sending"}>
         {status === "sending" ? "ADDING YOU…" : "GET THE LAUNCH EMAIL"}
-        <span aria-hidden="true">↗</span>
       </button>
       {status === "error" && (
         <p className={styles.error} role="alert">
