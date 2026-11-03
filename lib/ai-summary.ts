@@ -15,8 +15,24 @@ export async function summariseTranscript(transcript: string) {
       input: transcript,
     }),
   });
-  if (!response.ok) throw new Error("AI summary generation failed.");
-  const data = (await response.json()) as { output_text?: string };
-  if (!data.output_text) throw new Error("AI summary was empty.");
-  return data.output_text.trim();
+  if (!response.ok) {
+    throw new Error(`AI summary generation failed (OpenAI HTTP ${response.status}).`);
+  }
+  const data = (await response.json()) as {
+    status?: string;
+    output?: { type?: string; content?: { type?: string; text?: string }[] }[];
+  };
+  if (data.status && data.status !== "completed") {
+    throw new Error("AI summary generation did not complete.");
+  }
+  // output_text is an SDK helper; raw HTTP responses contain output messages.
+  const notes = (Array.isArray(data.output) ? data.output : [])
+    .filter((item) => item.type === "message")
+    .flatMap((item) => Array.isArray(item.content) ? item.content : [])
+    .filter((item) => item.type === "output_text" && typeof item.text === "string")
+    .map((item) => item.text!.trim())
+    .filter(Boolean)
+    .join("\n\n");
+  if (!notes) throw new Error("AI summary was empty.");
+  return notes;
 }

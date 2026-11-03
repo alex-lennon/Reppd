@@ -44,7 +44,7 @@ export default async function RootLayout({
 
   return (
     <html lang="en-GB" data-scroll-behavior="smooth">
-      <body>
+      <body style={{ backgroundColor: "#000000", color: "#ffffff" }}>
         <a className="skip-link" href="#main">
           Skip to content
         </a>

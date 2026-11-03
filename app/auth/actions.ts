@@ -4,11 +4,10 @@ import { accountClient, accountsEnabled } from "@/lib/supabase/server";
 import { field } from "@/lib/account-validation";
 import { cookies } from "next/headers";
 import { safeReturn } from "@/lib/booking";
-import { adminClient } from "@/lib/supabase/admin";
 import { requireAccount } from "@/lib/account";
-import { recordAuditEvent } from "@/lib/audit";
+import { deleteReppdAccount } from "@/lib/account-deletion";
 
-export type FormResult = { error?: string; message?: string };
+export type FormResult = { error?: string; message?: string; bookingId?: string };
 export async function authenticate(
   mode: "login" | "signup",
   _state: FormResult,
@@ -21,6 +20,8 @@ export async function authenticate(
   let signedIn = false;
   const next = safeReturn(form.get("next"));
   try {
+    if (mode === "signup" && form.get("age_confirmed") !== "yes")
+      return { error: "You must confirm that you are at least 13 to create an account." };
     const email = field(form, "email", 254);
     const password = form.get("password");
     if (
@@ -98,44 +99,12 @@ export async function deleteAccount(
   if (form.get("confirm") !== "delete")
     return { error: "Confirm account deletion to continue." };
 
-  const db = adminClient();
-  const anonymisedBooking = {
-    runner_name: "Deleted account",
-    notes: "",
-    summary_transcript: null,
-    summary_notes: null,
-    summary_status: "not_started",
-    summary_generated_at: null,
-    video_room_name: null,
-    video_room_url: null,
-  };
-  const { error: runnerBookingError } = await db
-    .from("bookings")
-    .update({ ...anonymisedBooking, runner_id: null })
-    .eq("runner_id", user.id);
-  const { error: athleteBookingError } = await db
-    .from("bookings")
-    .update({ ...anonymisedBooking, athlete_name: "Deleted account", athlete_id: null })
-    .eq("athlete_id", user.id);
-  if (runnerBookingError || athleteBookingError)
-    return { error: "Your booking history could not be anonymised. Please try again." };
-
-  const { data: athlete } = await db
-    .from("athlete_profiles")
-    .select("photo_path")
-    .eq("athlete_id", user.id)
-    .maybeSingle();
-  if (athlete?.photo_path) {
-    await db.storage.from("athlete-photos").remove([athlete.photo_path]);
+  try {
+    await deleteReppdAccount(user.id);
+  } catch (cause) {
+    return { error: cause instanceof Error ? cause.message : "Your account could not be deleted. Please contact support." };
   }
-  await db.from("athlete_profiles").delete().eq("athlete_id", user.id);
-  await db.from("site_admins").delete().eq("user_id", user.id);
-  await db.from("unavailable_dates").delete().eq("athlete_id", user.id);
-  await recordAuditEvent({ eventType: "account_deleted", actorId: user.id });
   await client.auth.signOut();
-  const { error } = await db.auth.admin.deleteUser(user.id);
-  if (error)
-    return { error: "Your account could not be deleted. Please contact support." };
   redirect("/?account=deleted");
 }
 

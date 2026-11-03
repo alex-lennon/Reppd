@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAccount } from "@/lib/account";
 import { field } from "@/lib/account-validation";
-import { eventGroups } from "@/lib/athletes";
+import { athleteEventOptions } from "@/lib/athletes";
 import type { FormResult } from "@/app/auth/actions";
 export async function saveAthleteProfile(
   _: FormResult,
@@ -27,7 +27,7 @@ export async function saveAthleteProfile(
       !display_name ||
       events.some(
         (e) =>
-          !eventGroups.slice(1).includes(e as (typeof eventGroups)[number]),
+          !athleteEventOptions.includes(e as (typeof athleteEventOptions)[number]),
       ) ||
       achievements.length > 10
     )

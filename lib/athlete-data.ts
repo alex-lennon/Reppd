@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { cache } from "react";
 import type { Athlete } from "./athletes";
+import { previewAthletes } from "./preview-athletes";
 
 // Public reads deliberately use no user session.
 export function publicClient() {
@@ -15,8 +16,10 @@ export function publicClient() {
   });
 }
 export const listAthletes = cache(async (): Promise<Athlete[]> => {
+  const localPreview =
+    process.env.NODE_ENV === "development" ? previewAthletes : [];
   const client = publicClient();
-  if (!client) return [];
+  if (!client) return localPreview;
   const { data, error } = await client
     .from("athlete_profiles")
     .select(
@@ -24,11 +27,12 @@ export const listAthletes = cache(async (): Promise<Athlete[]> => {
     )
     .eq("status", "approved")
     .order("display_name");
+  if (error && localPreview.length) return localPreview;
   if (error)
     throw new Error(
       "The athlete directory is temporarily unavailable. Please try again.",
     );
-  if (!data.length) return [];
+  if (!data.length) return localPreview;
   const { data: sessions, error: sessionError } = await client
     .from("session_types")
     .select("id,athlete_id,title,description,minutes,price_pence")
@@ -38,7 +42,7 @@ export const listAthletes = cache(async (): Promise<Athlete[]> => {
     )
     .order("minutes");
   if (sessionError) throw new Error("Session details could not be loaded.");
-  return data.map((p) => ({
+  const approvedAthletes: Athlete[] = data.map((p) => ({
     id: p.athlete_id,
     slug: p.slug,
     name: p.display_name,
@@ -64,6 +68,7 @@ export const listAthletes = cache(async (): Promise<Athlete[]> => {
         topics: [],
       })),
   }));
+  return [...approvedAthletes, ...localPreview];
 });
 export async function findAthlete(slug: string) {
   return (await listAthletes()).find((a) => a.slug === slug);

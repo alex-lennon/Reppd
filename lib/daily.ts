@@ -54,11 +54,13 @@ export async function createDailyToken({
   userName,
   startsAt,
   endsAt,
+  transcriptionEnabled = false,
 }: {
   roomName: string;
   userName: string;
   startsAt: string;
   endsAt: string;
+  transcriptionEnabled?: boolean;
 }) {
   const now = Math.floor(Date.now() / 1000);
   const nbf = Math.floor(new Date(startsAt).getTime() / 1000) - 15 * 60;
@@ -73,6 +75,10 @@ export async function createDailyToken({
         exp,
         eject_at_token_exp: true,
         auto_start_transcription: false,
+        ...(transcriptionEnabled ? {
+          auto_start_transcription: true,
+          permissions: { canAdmin: ["transcription"] },
+        } : {}),
         enable_recording_ui: false,
       },
     }),

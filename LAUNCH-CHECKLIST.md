@@ -14,10 +14,10 @@ This is the current release map for the early-access site.
 - Approved database-backed profiles, session setup, UK availability and reservation requests are live.
 - Stripe Checkout and Connect payment flow are live and have been tested with the current development athlete account.
 - Daily private video rooms and participant dashboard links are live and have been tested with a real booking.
-- **Production call-consent status needs recheck:** local source has since disabled transcription and AI-note generation, but that change is not deployed. Do not claim that production calls are untranscribed until the matching server code and notices are deployed and verified.
+- **Production call consent schema is applied:** both participants' consent fields are present on production bookings. The current website/mobile code and updated notices are local only; deploy and run an owner-led call before claiming the full feature is live.
 - Production homepage and signup page return HTTP 200.
 - Public production smoke checks cover the homepage, directory, policy pages, robots and sitemap; the health endpoint rejects unauthenticated requests.
-- Post-payment recovery, local-time display, Daily-room retry, reminder scheduling and booking audit events are implemented. Transcript/finalize endpoints return `410` in current local source; production has not been updated.
+- Post-payment recovery, local-time display, Daily-room retry, reminder scheduling and booking audit events are implemented. Transcript/finalize endpoints now require both participants' consent, summarize in memory, and save notes; production code has not been updated.
 - Buyer cancellation refunds 100% at least 24 hours before a call and 50% inside 24 hours; athlete cancellation or decline refunds 100%.
 
 ## Public signup now live
@@ -38,15 +38,15 @@ This is the current release map for the early-access site.
 - Operations: confirmation/reminder notifications, calendar downloads, no-show support, and refund/cancellation audit history are implemented. Rescheduling remains discretionary for support.
 - Privacy, terms, consent and data-retention policy need legal review before public launch. Updated call-consent notices are currently local source only.
 
-## Local call privacy change — not deployed
+## Consent-gated AI notes — not deployed
 
-The current source issues Daily participant tokens without owner privileges or automatic transcription, removes transcript forwarding from the call page, and disables the transcript and summary endpoints. Booking and policy copy says calls are not recorded or transcribed and AI notes are unavailable. Verify these changes in a test deployment before publishing updated notices.
+The current source gives transcription permission only to a participant whose booking has both opt-ins recorded. Daily's transcription storage remains disabled; the app holds transcript snippets in memory, submits them after the call, stores only AI notes, and clears the raw transcript field. A read-only production count found zero raw transcript rows, zero processing summaries and zero saved notes on 2026-10-12. Updated privacy/terms copy explains the Daily/Deepgram and OpenAI processing.
 
-Before enabling transcription again, build a server-verified consent gate for both participants. First use a read-only Supabase query to count any existing raw transcripts, processing summaries and saved notes; review those records under the retention policy. Do not delete records or publish updated privacy claims based on an uninspected production database.
+Deploy the web/mobile code and notices, confirm Daily and OpenAI production credentials, then run the paid two-person acceptance check below. No real paid booking has been created for this check.
 
 ## Future AI-summary acceptance check
 
-Only run this after the two-person consent gate has been implemented and deployed to a test environment. With a fresh paid confirmed booking, have both participants explicitly consent before transcription begins, then:
+Only run this after deploying the two-person consent gate. With a fresh paid confirmed booking, have both participants explicitly consent before transcription begins, then:
 
 1. Buyer and athlete join the private call and speak for at least 30 seconds.
 2. Leave the call from the Daily interface.

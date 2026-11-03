@@ -6,7 +6,9 @@
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:ai-summary": "node --test tests/ai-summary.test.ts",
+    "test:ai-summary:live": "node scripts/test-ai-summary.ts"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.0",

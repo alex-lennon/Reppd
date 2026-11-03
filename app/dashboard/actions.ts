@@ -100,6 +100,21 @@ export async function addAvailability(
     return { error: e instanceof Error ? e.message : "Check the times." };
   }
 }
+export async function addUnavailableDate(
+  _: FormResult,
+  form: FormData,
+): Promise<FormResult> {
+  const { client, user, profile } = await requireAccount();
+  if (profile.role !== "athlete") return { error: "An athlete invitation is required." };
+  const day = field(form, "day", 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(`${day}T00:00:00Z`)))
+    return { error: "Choose a valid date." };
+  const { error } = await client.from("unavailable_dates").insert({ athlete_id: user.id, day });
+  if (error) return { error: "That date is already blocked or could not be saved." };
+  revalidatePath("/dashboard/athlete");
+  revalidatePath("/dashboard/athlete/days-off");
+  return { message: "Day off saved." };
+}
 export async function removeItem(
   _: FormResult,
   form: FormData,
@@ -108,9 +123,9 @@ export async function removeItem(
   if (profile.role !== "athlete")
     return { error: "An athlete invitation is required." };
   const kind = form.get("kind");
-  if (kind !== "session" && kind !== "availability")
+  if (kind !== "session" && kind !== "availability" && kind !== "day-off")
     return { error: "Invalid item type." };
-  const table = kind === "session" ? "session_types" : "weekly_availability";
+  const table = kind === "session" ? "session_types" : kind === "availability" ? "weekly_availability" : "unavailable_dates";
   const id = form.get("id");
   if (typeof id !== "string" || !/^[0-9a-f-]{36}$/.test(id))
     return { error: "Invalid item." };
@@ -128,5 +143,6 @@ export async function removeItem(
     };
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/athlete");
+  revalidatePath("/dashboard/athlete/days-off");
   return { message: "Removed." };
 }

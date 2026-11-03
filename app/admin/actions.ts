@@ -4,6 +4,39 @@ import { revalidatePath } from "next/cache";
 import type { FormResult } from "@/app/auth/actions";
 import { adminClient } from "@/lib/supabase/admin";
 import { field } from "@/lib/account-validation";
+import {
+  findOwnerAccountByEmail,
+  isValidOwnerEmail,
+  normalizeOwnerEmail,
+  type OwnerAccountMatch,
+} from "@/lib/owner-athlete-access";
+
+async function ownerClient() {
+  const { client, user } = await requireAccount();
+  const { data: admin } = await client
+    .from("site_admins")
+    .select("user_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  return admin ? adminClient() : null;
+}
+
+export async function searchAthleteAccount(emailValue: string): Promise<{
+  account?: OwnerAccountMatch;
+  error?: string;
+}> {
+  const client = await ownerClient();
+  if (!client) return { error: "Only an owner can search accounts." };
+  const email = normalizeOwnerEmail(emailValue);
+  if (!isValidOwnerEmail(email)) return { error: "Enter a valid email address." };
+  try {
+    const account = await findOwnerAccountByEmail(email);
+    if (!account) return { error: "No account found with that email address." };
+    return { account };
+  } catch {
+    return { error: "Account search is temporarily unavailable." };
+  }
+}
 
 export async function inviteAthlete(
   _: FormResult,
@@ -54,18 +87,32 @@ export async function reviewAthlete(
   revalidatePath("/");
   return { message: "Profile review saved." };
 }
-export async function enableAthlete(
-  _: FormResult,
-  form: FormData,
-): Promise<FormResult> {
-  const { client } = await requireAccount();
-  const { error } = await client.rpc("enable_athlete", {
-    p_member: form.get("id"),
-  });
-  if (error) return { error: "Could not enable athlete access." };
+export async function enableAthleteByEmail(emailValue: string): Promise<{
+  message?: string;
+  error?: string;
+}> {
+  const client = await ownerClient();
+  if (!client) return { error: "Only an owner can approve athlete access." };
+  const email = normalizeOwnerEmail(emailValue);
+  if (!isValidOwnerEmail(email)) return { error: "Enter a valid email address." };
+  let account: OwnerAccountMatch | null;
+  try {
+    account = await findOwnerAccountByEmail(email);
+  } catch {
+    return { error: "Account search is temporarily unavailable." };
+  }
+  if (!account) return { error: "No account found with that email address." };
+  if (account.role === "athlete") return { error: "This account already has athlete access." };
+  const { data, error } = await client
+    .from("members")
+    .update({ role: "athlete" })
+    .eq("id", account.id)
+    .eq("role", "runner")
+    .select("id")
+    .maybeSingle();
+  if (error) return { error: "Could not approve athlete access." };
+  if (!data) return { error: "That account changed. Search for it again." };
   revalidatePath("/admin");
-  return {
-    message:
-      "Athlete access enabled. They can now publish and edit their profile.",
-  };
+  revalidatePath("/dashboard/athlete");
+  return { message: `Athlete access approved for ${account.email}.` };
 }

@@ -13,8 +13,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   return [
     { url: base, changeFrequency: "weekly", priority: 1 },
-    { url: base + "/athletes", changeFrequency: "weekly", priority: 0.9 },
     { url: base + "/privacy", changeFrequency: "yearly", priority: 0.2 },
+    { url: base + "/support", changeFrequency: "yearly", priority: 0.2 },
     { url: base + "/terms", changeFrequency: "yearly", priority: 0.2 },
     { url: base + "/safety", changeFrequency: "yearly", priority: 0.2 },
     ...athletes.map((athlete) => ({

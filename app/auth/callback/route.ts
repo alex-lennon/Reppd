@@ -14,7 +14,9 @@ export async function GET(request: NextRequest) {
       ? invite
         ? "/update-password"
         : requestedNext!
-      : safeReturn(store.get("reppd_return")?.value);
+      : requestedNext
+        ? safeReturn(requestedNext)
+        : safeReturn(store.get("reppd_return")?.value);
   // Next's internal request URL can use localhost instead of the public host.
   const origin = process.env.REPPD_SITE_URL;
   if (!origin)

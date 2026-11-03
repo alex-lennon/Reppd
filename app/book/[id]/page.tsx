@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listAthletes, publicClient } from "@/lib/athlete-data";
 import { accountClient, accountsEnabled } from "@/lib/supabase/server";
@@ -31,8 +30,8 @@ export default async function Book({
         )
       : 0;
   const offset = Math.min(
-    56,
-    Math.max(0, Math.floor((Number(q.offset) || initialDay) / 28) * 28),
+    49,
+    Math.max(0, Math.floor((Number(q.offset) || initialDay) / 7) * 7),
   );
   const start = new Date();
   start.setUTCDate(start.getUTCDate() + offset);
@@ -41,7 +40,7 @@ export default async function Book({
   const { data, error } = await client.rpc("available_slots", {
     p_session: id,
     p_from: from,
-    p_days: 28,
+    p_days: 7,
   });
   if (error)
     throw new Error("The calendar could not be loaded. Please try again.");
@@ -49,24 +48,6 @@ export default async function Book({
   const user = account ? (await account.auth.getUser()).data.user : null;
   return (
     <div className="page-wrap booking-page">
-      <Link className="text-link" href={`/athletes/${athlete.slug}`}>
-        ← {athlete.name}
-      </Link>
-      <div className="eyebrow">YOUR NEXT CONVERSATION</div>
-      <h1>Find your time.</h1>
-      <p>
-        {session.title} with {athlete.name} · {session.minutes} minutes
-      </p>
-      <nav className="calendar-nav" aria-label="Calendar dates">
-        {offset > 0 && (
-          <Link href={`/book/${id}?offset=${offset - 28}`}>
-            ← Earlier dates
-          </Link>
-        )}
-        {offset < 56 && (
-          <Link href={`/book/${id}?offset=${offset + 28}`}>Later dates →</Link>
-        )}
-      </nav>
       <BookingCalendar
         key={from}
         slots={(data || []) as Slot[]}
@@ -75,6 +56,12 @@ export default async function Book({
         signedIn={!!user}
         initialStart={q.start || ""}
         from={from}
+        offset={offset}
+        title={session.title}
+        minutes={session.minutes}
+        athleteName={athlete.name}
+        athleteImage={athlete.image}
+        profileHref={`/athletes/${athlete.slug}`}
       />
     </div>
   );

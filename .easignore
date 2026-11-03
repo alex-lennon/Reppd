@@ -1,0 +1,21 @@
+# The Expo app lives inside the web repository. Upload only its own files.
+/*
+!/mobile
+!/mobile/**
+
+# Local configuration, generated output, and native build products.
+/mobile/node_modules
+/mobile/.expo
+/mobile/dist
+/mobile/web-build
+/mobile/ios
+/mobile/android
+/mobile/.env*.local
+/mobile/*.p8
+/mobile/*.p12
+/mobile/*.key
+/mobile/*.pem
+/mobile/*.mobileprovision
+/mobile/*.jks
+/mobile/*.tsbuildinfo
+/mobile/.DS_Store

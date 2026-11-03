@@ -12,7 +12,7 @@ The early-access release includes:
 - Private athlete profile editing, photo upload, sessions and UK availability.
 - Public approved-athlete directory and profile pages.
 - Four-week availability calendar and Stripe-paid reservations, confirmed immediately.
-- Private Daily video rooms and participant access. Call transcription and AI summaries are paused in the current source until two-person consent is implemented; production has not been rechecked or updated.
+- Private Daily video rooms and participant access. Optional transcription and AI takeaways now require both participants to opt in; production consent fields are in place, but code deployment and end-to-end call verification remain.
 - Participant cancellation, automatic paid refunds and calendar-event download.
 
 Runner signup is live. Elite athlete accounts remain invitation-only. Public pages show only approved database-backed profiles; the development site currently uses its single approved athlete profile for testing.
@@ -48,6 +48,6 @@ For unresolved owner choices, see [OWNER-DECISIONS-HANDOFF.md](OWNER-DECISIONS-H
 
 ## Boundaries
 
-Stripe Checkout, Stripe Connect payments and Daily video rooms are configured in the current development release. There is no minimum age; users can read the [privacy notice](/privacy), [booking terms](/terms), and [safety guidance](/safety). Cancellation refunds, reminders, support/no-show reporting, rate limits, audit events and a 12-character server-side password minimum are implemented. The current source pauses call transcription and AI notes pending a two-person consent gate; this change is not deployed. See [PRODUCT-DECISIONS-BRIEF.md](PRODUCT-DECISIONS-BRIEF.md).
+Stripe Checkout, Stripe Connect payments and Daily video rooms are configured in the current development release. There is no minimum age; users can read the [privacy notice](/privacy), [booking terms](/terms), and [safety guidance](/safety). Cancellation refunds, reminders, support/no-show reporting, rate limits, audit events and a 12-character server-side password minimum are implemented. Optional call transcription and AI notes require both participants to opt in; this change is not deployed or end-to-end verified. See [PRODUCT-DECISIONS-BRIEF.md](PRODUCT-DECISIONS-BRIEF.md).
 
 Search indexing remains disabled while the roster is prepared. Do not publish invented athlete details or images.

@@ -17,8 +17,10 @@ type BookingPerspective = "runner" | "athlete";
 
 export async function BookingList({
   perspective,
+  callsOnly = false,
 }: {
   perspective: BookingPerspective;
+  callsOnly?: boolean;
 }) {
   const { client, user } = await requireAccount();
   const bookingColumn = perspective === "athlete" ? "athlete_id" : "runner_id";
@@ -95,29 +97,42 @@ export async function BookingList({
       return { ...booking, payment_status: paymentStatus };
     }),
   );
+  const visibleBookings = callsOnly
+    ? reconciledBookings.filter((booking) =>
+        booking.status === "confirmed" &&
+        booking.payment_status === "paid" &&
+        Date.parse(booking.ends_at) > Date.now(),
+      )
+    : reconciledBookings;
   return (
     <section>
       <h2>
-        {perspective === "athlete"
+        {callsOnly
+          ? "Upcoming calls"
+          : perspective === "athlete"
           ? "Bookings for your sessions"
           : "Your bookings"}
       </h2>
       <p>
-        {perspective === "athlete"
+        {callsOnly
+          ? "Paid, confirmed video sessions will appear here."
+          : perspective === "athlete"
           ? "Manage confirmed sessions booked with you."
           : "Review the sessions you have booked with athletes. Need to change something? Email alexlennon1500@gmail.com."}
       </p>
-      {!bookings?.length && (
+      {!visibleBookings.length && (
         <p>
-          {perspective === "athlete"
+          {callsOnly
+            ? "No upcoming calls yet."
+            : perspective === "athlete"
             ? "No bookings for your sessions yet."
             : "No bookings yet. "}
-          {perspective === "runner" && (
+          {!callsOnly && perspective === "runner" && (
             <a href="/athletes">Find your athlete ↗</a>
           )}
         </p>
       )}
-      {reconciledBookings.map((b) => (
+      {visibleBookings.map((b) => (
         <article className="reservation-card" key={b.id}>
           <p className="eyebrow">{b.status}</p>
           <h3>{b.title}</h3>
@@ -142,7 +157,9 @@ export async function BookingList({
             <p>Refund issued: {money(b.refunded_amount_pence)}</p>
           )}
           {b.status === "confirmed" && b.video_room_url && (
-            <a href={`/video/${b.id}`}>Join private video call ↗</a>
+            Date.parse(b.ends_at) + 60 * 60 * 1000 <= Date.now()
+              ? <p className="app-call-ended" role="status">This call has ended and can no longer be joined.</p>
+              : <a href={`/video/${b.id}`}>Join private video call ↗</a>
           )}
           {b.summary_notes && (
             <div>

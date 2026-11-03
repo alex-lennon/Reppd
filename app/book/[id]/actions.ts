@@ -20,7 +20,9 @@ export async function reserveSession(
   try {
     const session = field(form, "session"),
       start = field(form, "start"),
-      notes = field(form, "notes", 1000),
+      goal = field(form, "goal", 450),
+      question = field(form, "question", 450),
+      notes = [goal && `Goal: ${goal}`, question && `Question: ${question}`].filter(Boolean).join("\n\n").slice(0, 1000),
       price = Number(field(form, "price"));
     if (
       !/^[0-9a-f-]{36}$/.test(session) ||
@@ -52,15 +54,24 @@ export async function reserveSession(
     return { error: "We could not save your reservation. Please try again." };
   }
   revalidatePath("/dashboard");
+  return { bookingId: String(bookingId) };
+}
+
+export async function beginSessionCheckout(bookingId: string): Promise<void> {
+  const { client, user } = await requireAccount();
+  const { data: booking } = await client.from("bookings").select("id,runner_id,payment_status").eq("id", bookingId).maybeSingle();
+  if (!booking || booking.runner_id !== user.id || booking.payment_status !== "unpaid") {
+    throw new Error("This reservation is no longer available. Refresh and try again.");
+  }
   let checkoutUrl: string;
   try {
-    checkoutUrl = await createCheckoutSession(String(bookingId));
+    checkoutUrl = await createCheckoutSession(bookingId);
   } catch (error) {
     await client.rpc("change_booking", {
       p_booking: bookingId,
       p_status: "cancelled",
     });
-    return { error: "We could not open secure payment. Please try again." };
+    throw new Error("We could not open secure payment. Please try again.");
   }
   redirect(checkoutUrl);
 }

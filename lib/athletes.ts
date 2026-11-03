@@ -30,6 +30,16 @@ export const eventGroups = [
   "Cross country",
   "Half & marathon",
 ] as const;
+export const athleteEventOptions = [
+  "800m",
+  "1500m",
+  "3000m",
+  "5K",
+  "10K",
+  "Cross country",
+  "Half marathon",
+  "Marathon",
+] as const;
 const sessions = (base: number): Consultation[] => [
   {
     id: "quick-questions",

@@ -3,152 +3,132 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { signOut } from "@/app/auth/actions";
+import { BrandLogo } from "@/components/brand-logo";
 export function Logo() {
-  return (
-    <span className="logo-wordmark" aria-label="REPPD">
-      reppd
-    </span>
-  );
+  return <BrandLogo className="logo-wordmark" />;
 }
 type AuthState = "signed-in" | "signed-out" | "unknown";
 
 export function Header({ authState }: { authState: AuthState }) {
   const path = usePathname();
-  const [open, setOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const signedIn = authState === "signed-in";
-  const mobileLinks = [
-    ["/athletes", "Find an athlete"],
-    ["/#how-it-works", "How it works"],
-    ["/dashboard", "My account"],
-    ...(authState === "signed-out"
-      ? [
-          ["/login", "Log in"],
-          ["/signup", "Join REPPD"],
-        ]
-      : []),
-  ];
+  if (
+    path.startsWith("/book/") ||
+    ["/login", "/signup", "/forgot-password", "/update-password"].some(
+      (route) => path.startsWith(route),
+    )
+  )
+    return null;
+  const accountActive =
+    path === "/account" ||
+    path.startsWith("/dashboard") ||
+    path.startsWith("/settings");
   return (
     <>
       <header className="site-header">
-        <Link href="/" aria-label="REPPD home" onClick={() => setOpen(false)}>
+        <Link className="header-brand" href="/" aria-label="REPPD home">
           <Logo />
         </Link>
-        <form className="header-search" action="/athletes" role="search">
-          <span aria-hidden="true">⌕</span>
-          <input name="q" type="search" placeholder="Search athletes" aria-label="Search athletes" />
+        <form className="header-search" action="/" role="search">
           <button type="submit">SEARCH</button>
+          <input name="q" type="search" aria-label="Search athletes" />
         </form>
         <nav aria-label="Main navigation" className="desktop-nav">
           <Link
-            aria-current={path.startsWith("/athletes") ? "page" : undefined}
-            href="/athletes"
+            aria-current={
+              path === "/" || path.startsWith("/athletes") ? "page" : undefined
+            }
+            href="/"
           >
-            Find an athlete
+            Home
           </Link>
-          <Link href="/#how-it-works">How it works</Link>
-          <Link href="/dashboard">My account</Link>
+          <Link
+            aria-current={
+              path.startsWith("/bookings") ||
+              (path.startsWith("/dashboard") && !accountActive)
+                ? "page"
+                : undefined
+            }
+            href="/bookings"
+          >
+            Bookings
+          </Link>
+          <Link
+            aria-current={path.startsWith("/calls") ? "page" : undefined}
+            href="/calls"
+          >
+            Calls
+          </Link>
+          <Link
+            aria-current={accountActive ? "page" : undefined}
+            href="/account"
+          >
+            Account
+          </Link>
         </nav>
-        <div className="header-account">
-          {authState === "signed-out" && (
-            <>
-              <Link href="/login">Log in</Link>
-              <Link className="button light small" href="/signup">
-                Join REPPD <span>↗</span>
-              </Link>
-            </>
-          )}
-          {signedIn && (
-            <>
-              <Link className="button light small" href="/dashboard">
-                Your account <span>↗</span>
-              </Link>
-              <form action={signOut}>
-                <button className="button light small">Log out</button>
-              </form>
-            </>
+        <div className="account-menu">
+          <button
+            className="profile-toggle"
+            aria-label={
+              accountOpen ? "Close account menu" : "Open account menu"
+            }
+            aria-expanded={accountOpen}
+            aria-controls="account-menu-panel"
+            onClick={() => setAccountOpen(!accountOpen)}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="5" />
+              <path d="M20 21a8 8 0 0 0-16 0" />
+            </svg>
+          </button>
+          {accountOpen && (
+            <nav
+              className="account-menu-panel"
+              id="account-menu-panel"
+              aria-label="Account"
+            >
+              {signedIn ? (
+                <>
+                  <Link href="/account" onClick={() => setAccountOpen(false)}>
+                    My account
+                  </Link>
+                  <Link href="/settings" onClick={() => setAccountOpen(false)}>
+                    Settings
+                  </Link>
+                  <form action={signOut}>
+                    <button type="submit">Log out</button>
+                  </form>
+                </>
+              ) : (
+                <Link href="/login" onClick={() => setAccountOpen(false)}>
+                  Log in
+                </Link>
+              )}
+            </nav>
           )}
         </div>
-        <button
-          className="menu-toggle"
-          aria-expanded={open}
-          aria-controls="mobile-nav"
-          onClick={() => setOpen(!open)}
-        >
-          {open ? "Close −" : "Menu +"}
-        </button>
       </header>
-      <nav className="market-nav" aria-label="Browse REPPD">
-        <Link href="/athletes">ALL ATHLETES</Link>
-        <Link href="/athletes?event=800m%20%26%201500m">800M / 1500M</Link>
-        <Link href="/athletes?event=5K%20%26%2010K">5K / 10K</Link>
-        <Link href="/athletes?event=Cross%20country">CROSS COUNTRY</Link>
-        <Link href="/athletes?event=Half%20%26%20marathon">HALF / MARATHON</Link>
-        <Link href="/#how-it-works">HOW IT WORKS</Link>
-        <Link href="/athletes">EDITORIAL</Link>
-      </nav>
-      <div className="promo-strip" aria-label="REPPD announcement">
-        <div className="promo-track">
-          <div className="promo-sequence">
-            <span>ONE-TO-ONE TIME WITH PROFESSIONAL ATHLETES</span>
-            <Link href="/athletes">FIND YOUR ATHLETE ↗</Link>
-            <span>BOOK A SESSION THIS WEEK</span>
-          </div>
-          <div className="promo-sequence" aria-hidden="true">
-            <span>ONE-TO-ONE TIME WITH PROFESSIONAL ATHLETES</span>
-            <Link href="/athletes" tabIndex={-1}>FIND YOUR ATHLETE ↗</Link>
-            <span>BOOK A SESSION THIS WEEK</span>
-          </div>
-          <div className="promo-sequence" aria-hidden="true">
-            <span>ONE-TO-ONE TIME WITH PROFESSIONAL ATHLETES</span>
-            <Link href="/athletes" tabIndex={-1}>FIND YOUR ATHLETE ↗</Link>
-            <span>BOOK A SESSION THIS WEEK</span>
-          </div>
-          <div className="promo-sequence" aria-hidden="true">
-            <span>ONE-TO-ONE TIME WITH PROFESSIONAL ATHLETES</span>
-            <Link href="/athletes" tabIndex={-1}>FIND YOUR ATHLETE ↗</Link>
-            <span>BOOK A SESSION THIS WEEK</span>
-          </div>
-        </div>
-      </div>
-      {open && (
-        <nav
-          id="mobile-nav"
-          className="mobile-nav"
-          aria-label="Mobile navigation"
-        >
-          {mobileLinks.map(([url, label]) => (
-            <Link key={url} href={url} onClick={() => setOpen(false)}>
-              {label}
-              {url !== "/dashboard" && <span>↗</span>}
-            </Link>
-          ))}
-          {signedIn && (
-            <form action={signOut}>
-              <button type="submit">Log out</button>
-            </form>
-          )}
-        </nav>
-      )}
     </>
   );
 }
 export function Footer() {
+  const path = usePathname();
+  if (
+    path.startsWith("/book/") ||
+    ["/login", "/signup", "/forgot-password", "/update-password"].some(
+      (route) => path.startsWith(route),
+    )
+  )
+    return null;
   return (
     <footer className="site-footer">
-      <div className="footer-top">
-        <Link href="/" aria-label="REPPD home">
-          <Logo />
-        </Link>
-        <div className="footer-links">
-          <Link href="/athletes" className="text-link">Find your athlete ↗</Link>
-          <Link href="/#how-it-works" className="text-link">How it works ↗</Link>
-        </div>
-      </div>
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} REPPD</span>
         <span>
-          <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link> ·{" "}
-          <Link href="/safety">Safety</Link> · Secure Stripe payments
+          <Link href="/privacy">Privacy</Link> ·{" "}
+          <Link href="/terms">Terms</Link> · <Link href="/safety">Safety</Link>{" "}
+          · Secure Stripe payments
         </span>
       </div>
     </footer>

@@ -8,7 +8,7 @@ export default async function Signup({
 }: {
   searchParams: Promise<{ next?: string }>;
 }) {
-  const next = safeReturn((await searchParams).next);
+  const next = safeReturn((await searchParams).next || "/");
   await canonicalAuthPage(`/signup?next=${encodeURIComponent(next)}`);
   return (
     <AuthForm

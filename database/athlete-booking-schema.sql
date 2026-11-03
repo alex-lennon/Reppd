@@ -31,7 +31,7 @@ create table public.athlete_profiles (
  bio text not null default '' check(length(bio)<=2000),
  location text not null default '' check(length(location)<=100),
  headline text not null default '' check(length(headline)<=160),
- events text[] not null default '{}' check(cardinality(events)<=4 and events <@ array['800m & 1500m','5K & 10K','Cross country','Half & marathon']),
+ events text[] not null default '{}' check(cardinality(events)<=4 and events <@ array['800m & 1500m','5K & 10K','Cross country','Half & marathon','800m','1500m','3000m','5K','10K','Half marathon','Marathon']),
  achievements text[] not null default '{}' check(cardinality(achievements)<=10 and length(array_to_string(achievements,''))<=2000),
  photo_path text not null default '' check(length(photo_path)<=200 and (photo_path='' or photo_path like athlete_id::text || '/%')),
  status text not null default 'approved' check(status in ('draft','pending','approved')),
