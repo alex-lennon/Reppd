@@ -1,11 +1,13 @@
 "use client";
-import { useState } from "react";
+import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { createBrowserClient } from "@supabase/ssr";
 import { type Slot, ukDate } from "@/lib/booking";
 import { money } from "@/lib/athletes";
-import { AccountForm } from "./account-form";
-import { reserveSession } from "@/app/book/[id]/actions";
+import { beginSessionCheckout, reserveSession } from "@/app/book/[id]/actions";
+import type { FormResult } from "@/app/auth/actions";
 import { LocalDateTime, LocalTime } from "./local-time";
+import { BrandLogo } from "@/components/brand-logo";
 export function BookingCalendar({
   slots,
   session,
@@ -13,6 +15,12 @@ export function BookingCalendar({
   signedIn,
   initialStart,
   from,
+  offset,
+  title,
+  minutes,
+  athleteName,
+  athleteImage,
+  profileHref,
 }: {
   slots: Slot[];
   session: string;
@@ -20,8 +28,14 @@ export function BookingCalendar({
   signedIn: boolean;
   initialStart: string;
   from: string;
+  offset: number;
+  title: string;
+  minutes: number;
+  athleteName: string;
+  athleteImage: string | null;
+  profileHref: string;
 }) {
-  const days = Array.from({ length: 28 }, (_, i) => {
+  const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(from + "T12:00:00Z");
     d.setUTCDate(d.getUTCDate() + i);
     return d.toISOString().slice(0, 10);
@@ -31,140 +45,137 @@ export function BookingCalendar({
   const [day, setDay] = useState(
     validInitial
       ? ukDate(validInitial)
-      : slots[0]
-        ? ukDate(slots[0].starts_at)
-        : from,
+      : "",
   );
   const [selected, setSelected] = useState(validInitial);
+  const [step, setStep] = useState<"choose" | "review">("choose");
+  const [clip, setClip] = useState<File | null>(null);
+  const [clipError, setClipError] = useState("");
+  const [clipPreview, setClipPreview] = useState("");
+  const clipInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!clip) { setClipPreview(""); return; }
+    const url = URL.createObjectURL(clip);
+    setClipPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [clip]);
   const todaySlots = slots.filter((s) => ukDate(s.starts_at) === day);
   const returnPath = `/book/${session}?start=${encodeURIComponent(selected)}`;
-  return (
-    <div className="booking-layout">
-      <section>
-        <h2>Choose a day</h2>
-        <p>
-          Availability is set in UK time. Selected times are shown in your
-          local timezone when available. Dates are available up to 60 days
-          ahead.
-        </p>
-        <div
-          className="calendar-days"
-          role="group"
-          aria-label="Available dates"
-        >
+  return <>
+    <div className="booking-flow-heading">
+      <div className="booking-app-top">
+        <Link href={profileHref}>← PROFILE</Link>
+        <BrandLogo className="booking-wordmark logo-wordmark" />
+      </div>
+      {step === "choose" && <>
+        <div className="eyebrow">CHOOSE A TIME · LONDON TIME</div>
+        <h1>Make time to learn.</h1>
+      </>}
+      <div className="booking-athlete-summary">
+        {athleteImage && <img src={athleteImage} alt="" />}
+        <div><strong>{athleteName}</strong><span>{title}</span><small>{minutes} MINUTES · {money(price)}</small>{step === "review" && selected && <small className="booking-selected-summary"><LocalDateTime value={selected} /></small>}</div>
+      </div>
+    </div>
+    {step === "choose" ? (
+    <div className="booking-layout booking-choose">
+      <section className="booking-date-panel">
+        <h2>SELECT A DAY</h2>
+        <div className="calendar-week-nav" aria-label="Calendar dates">
+          {offset > 0 ? <Link href={`/book/${session}?offset=${offset - 7}`}>← PREVIOUS WEEK</Link> : <span aria-disabled="true">← PREVIOUS WEEK</span>}
+          {offset < 49 ? <Link href={`/book/${session}?offset=${offset + 7}`}>NEXT WEEK →</Link> : <span aria-disabled="true">NEXT WEEK →</span>}
+        </div>
+        <div className="calendar-days" role="group" aria-label="Available dates">
           {days.map((d) => (
-            <button
-              key={d}
-              disabled={!slots.some((s) => ukDate(s.starts_at) === d)}
-              aria-pressed={day === d}
-              onClick={() => {
-                setDay(d);
-                setSelected("");
-              }}
-            >
-              <small>
-                {new Intl.DateTimeFormat("en-GB", {
-                  weekday: "short",
-                  timeZone: "UTC",
-                }).format(new Date(d + "T12:00Z"))}
-              </small>
+            <button key={d} disabled={!slots.some((s) => ukDate(s.starts_at) === d)} aria-pressed={day === d} aria-label={new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(d + "T12:00Z"))} onClick={() => { const firstTime = slots.find((s) => ukDate(s.starts_at) === d)?.starts_at || ""; setDay(d); setSelected(firstTime); }}>
+              <small>{new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(new Date(d + "T12:00Z")).toUpperCase()}</small>
               <strong>{d.slice(8)}</strong>
-              <small>
-                {new Intl.DateTimeFormat("en-GB", {
-                  month: "short",
-                  timeZone: "UTC",
-                }).format(new Date(d + "T12:00Z"))}
-              </small>
             </button>
           ))}
         </div>
       </section>
       <section className="booking-times-panel">
-        <h2>Available times</h2>
-        {!slots.length ? (
-          <p>
-            No available times in these four weeks. Try the next dates or
-            another athlete.
-          </p>
-        ) : (
+        {selected && <><div className="booking-section-kicker">AVAILABLE TIMES · {new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(day + "T12:00Z")).toUpperCase()}</div><h2>AVAILABLE TIMES</h2></>}
+        {!slots.length ? <div className="booking-empty-notice"><strong>NO TIMES AVAILABLE</strong><p>Try another week or athlete.</p></div> : !selected ? (
+          <div className="booking-empty-notice"><strong>CHOOSE A DAY</strong><p>Available days are highlighted. All times are shown in London local time.</p></div>
+        ) : todaySlots.length ? (
           <div className="time-slots" role="group" aria-label="Available times">
-            {todaySlots.map((s) => (
-              <button
-                key={s.starts_at}
-                aria-pressed={selected === s.starts_at}
-                onClick={() => setSelected(s.starts_at)}
-              >
-                <LocalTime value={s.starts_at} />
-              </button>
-            ))}
+            {todaySlots.map((s) => <button key={s.starts_at} aria-pressed={selected === s.starts_at} onClick={() => setSelected(s.starts_at)}><LocalTime value={s.starts_at} /></button>)}
           </div>
-        )}
+        ) : <div className="booking-empty-notice"><strong>NO TIMES AVAILABLE</strong><p>Choose another day to see available times.</p></div>}
+        <button className="booking-primary-action" type="button" disabled={!selected} onClick={() => setStep("review")}>REVIEW SESSION</button>
       </section>
-      <section className="booking-summary-panel">
-        <h2>Your reservation</h2>
-        {selected ? (
-          <>
-            <p className="selected-time">
-              <LocalDateTime value={selected} />
-            </p>
-            <p>
-              Session price: <strong>{money(price)}</strong>
-            </p>
-            <p>
-              Payment is taken securely by Stripe when you submit this booking.
-              Your booking is confirmed immediately. The athlete can cancel or
-              decline it, in which case you receive a full refund.
-            </p>
-            <p>Calls are not recorded or transcribed. AI notes are currently unavailable.</p>
-            {signedIn ? (
-              <AccountForm
-                key={selected}
-                action={reserveSession}
-                submit="Book and pay ↗"
-              >
-                <input type="hidden" name="session" value={session} />
-                <input type="hidden" name="start" value={selected} />
-                <input type="hidden" name="price" value={price} />
-                <label>
-                  What would you like to discuss? (optional)
-                  <textarea name="notes" rows={4} maxLength={1000} />
-                </label>
-                <label className="check-label">
-                  <input
-                    type="checkbox"
-                    name="understood"
-                    value="yes"
-                    required
-                  />
-                  I understand this booking is confirmed immediately and will be
-                  fully refunded if the athlete cancels or declines it.
-                </label>
-              </AccountForm>
-            ) : (
-              <>
-                <Link
-                  className="button dark"
-                  href={`/login?next=${encodeURIComponent(returnPath)}`}
-                >
-                  Log in to reserve ↗
-                </Link>
-                <p>
-                  <Link href={`/signup?next=${encodeURIComponent(returnPath)}`}>
-                    Create an account
-                  </Link>{" "}
-                  to continue. We’ll keep your selection, but the time is not
-                  held until you submit.
-                </p>
-              </>
-            )}
-          </>
+    </div>
+  ) : (
+    <div className="booking-layout booking-review">
+      <section className="booking-confirm-panel">
+        <h2>REVIEW YOUR SESSION</h2>
+        {signedIn ? (
+          <BookingReviewForm key={selected} clip={clip}>
+            <input type="hidden" name="session" value={session} />
+            <input type="hidden" name="start" value={selected} />
+            <input type="hidden" name="price" value={price} />
+            <label>WHAT’S YOUR GOAL? (OPTIONAL)<textarea name="goal" rows={3} maxLength={450} placeholder="A race, time or skill you’re working toward" /></label>
+            <label>WHAT WOULD YOU LIKE TO ASK? (OPTIONAL)<textarea name="question" rows={4} maxLength={450} placeholder="The question you most want answered" /></label>
+            <div className="booking-clip-field">
+              {/* Clips upload directly after reservation; omit a form name so video bytes never enter the booking Server Action. */}
+              <label className="booking-clip-upload"><input ref={clipInput} type="file" accept="video/mp4,video/quicktime,.mp4,.mov" onChange={(event) => { const file = event.currentTarget.files?.[0] ?? null; setClipError(""); if (!file) { setClip(null); return; } if (!["video/mp4", "video/quicktime"].includes(file.type.toLowerCase()) || !/\.(mp4|mov)$/i.test(file.name)) { event.currentTarget.value = ""; setClip(null); setClipError("Choose an MP4 or MOV video."); return; } if (file.size > 50 * 1024 * 1024) { event.currentTarget.value = ""; setClip(null); setClipError("Choose a video under 50 MB."); return; } setClip(file); }} />ADD A RACE OR TRAINING CLIP</label>
+              {clip && clipPreview && <div className="booking-clip-preview"><video src={clipPreview} controls playsInline aria-label="Preview of your selected training clip" onLoadedMetadata={(event) => { if (event.currentTarget.duration > 60) { if (clipInput.current) clipInput.current.value = ""; setClip(null); setClipError("Choose a video that is 60 seconds or shorter."); } }} /><span>{clip.name}</span><button type="button" onClick={() => { if (clipInput.current) clipInput.current.value = ""; setClip(null); setClipError(""); }}>REMOVE CLIP</button></div>}
+              {clipError && <p className="booking-clip-error" role="alert">{clipError}</p>}
+              <small>OPTIONAL · MP4 OR MOV · UP TO 60 SECONDS AND 50 MB · VISIBLE ONLY TO YOU AND YOUR ATHLETE</small>
+            </div>
+            <p>Payment is taken securely by Stripe. If the athlete cancels or declines, you’ll receive a full refund.</p>
+            <p><Link href="/terms">READ BOOKING TERMS ↗</Link> · <Link href="/privacy">READ PRIVACY NOTICE ↗</Link></p>
+            <label className="check-label"><input type="checkbox" name="understood" value="yes" required /><span>I accept the REPPD booking terms and understand that my booking is confirmed immediately. AI meeting notes are optional and will only be created if both people agree before the call.</span></label>
+            <button className="booking-secondary-action" type="button" onClick={() => setStep("choose")}>← CHANGE TIME</button>
+          </BookingReviewForm>
         ) : (
-          <p>
-            Pick a day and time to continue. You can browse availability before
-            creating an account.
-          </p>
+          <>
+            <p>You’ll need a REPPD account to reserve this session.</p>
+            <Link className="booking-primary-action booking-login-action" href={`/login?next=${encodeURIComponent(returnPath)}`}>LOG IN TO RESERVE ↗</Link>
+            <p><Link href={`/signup?next=${encodeURIComponent(returnPath)}`}>CREATE AN ACCOUNT</Link></p>
+            <button className="booking-secondary-action" type="button" onClick={() => setStep("choose")}>← CHANGE TIME</button>
+          </>
         )}
       </section>
     </div>
-  );
+    )}
+  </>;
+}
+
+function BookingReviewForm({ children, clip }: { children: ReactNode; clip: File | null }) {
+  const [state, formAction, pending] = useActionState(reserveSession, {} as FormResult);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState("");
+  const started = useRef(false);
+  async function continueWithoutClip() {
+    if (!state.bookingId) return;
+    setUploading(true);
+    try { await beginSessionCheckout(state.bookingId); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "We could not continue to payment."); setUploading(false); }
+  }
+  useEffect(() => {
+    if (!state.bookingId || started.current) return;
+    const bookingId = state.bookingId;
+    started.current = true;
+    void (async () => {
+      setUploading(true);
+      try {
+        if (clip) {
+          const client = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
+          const { data: { user }, error: authError } = await client.auth.getUser();
+          if (authError || !user) throw new Error("Sign in again before adding your clip.");
+          const extension = clip.name.toLowerCase().endsWith(".mov") ? "mov" : "mp4";
+          const path = `${user.id}/${bookingId}/${crypto.randomUUID()}.${extension}`;
+          const { error: uploadError } = await client.storage.from("runner-clips").upload(path, clip, { contentType: clip.type, upsert: false });
+          if (uploadError) throw new Error("Your clip could not be uploaded. Please try again or remove it.");
+          const { error: attachError } = await client.from("bookings").update({ runner_clip_path: path }).eq("id", bookingId).select("id").single();
+          if (attachError) { await client.storage.from("runner-clips").remove([path]); throw new Error("Your clip could not be attached to this session."); }
+        }
+        await beginSessionCheckout(bookingId);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "We could not continue to payment.");
+      } finally { setUploading(false); }
+    })();
+  }, [state.bookingId, clip]);
+  return <form action={formAction}><fieldset disabled={pending || uploading}>{children}{!state.bookingId && <button className="button dark" type="submit">{pending ? "RESERVING…" : uploading ? "UPLOADING CLIP…" : "CONTINUE TO PAYMENT"}</button>}{state.bookingId && error && <button className="button dark" type="button" onClick={continueWithoutClip}>CONTINUE WITHOUT CLIP</button>}</fieldset>{(state.error || error) && <p role="alert">{error || state.error}</p>}</form>;
 }

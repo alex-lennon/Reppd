@@ -1,135 +1,123 @@
 import { requireAccount } from "@/lib/account";
-import { eventGroups } from "@/lib/athletes";
+import { athleteEventOptions } from "@/lib/athletes";
 import { AccountForm } from "./account-form";
 import { ProfilePhotoUpload } from "./profile-photo-upload";
-import {
-  saveAthleteProfile,
-  addDayOff,
-  removeDayOff,
-} from "@/app/dashboard/profile-actions";
+import { saveAthleteProfile } from "@/app/dashboard/profile-actions";
+import styles from "@/app/dashboard/dashboard.module.css";
 export async function AthleteProfileEditor() {
   const { client, user, profile } = await requireAccount();
-  const [{ data: p, error }, { data: days, error: daysError }] =
-    await Promise.all([
-      client
-        .from("athlete_profiles")
-        .select("*")
-        .eq("athlete_id", user.id)
-        .maybeSingle(),
-      client
-        .from("unavailable_dates")
-        .select("id,day")
-        .eq("athlete_id", user.id)
-        .order("day"),
-    ]);
-  if (error || daysError)
-    throw new Error("Your athlete profile could not be loaded.");
+  const { data: p, error } = await client
+    .from("athlete_profiles")
+    .select("*")
+    .eq("athlete_id", user.id)
+    .maybeSingle();
+  if (error) throw new Error("Your athlete profile could not be loaded.");
   return (
-    <>
-      <section>
-        <h2>Your public profile</h2>
-        <p>
-          Status: <strong>{p?.status === "approved" ? "public" : "not published"}</strong>
-        </p>
-        <p>
-          Once REPPD accepts your athlete account, profile changes go live
-          immediately.
-        </p>
-        {p?.photo_path && (
-          <img
-            src={`/athlete-photo/${user.id}?v=${encodeURIComponent(p.updated_at)}`}
-            alt="Your profile photo"
-            style={{ width: 140, height: 170, objectFit: "cover" }}
-          />
-        )}
-        <AccountForm action={saveAthleteProfile} submit="Save profile">
-          <label>
-            Public name
-            <input
-              name="display_name"
-              defaultValue={p?.display_name || profile.full_name}
-              required
-              maxLength={100}
-            />
-          </label>
-          <label>
-            Location
-            <input
-              name="location"
-              placeholder="Leeds, UK"
-              defaultValue={p?.location}
-              maxLength={100}
-            />
-          </label>
-          <label>
-            Short introduction
-            <input name="headline" defaultValue={p?.headline} maxLength={160} />
-          </label>
-          <label>
-            Bio
-            <textarea
-              name="bio"
-              defaultValue={p?.bio || profile.bio}
-              maxLength={2000}
-              rows={6}
-            />
-          </label>
-          <fieldset>
-            <legend>Your events</legend>
-            {eventGroups.slice(1).map((e) => (
-              <label className="check-label" key={e}>
-                <input
-                  type="checkbox"
-                  name="events"
-                  value={e}
-                  defaultChecked={p?.events?.includes(e)}
-                />
-                {e}
-              </label>
-            ))}
-          </fieldset>
-          <label>
-            Achievements — one per line, up to 10
-            <textarea
-              name="achievements"
-              defaultValue={p?.achievements?.join("\n")}
-              maxLength={2000}
-              rows={5}
-            />
-          </label>
-          <label>
-            Profile photo — JPG, PNG or WebP
-            <ProfilePhotoUpload currentPath={p?.photo_path || ""} />
-          </label>
-          <p>Use a photo you have permission to publish.</p>
-        </AccountForm>
-        {p?.status === "approved" && (
-          <a className="text-link" href={`/athletes/${p.slug}`}>
-            View public profile ↗
-          </a>
-        )}
-      </section>
-      <section>
-        <h2>Dates off</h2>
-        <p>
-          Block whole days when you cannot take calls. All dates use UK time.
-          Weekly availability applies on other days.
-        </p>
-        {days?.map((d) => (
-          <div key={d.id}>
-            <p>{d.day}</p>
-            <AccountForm action={removeDayOff} submit="Unblock date">
-              <input type="hidden" name="id" value={d.id} />
-            </AccountForm>
+    <section className={`${styles.section} athlete-profile-editor`}>
+      <header className="athlete-profile-heading">
+        <div>
+          <p className="app-eyebrow">ATHLETE PROFILE</p>
+          <h2>Your public profile</h2>
+          <p>Update what runners see before they book a call with you.</p>
+        </div>
+        <span className="athlete-profile-status">
+          {p?.status === "approved" ? "PUBLIC PROFILE" : "NOT PUBLISHED"}
+        </span>
+      </header>
+      <AccountForm action={saveAthleteProfile} submit="Save profile">
+        <div className="athlete-profile-fields">
+          <aside className="athlete-profile-photo-card">
+            {p?.photo_path ? (
+              <img
+                src={`/athlete-photo/${user.id}?v=${encodeURIComponent(p.updated_at)}`}
+                alt="Your profile photo"
+              />
+            ) : (
+              <div
+                className="athlete-profile-photo-placeholder"
+                aria-hidden="true"
+              >
+                {profile.full_name?.trim().slice(0, 1).toUpperCase() || "R"}
+              </div>
+            )}
+            <strong>PROFILE PHOTO</strong>
+            <p>A clear photo helps runners recognise you.</p>
+            <label className="athlete-profile-photo-upload">
+              Choose photo
+              <ProfilePhotoUpload currentPath={p?.photo_path || ""} />
+            </label>
+            <small>JPG, PNG or WebP</small>
+          </aside>
+          <div className="athlete-profile-details">
+            <label>
+              Public name
+              <input
+                name="display_name"
+                defaultValue={p?.display_name || profile.full_name}
+                required
+                maxLength={100}
+              />
+            </label>
+            <label>
+              Location
+              <input
+                name="location"
+                placeholder="Leeds, UK"
+                defaultValue={p?.location}
+                maxLength={100}
+              />
+            </label>
+            <label>
+              Short introduction
+              <input
+                name="headline"
+                defaultValue={p?.headline}
+                maxLength={160}
+              />
+            </label>
+            <label>
+              Bio
+              <textarea
+                name="bio"
+                defaultValue={p?.bio || profile.bio}
+                maxLength={2000}
+                rows={6}
+              />
+            </label>
+            <fieldset>
+              <legend>Your events</legend>
+              {athleteEventOptions.map((e) => (
+                <label className="check-label" key={e}>
+                  <input
+                    type="checkbox"
+                    name="events"
+                    value={e}
+                    defaultChecked={p?.events?.includes(e)}
+                  />
+                  {e}
+                </label>
+              ))}
+            </fieldset>
+            <label>
+              Achievements — one per line, up to 10
+              <textarea
+                name="achievements"
+                defaultValue={p?.achievements?.join("\n")}
+                maxLength={2000}
+                rows={5}
+              />
+            </label>
+            <p className="athlete-profile-photo-note">
+              Only upload an image you have permission to publish.
+            </p>
           </div>
-        ))}
-        <AccountForm action={addDayOff} submit="Block date">
-          <label>
-            Date
-            <input type="date" name="day" required />
-          </label>
-        </AccountForm>
-      </section>
-    </>
+        </div>
+      </AccountForm>
+      {p?.status === "approved" && (
+        <a className="athlete-profile-view-link" href={`/athletes/${p.slug}`}>
+          View public profile <span aria-hidden="true">↗</span>
+        </a>
+      )}
+    </section>
   );
 }

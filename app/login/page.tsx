@@ -19,7 +19,7 @@ export default async function Login({
   return (
     <AuthForm
       mode="login"
-      next={safeReturn(params.next)}
+      next={safeReturn(params.next || "/")}
       enabled={accountsEnabled()}
       confirmationFailed={params.confirmation === "failed"}
       passwordUpdated={params.password === "updated"}

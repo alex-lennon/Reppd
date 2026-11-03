@@ -1,7 +1,8 @@
 import { requireAccount } from "@/lib/account";
 import { notFound } from "next/navigation";
 import { AccountForm } from "@/components/account-form";
-import { inviteAthlete, enableAthlete } from "./actions";
+import { inviteAthlete } from "./actions";
+import { AthleteAccessSearch } from "./athlete-access-search";
 import styles from "@/app/dashboard/dashboard.module.css";
 import { adminClient } from "@/lib/supabase/admin";
 export const dynamic = "force-dynamic";
@@ -14,19 +15,15 @@ export default async function Admin() {
     .eq("user_id", user.id)
     .maybeSingle();
   if (!admin) notFound();
-  const [{ data: profiles, error }, { data: members, error: memberError }, { data: authUsers, error: authError }] =
+  const [{ data: profiles, error }, { data: authUsers, error: authError }] =
     await Promise.all([
       client
         .from("athlete_profiles")
         .select("*")
         .order("updated_at", { ascending: false }),
-      client
-        .from("members")
-        .select("id,full_name,role")
-        .order("created_at", { ascending: false }),
       adminClient().auth.admin.listUsers({ page: 1, perPage: 100 }),
     ]);
-  if (error || memberError || authError)
+  if (error || authError)
     throw new Error("The approval list could not be loaded.");
   const pendingInvitations = (authUsers?.users ?? [])
     .filter((account) => account.invited_at && !account.email_confirmed_at)
@@ -50,27 +47,7 @@ export default async function Admin() {
             </label>
           </AccountForm>
         </section>
-        <section>
-          <h2>Give athlete access</h2>
-          <p>
-            Enable only athletes you have personally checked. They can then
-            create and manage their public profile.
-          </p>
-          {members
-            ?.filter((m) => m.role === "runner")
-            .map((m) => (
-              <div className={styles.row} key={m.id}>
-                <strong>{m.full_name || "Unnamed account"}</strong>
-                <p>Account ID: {m.id}</p>
-                <AccountForm
-                  action={enableAthlete}
-                  submit="Enable athlete access"
-                >
-                  <input type="hidden" name="id" value={m.id} />
-                </AccountForm>
-              </div>
-            ))}
-        </section>
+        <AthleteAccessSearch />
         <section>
           <h2>Invitation status</h2>
           <p>Accounts below are waiting for the athlete to open their email and set a password.</p>

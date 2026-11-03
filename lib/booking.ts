@@ -27,8 +27,9 @@ export function ukLabel(value: string) {
   }).format(new Date(value));
 }
 export function safeReturn(value: unknown) {
-  return typeof value === "string" &&
-    /^\/book\/[0-9a-f-]{36}(\?start=[A-Za-z0-9%:.+-]+)?$/.test(value)
+  if (typeof value !== "string") return "/";
+  if (["/", "/account", "/bookings", "/calls", "/settings"].includes(value)) return value;
+  return /^\/book\/[0-9a-f-]{36}(\?start=[A-Za-z0-9%:.+-]+)?$/.test(value)
     ? value
-    : "/dashboard";
+    : "/";
 }

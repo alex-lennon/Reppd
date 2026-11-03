@@ -1,25 +1,40 @@
 "use client";
 import { useState } from "react";
-import { type Athlete, eventGroups } from "@/lib/athletes";
+import { type Athlete } from "@/lib/athletes";
 import { AthleteCard } from "./athlete-card";
+
+const surfaces = ["All", "Track", "Road", "Cross-country"] as const;
+type Surface = (typeof surfaces)[number];
+
+function matchesSurface(events: string[], surface: Surface) {
+  if (surface === "All") return true;
+  const normalized = events
+    .join(" ")
+    .toLowerCase()
+    .replace(/-/g, " ");
+  if (surface === "Track") return /\b(800m|1500m|3000m|track)\b/.test(normalized);
+  if (surface === "Road") return /\b(5k|10k|half marathon|marathon|road)\b/.test(normalized);
+  return /cross country|\bxc\b/.test(normalized);
+}
+
 export function AthleteDirectory({
   athletes,
   initialQuery = "",
-  initialEvent = "All events",
+  initialEvent = "All",
 }: {
   athletes: Athlete[];
   initialQuery?: string;
   initialEvent?: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
-  const [event, setEvent] = useState(
-    eventGroups.find((group) => group === initialEvent) || "All events",
+  const [event, setEvent] = useState<Surface>(
+    surfaces.find((surface) => surface === initialEvent) || "All",
   );
   const [sort, setSort] = useState("featured");
   const result = athletes
     .filter(
       (a) =>
-        (event === "All events" || a.events.includes(event)) &&
+        matchesSurface(a.events, event) &&
         `${a.name} ${a.location} ${a.specialties.join(" ")}`
           .toLowerCase()
           .includes(query.trim().toLowerCase()),
@@ -40,10 +55,21 @@ export function AthleteDirectory({
           <input
             type="search"
             aria-label="Search athletes"
-            placeholder="Search by name, location or focus…"
+            placeholder="SEARCH ATHLETES"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
+        </div>
+        <div className="event-filters" aria-label="Filter by running surface">
+          {surfaces.map((e) => (
+            <button
+              key={e.replace("-", " ").toUpperCase()}
+              aria-pressed={e === event}
+              onClick={() => setEvent(e)}
+            >
+              {e.replace("-", " ").toUpperCase()}
+            </button>
+          ))}
         </div>
         <label className="sort-label">
           Sort by
@@ -54,23 +80,11 @@ export function AthleteDirectory({
           </select>
         </label>
       </div>
-      <div className="event-filters" aria-label="Filter by running event">
-        {eventGroups.map((e) => (
-          <button
-            key={e}
-            aria-pressed={e === event}
-            onClick={() => setEvent(e)}
-          >
-            {e}
-          </button>
-        ))}
-      </div>
       <div className="results-heading">
         <p role="status">
           {result.length} {result.length === 1 ? "athlete" : "athletes"}{" "}
-          {event === "All events" ? "to learn from" : `in ${event}`}
+          {event === "All" ? "to learn from" : `in ${event}`}
         </p>
-        <span>UK RUNNERS. SHARED EXPERIENCE.</span>
       </div>
       {result.length ? (
         <div className="athlete-grid">
@@ -94,7 +108,7 @@ export function AthleteDirectory({
             className="button dark"
             onClick={() => {
               setQuery("");
-              setEvent("All events");
+              setEvent("All");
             }}
           >
             Clear filters <span>↗</span>

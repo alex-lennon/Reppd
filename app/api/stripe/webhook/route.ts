@@ -6,6 +6,7 @@ import { paymentStatusForRefund } from "@/lib/payment-status";
 import { ensureBookingVideoRoom } from "@/lib/booking-video";
 import { ensureBookingConfirmationEmail } from "@/lib/booking-video";
 import { notifyPaymentIssue, notifyRefundUpdate } from "@/lib/booking-notifications";
+import { notifyNewBooking } from "@/lib/push-notifications";
 
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
@@ -58,7 +59,11 @@ export async function POST(request: Request) {
         p_provider_created_at: new Date(event.created * 1000).toISOString(),
       });
       if (settleError) return new NextResponse("Could not settle checkout payment", { status: 500 });
-      if (disposition === "done" || disposition === "ignored") return NextResponse.json({ received: true });
+      if (disposition === "done") {
+        try { await notifyNewBooking(booking.id); } catch { /* Push must not affect payment settlement. */ }
+        return NextResponse.json({ received: true });
+      }
+      if (disposition === "ignored") return NextResponse.json({ received: true });
       if (disposition === "refund") {
       let refund: Stripe.Refund;
       try {
@@ -92,6 +97,7 @@ export async function POST(request: Request) {
       { ...booking, ...video },
       roomUrl,
     );
+    try { await notifyNewBooking(booking.id); } catch { /* Push must not affect payment settlement. */ }
   }
   if (event.type === "payment_intent.succeeded") {
     const intent = event.data.object as Stripe.PaymentIntent;
@@ -122,7 +128,11 @@ export async function POST(request: Request) {
       p_provider_created_at: new Date(event.created * 1000).toISOString(),
     });
     if (settleError) return new NextResponse("Could not settle native payment", { status: 500 });
-    if (disposition === "done" || disposition === "ignored") return NextResponse.json({ received: true });
+    if (disposition === "done") {
+      try { await notifyNewBooking(booking.id); } catch { /* Push must not affect payment settlement. */ }
+      return NextResponse.json({ received: true });
+    }
+    if (disposition === "ignored") return NextResponse.json({ received: true });
     if (disposition === "refund") {
       let refund: Stripe.Refund;
       try {
@@ -145,6 +155,7 @@ export async function POST(request: Request) {
     }
     const video = await ensureBookingVideoRoom(booking);
     await ensureBookingConfirmationEmail({ ...booking, ...video }, video?.video_room_url || booking.video_room_url);
+    try { await notifyNewBooking(booking.id); } catch { /* Push must not affect payment settlement. */ }
   }
   if (event.type === "payment_intent.payment_failed") {
     const intent = event.data.object as Stripe.PaymentIntent;

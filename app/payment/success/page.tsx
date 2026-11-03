@@ -47,7 +47,7 @@ export default async function PaymentSuccess({
   ].includes(booking.payment_status);
   if (!stripePaid && booking.payment_status !== "paid" && !finalOrRefundStatus) {
     return (
-      <div className={styles.page}>
+      <div className={`${styles.page} payment-success-page`}>
         <h1>Payment not completed</h1>
         <p>Your payment has not been confirmed. No money was recorded by REPPD.</p>
         <Link className="button dark" href="/dashboard">
@@ -97,11 +97,11 @@ export default async function PaymentSuccess({
           ? "This reservation was cancelled, but the refund failed. Please contact REPPD support."
           : ["cancelled", "declined"].includes(booking.status)
             ? "The reservation is cancelled. The payment status is being checked."
-            : "Your payment was received securely. Your reservation is confirmed.";
+            : "";
 
   return (
-    <div className={styles.page}>
-      <section>
+    <div className={`${styles.page} payment-success-page`}>
+      <section className="payment-success-content">
         <p className="eyebrow">
           {effectivePaymentStatus === "refunded"
             ? "PAYMENT REFUNDED"
@@ -111,30 +111,30 @@ export default async function PaymentSuccess({
                 ? "REFUND FAILED"
                 : "PAYMENT CONFIRMED"}
         </p>
-        <h1>
-          {["cancelled", "declined"].includes(booking.status)
-            ? "Reservation cancelled."
-            : "You’re booked in."}
+        <h1 className="payment-success-title">
+          {effectivePaymentStatus === "refunded" || effectivePaymentStatus === "refund_pending" || effectivePaymentStatus === "refund_failed"
+            ? "Payment update."
+            : ["cancelled", "declined"].includes(booking.status)
+              ? "Reservation cancelled."
+              : "You’re booked in"}
         </h1>
-        <p>
-          {paymentCopy} {booking.title}
-        </p>
-        <p>
-          <LocalDateTime value={booking.starts_at} /> · {money(booking.price_pence)}
-        </p>
-        <p>
-          The booking time is shown in your local timezone when available.
-        </p>
-        {videoRoomUrl && (
-          <p>
-            <Link className="button light" href={"/video/" + booking.id}>
-              Join your private video call ↗
+        {paymentCopy && <p className="payment-success-copy">{paymentCopy}</p>}
+        <div className="payment-booking-summary">
+          <strong>{booking.title || "REPPD session"}</strong>
+          <span>WITH {booking.athlete_name || "YOUR ATHLETE"}</span>
+          <p><LocalDateTime value={booking.starts_at} /> · {money(booking.price_pence)}</p>
+        </div>
+        <p className="payment-success-note">Your booking time is shown in your local timezone when available.</p>
+        <div className="payment-success-actions">
+          {videoRoomUrl && (
+            <Link className="button light" href={`/video/${booking.id}`}>
+              JOIN YOUR PRIVATE VIDEO CALL ↗
             </Link>
-          </p>
-        )}
-        <Link className="button dark" href="/dashboard">
-          View my reservation ↗
-        </Link>
+          )}
+          <Link className="button dark" href="/bookings">
+            VIEW MY BOOKINGS
+          </Link>
+        </div>
       </section>
     </div>
   );

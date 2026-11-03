@@ -19,6 +19,12 @@ function siteUrl() {
   return process.env.REPPD_SITE_URL || "https://www.reppd.xyz";
 }
 
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character] || character);
+}
+
 function emailFrom() {
   return process.env.REPPD_EMAIL_FROM || "REPPD <noreply@auth.reppd.xyz>";
 }
@@ -32,6 +38,27 @@ async function sendEmail(to: string, subject: string, html: string) {
     body: JSON.stringify({ from: emailFrom(), to: [to], subject, html }),
   });
   return response.ok;
+}
+
+export async function sendCallSummaryEmail({
+  to,
+  runnerName,
+  athleteName,
+  title,
+  summary,
+}: {
+  to: string;
+  runnerName: string;
+  athleteName: string;
+  title: string;
+  summary: string;
+}) {
+  const notes = escapeHtml(summary).replace(/\r?\n/g, "<br>");
+  return sendEmail(
+    to,
+    `Your REPPD call notes — ${athleteName}`,
+    `<p>Hi ${escapeHtml(runnerName)},</p><p>Thanks for speaking with ${escapeHtml(athleteName)} on REPPD. Here are the AI meeting notes for <strong>${escapeHtml(title)}</strong>:</p><div>${notes}</div><p>You can also review your session in your <a href="${siteUrl()}/bookings">REPPD bookings</a>.</p><p>Thanks,<br>REPPD</p>`,
+  );
 }
 
 export async function sendBookingConfirmationEmails(
