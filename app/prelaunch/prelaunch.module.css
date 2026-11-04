@@ -25,7 +25,6 @@
   width: min(66vw, 320px);
   height: auto;
   mix-blend-mode: screen;
-  filter: brightness(0) saturate(100%) invert(89%) sepia(76%) saturate(1172%) hue-rotate(17deg) brightness(106%) contrast(103%);
 }
 
 .form {

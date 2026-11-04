@@ -19,7 +19,7 @@ export default function PrelaunchPage() {
   return (
     <main className={styles.page} id="prelaunch-page">
       <div className={styles.content}>
-        <img className={styles.logo} src="/images/reppd-logo.png" alt="REPPD" />
+        <img className={styles.logo} src="/images/reppd-crt-gold.png" alt="REPPD" />
         <PrelaunchSignup />
       </div>
     </main>
