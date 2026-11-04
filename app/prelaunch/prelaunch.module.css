@@ -17,12 +17,15 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 36px;
+  gap: 54px;
 }
 
 .logo {
-  width: min(78vw, 370px);
-  height: clamp(112px, 28vw, 170px);
+  display: block;
+  width: min(66vw, 320px);
+  height: auto;
+  mix-blend-mode: screen;
+  filter: brightness(0) saturate(100%) invert(89%) sepia(76%) saturate(1172%) hue-rotate(17deg) brightness(106%) contrast(103%);
 }
 
 .form {
@@ -87,7 +90,7 @@
 }
 
 @media (max-width: 480px) {
-  .content { gap: 30px; }
+  .content { gap: 46px; }
   .form input,
   .form button { min-height: 60px; }
 }

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { BrandLogo } from "@/components/brand-logo";
 import { PrelaunchSignup } from "./signup-form";
 import styles from "./prelaunch.module.css";
 
@@ -20,7 +19,7 @@ export default function PrelaunchPage() {
   return (
     <main className={styles.page} id="prelaunch-page">
       <div className={styles.content}>
-        <BrandLogo className={styles.logo} />
+        <img className={styles.logo} src="/images/reppd-logo.png" alt="REPPD" />
         <PrelaunchSignup />
       </div>
     </main>
