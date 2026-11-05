@@ -21,7 +21,7 @@ export default function PrelaunchPage() {
     <main className={styles.page} id="prelaunch-page">
       <section className={styles.content} aria-label="Get the REPPD launch email">
         <PrelaunchVisuals />
-        <h1 className={styles.heading}>COMING SOON</h1>
+        <h1 className={styles.heading}>COMING SOON.</h1>
         <PrelaunchSignup />
       </section>
     </main>
