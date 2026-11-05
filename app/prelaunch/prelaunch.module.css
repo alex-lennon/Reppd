@@ -22,7 +22,7 @@
   flex-direction: column;
   align-items: center;
   gap: 24px;
-  animation: prelaunch-fade 850ms ease-out 140ms both;
+  animation: prelaunch-fade 1700ms ease-out 140ms both;
 }
 
 .logo {
@@ -35,7 +35,7 @@
   overflow: hidden;
   isolation: isolate;
   mix-blend-mode: screen;
-  animation: prelaunch-fade 700ms ease-out 60ms both;
+  animation: prelaunch-fade 1400ms ease-out 60ms both;
 }
 
 @keyframes prelaunch-fade {
