@@ -20,7 +20,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: 34px;
 }
 
 .logo {
@@ -36,10 +36,10 @@
   margin: 0;
   color: #f5f5f0;
   font-family: "TTInterphasesProMonoTrialBold", "Courier New", monospace;
-  font-size: clamp(2.15rem, 7vw, 4.25rem);
+  font-size: 1rem;
   font-weight: 700;
-  line-height: 0.98;
-  letter-spacing: -0.065em;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
   text-align: center;
 }
 
@@ -55,16 +55,16 @@
 
 .logoActive { opacity: 1; }
 
-.logoGlitch {
-  animation: logo-glitch 230ms steps(2, end);
-  filter: drop-shadow(2px 0 #b4ff00) drop-shadow(-2px 0 #f5f5f0);
+.logoGlitch .logoActive {
+  animation: logo-glitch 220ms linear both;
 }
 
 @keyframes logo-glitch {
-  0% { clip-path: inset(0 0 68%); transform: translateX(-3px); }
-  35% { clip-path: inset(34% 0 29%); transform: translateX(3px); }
-  70% { clip-path: inset(73% 0 2%); transform: translateX(-1px); }
-  100% { clip-path: inset(0); transform: translateX(0); }
+  0% { opacity: 1; translate: 0 0; }
+  40% { opacity: 0.72; translate: 0 0; }
+  41% { opacity: 0.72; translate: -2px 0; }
+  65% { opacity: 0.88; translate: 2px 0; }
+  100% { opacity: 1; translate: 0 0; }
 }
 
 .form {
@@ -130,9 +130,9 @@
 }
 
 @media (max-width: 480px) {
-  .content { padding-top: max(54px, 8vh); gap: 16px; }
+  .content { padding-top: max(54px, 8vh); gap: 28px; }
   .logo { width: min(62vw, 184px); height: 64px; }
-  .heading { font-size: clamp(2rem, 9vw, 2.8rem); }
+  .heading { font-size: 0.9rem; }
   .form { margin-top: 10px; }
   .form input,
   .form button { min-height: 52px; }
@@ -145,6 +145,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .logoLayer { transition: none; }
-  .logoGlitch { animation: none; filter: none; }
+  .logoGlitch .logoActive { animation: none; }
   .form button { transition: none; }
 }

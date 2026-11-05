@@ -58,11 +58,11 @@ export function PrelaunchVisuals() {
   }, []);
 
   return (
-    <div className={styles.logo} role="img" aria-label="REPPD" aria-live="off">
+    <div className={`${styles.logo} ${glitching ? styles.logoGlitch : ""}`} role="img" aria-label="REPPD" aria-live="off">
       {marks.map((src, index) => (
         <img
           key={src}
-          className={`${styles.logoLayer} ${index === active ? styles.logoActive : ""} ${glitching ? styles.logoGlitch : ""}`}
+          className={`${styles.logoLayer} ${index === active ? styles.logoActive : ""}`}
           src={src}
           alt=""
           aria-hidden="true"
