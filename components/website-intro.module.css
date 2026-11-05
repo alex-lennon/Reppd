@@ -1,0 +1,50 @@
+.siteContent {
+  min-height: 100svh;
+  visibility: hidden;
+  opacity: 0;
+}
+
+.siteContentVisible {
+  visibility: visible;
+  animation: website-reveal 1700ms ease-out 140ms both;
+}
+
+@keyframes website-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.siteIntroOverlay {
+  position: fixed;
+  z-index: 10000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #000;
+}
+
+.siteIntroLogo {
+  display: block;
+  width: min(68vw, 260px);
+  max-height: 180px;
+  object-fit: contain;
+  opacity: 1;
+  transition: opacity 260ms ease-out;
+}
+
+.siteIntroLogoOut .siteIntroLogo { opacity: 0; }
+
+:global(body:has(#prelaunch-page)) .siteContent {
+  visibility: visible;
+  opacity: 1;
+  animation: none;
+}
+
+:global(body:has(#prelaunch-page)) .siteIntroOverlay { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .siteContentVisible { animation: none; }
+  .siteIntroOverlay { display: none; }
+  .siteIntroLogo { transition: none; }
+  .siteContent { visibility: visible; opacity: 1; }
+}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Header, Footer } from "@/components/shell";
+import { WebsiteIntro } from "@/components/website-intro";
 import { accountClient, accountsEnabled } from "@/lib/supabase/server";
 import "./globals.css";
 export const metadata: Metadata = {
@@ -45,12 +46,14 @@ export default async function RootLayout({
   return (
     <html lang="en-GB" data-scroll-behavior="smooth">
       <body style={{ backgroundColor: "#000000", color: "#ffffff" }}>
-        <a className="skip-link" href="#main">
-          Skip to content
-        </a>
-        <Header authState={authState} />
-        <main id="main">{children}</main>
-        <Footer />
+        <WebsiteIntro>
+          <a className="skip-link" href="#main">
+            Skip to content
+          </a>
+          <Header authState={authState} />
+          <main id="main">{children}</main>
+          <Footer />
+        </WebsiteIntro>
       </body>
     </html>
   );
