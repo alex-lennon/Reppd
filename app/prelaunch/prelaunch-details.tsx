@@ -5,7 +5,7 @@ import styles from "./prelaunch.module.css";
 
 const launchAt = new Date("2026-12-05T00:00:00-05:00").getTime();
 const microLines = [
-  "ONE-TO-ONE CALLS WITH PROFESSIONAL ATHLETES.",
+  "ONE-TO-ONE CALLS WITH OLYMPIANS.",
   "TALK NUTRITION, TRAINING PLANS, RACE DAY.",
   "TALK TRAINING, RACING, AND WHAT COMES NEXT.",
   "ASK ABOUT THE WORK BEHIND THE RESULTS.",
