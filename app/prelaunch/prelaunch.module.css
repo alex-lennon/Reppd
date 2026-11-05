@@ -1,7 +1,6 @@
 .page {
   min-height: 100svh;
-  position: relative;
-  padding: 96px 22px 110px;
+  padding: 24px 22px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -21,15 +20,13 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 42px;
 }
 
 .logo {
-  position: absolute;
-  top: max(24px, env(safe-area-inset-top));
-  left: 50%;
-  width: 104px;
-  height: 36px;
-  transform: translateX(-50%);
+  position: relative;
+  width: min(58vw, 210px);
+  height: 72px;
   overflow: hidden;
   isolation: isolate;
   mix-blend-mode: screen;
@@ -59,35 +56,8 @@
   100% { clip-path: inset(0); transform: translateX(0); }
 }
 
-.countdown {
-  position: absolute;
-  bottom: max(32px, calc(env(safe-area-inset-bottom) + 20px));
-  left: 0;
-  width: 100%;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  text-align: center;
-  font-family: "TTInterphasesProMonoTrialBold", "Courier New", monospace;
-}
-
-.countdownNumber {
-  color: #b4ff00;
-  font-size: clamp(2.1rem, 6vw, 3.1rem);
-  line-height: 1;
-  letter-spacing: -0.06em;
-}
-
-.countdownLabel {
-  color: #b7b8ae;
-  font-size: 0.65rem;
-  letter-spacing: 0.18em;
-}
-
 .form {
-  width: 100%;
+  width: min(100%, 320px);
   display: grid;
   gap: 12px;
 }
@@ -148,17 +118,15 @@
 }
 
 @media (max-width: 480px) {
-  .page { padding-top: 84px; padding-bottom: 116px; }
-  .logo { width: 92px; height: 32px; top: max(20px, env(safe-area-inset-top)); }
-  .countdown { bottom: max(28px, calc(env(safe-area-inset-bottom) + 18px)); }
+  .content { gap: 34px; }
+  .logo { width: min(62vw, 184px); height: 64px; }
   .form input,
-  .form button { min-height: 60px; }
+  .form button { min-height: 52px; }
 }
 
 @media (min-width: 768px) {
-  .form { width: min(100%, 360px); }
   .form input,
-  .form button { min-height: 50px; }
+  .form button { min-height: 48px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
