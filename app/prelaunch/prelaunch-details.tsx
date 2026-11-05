@@ -5,9 +5,9 @@ import styles from "./prelaunch.module.css";
 
 const launchAt = new Date("2026-12-05T00:00:00-05:00").getTime();
 const microLines = [
-  "REAL ATHLETES. REAL ANSWERS.",
-  "YOUR NEXT MOVE STARTS HERE.",
-  "LEARN FROM THE ONES WHO’VE BEEN THERE.",
+  "ONE-TO-ONE CALLS WITH ELITE ATHLETES.",
+  "TALK TRAINING, RACING, AND WHAT COMES NEXT.",
+  "ASK ABOUT THE WORK BEHIND THE RESULTS.",
 ];
 
 function daysUntilLaunch() {

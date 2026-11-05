@@ -51,21 +51,6 @@
   text-align: center;
 }
 
-.signal {
-  width: 7px;
-  height: 7px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: #b4ff00;
-  box-shadow: 0 0 8px rgb(180 255 0 / 32%);
-  animation: signal-pulse 2.2s ease-in-out infinite;
-}
-
-@keyframes signal-pulse {
-  0%, 100% { opacity: 0.52; transform: scale(0.86); }
-  50% { opacity: 1; transform: scale(1); }
-}
-
 .logoLayer {
   position: absolute;
   inset: 0;
@@ -251,7 +236,6 @@
   .logoLayer { transition: none; }
   .logoGlitch .logoActive { animation: none; }
   .form button { transition: none; }
-  .signal,
   .success,
   .successCheck,
   .microLine { animation: none; }
