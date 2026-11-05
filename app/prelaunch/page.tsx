@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PrelaunchSignup } from "./signup-form";
+import { PrelaunchVisuals } from "./prelaunch-visuals";
 import styles from "./prelaunch.module.css";
 
 export const metadata: Metadata = {
@@ -18,10 +19,10 @@ export const metadata: Metadata = {
 export default function PrelaunchPage() {
   return (
     <main className={styles.page} id="prelaunch-page">
-      <div className={styles.content}>
-        <img className={styles.logo} src="/images/reppd-crt-gold.png" alt="REPPD" />
+      <PrelaunchVisuals />
+      <section className={styles.content} aria-label="Get the REPPD launch email">
         <PrelaunchSignup />
-      </div>
+      </section>
     </main>
   );
 }
