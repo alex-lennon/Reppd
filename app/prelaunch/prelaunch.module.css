@@ -12,6 +12,26 @@
 :global(body:has(#prelaunch-page) .site-footer),
 :global(body:has(#prelaunch-page) .skip-link) { display: none !important; }
 
+.introOverlay {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #050605;
+}
+
+.introLogo {
+  display: block;
+  width: min(68vw, 260px);
+  max-height: 180px;
+  object-fit: contain;
+  opacity: 1;
+  transition: opacity 260ms ease-out;
+}
+
+.introLogoOut .introLogo { opacity: 0; }
+
 .content {
   position: absolute;
   top: 50%;
@@ -22,7 +42,7 @@
   flex-direction: column;
   align-items: center;
   gap: 24px;
-  animation: prelaunch-fade 1700ms ease-out 140ms both;
+  opacity: 0;
 }
 
 .logo {
@@ -35,8 +55,11 @@
   overflow: hidden;
   isolation: isolate;
   mix-blend-mode: screen;
-  animation: prelaunch-fade 1400ms ease-out 60ms both;
+  opacity: 0;
 }
+
+.pageRevealed .content { animation: prelaunch-fade 1700ms ease-out 140ms both; }
+.pageRevealed .logo { animation: prelaunch-fade 1400ms ease-out 60ms both; }
 
 @keyframes prelaunch-fade {
   from { opacity: 0; }
@@ -227,8 +250,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .introOverlay { display: none; }
   .content,
-  .logo { animation: none; }
+  .logo { opacity: 1 !important; animation: none !important; }
+  .introLogo { transition: none; }
   .logoLayer { transition: none; }
   .logoGlitch .logoActive { animation: none; }
   .form button { transition: none; }
