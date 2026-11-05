@@ -19,8 +19,8 @@ export const metadata: Metadata = {
 export default function PrelaunchPage() {
   return (
     <main className={styles.page} id="prelaunch-page">
+      <PrelaunchVisuals />
       <section className={styles.content} aria-label="Get the REPPD launch email">
-        <PrelaunchVisuals />
         <h1 className={styles.heading}>COMING SOON.</h1>
         <PrelaunchSignup />
       </section>
