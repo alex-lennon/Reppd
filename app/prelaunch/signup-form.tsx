@@ -34,20 +34,20 @@ export function PrelaunchSignup() {
 
   return (
     <form className={styles.form} onSubmit={submit}>
-      <label className={styles.srOnly} htmlFor="launch-email">Email address</label>
+      <label className={styles.srOnly} htmlFor="launch-email">Email</label>
       <input
         id="launch-email"
         name="email"
         type="email"
         autoComplete="email"
-        placeholder="EMAIL ADDRESS"
+        placeholder="EMAIL"
         maxLength={254}
         required
         value={email}
         onChange={(event) => setEmail(event.target.value)}
       />
       <button type="submit" disabled={status === "sending"}>
-        {status === "sending" ? "ADDING YOU…" : "GET THE LAUNCH EMAIL"}
+        {status === "sending" ? "ADDING YOU…" : "SUBMIT"}
       </button>
       {status === "error" && (
         <p className={styles.error} role="alert">
