@@ -22,6 +22,7 @@
   flex-direction: column;
   align-items: center;
   gap: 24px;
+  animation: prelaunch-fade 850ms ease-out 140ms both;
 }
 
 .logo {
@@ -34,6 +35,12 @@
   overflow: hidden;
   isolation: isolate;
   mix-blend-mode: screen;
+  animation: prelaunch-fade 700ms ease-out 60ms both;
+}
+
+@keyframes prelaunch-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .heading {
@@ -220,6 +227,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .content,
+  .logo { animation: none; }
   .logoLayer { transition: none; }
   .logoGlitch .logoActive { animation: none; }
   .form button { transition: none; }
