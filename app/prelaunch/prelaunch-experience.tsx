@@ -17,8 +17,8 @@ export function PrelaunchExperience() {
       return;
     }
 
-    const blackout = window.setTimeout(() => setIntroPhase("black"), 500);
-    const reveal = window.setTimeout(() => setIntroPhase("revealed"), 820);
+    const blackout = window.setTimeout(() => setIntroPhase("black"), 1000);
+    const reveal = window.setTimeout(() => setIntroPhase("revealed"), 1320);
     return () => {
       window.clearTimeout(blackout);
       window.clearTimeout(reveal);
