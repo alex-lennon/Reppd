@@ -6,8 +6,6 @@ import styles from "./prelaunch.module.css";
 const microLines = [
   "ONE-TO-ONE CALLS WITH OLYMPIANS.",
   "TALK NUTRITION, TRAINING PLANS, RACE DAY.",
-  "TALK TRAINING, RACING, AND WHAT COMES NEXT.",
-  "ASK ABOUT THE WORK BEHIND THE RESULTS.",
 ];
 
 export function PrelaunchDetails() {
