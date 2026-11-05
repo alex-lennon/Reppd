@@ -26,9 +26,10 @@ export function PrelaunchSignup() {
 
   if (status === "success") {
     return (
-      <p className={styles.success} role="status">
-        YOU’RE ON THE LIST.
-      </p>
+      <div className={styles.success} role="status">
+        <span className={styles.successCheck} aria-hidden="true">✓</span>
+        <span>YOU’RE ON THE LIST.</span>
+      </div>
     );
   }
 
