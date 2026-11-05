@@ -5,6 +5,7 @@ import { AthleteProfileEditor } from "@/components/athlete-profile-editor";
 import { AccountForm } from "@/components/account-form";
 import { BookingList } from "@/components/booking-list";
 import { SessionFields } from "@/components/session-fields";
+import { AvailabilityDayPicker } from "@/components/availability-day-picker";
 import { money } from "@/lib/athletes";
 import { requireAccount } from "@/lib/account";
 import { adminClient } from "@/lib/supabase/admin";
@@ -114,13 +115,7 @@ export default async function AthleteSectionPage({
                 <input type="hidden" name="id" value={slot.id} />
                 <label>
                   Day
-                  <select name="day" defaultValue={slot.day_of_week}>
-                    {days.map((day, index) => (
-                      <option value={index} key={day}>
-                        {day}
-                      </option>
-                    ))}
-                  </select>
+                  <AvailabilityDayPicker defaultValue={slot.day_of_week} />
                 </label>
                 <label>
                   From
@@ -152,13 +147,7 @@ export default async function AthleteSectionPage({
         <AccountForm action={addAvailability} submit="Add availability">
           <label>
             Day
-            <select name="day">
-              {days.map((day, index) => (
-                <option value={index} key={day}>
-                  {day}
-                </option>
-              ))}
-            </select>
+            <AvailabilityDayPicker />
           </label>
           <label>
             From
