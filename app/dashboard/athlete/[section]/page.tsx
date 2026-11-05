@@ -5,7 +5,8 @@ import { AthleteProfileEditor } from "@/components/athlete-profile-editor";
 import { AccountForm } from "@/components/account-form";
 import { BookingList } from "@/components/booking-list";
 import { SessionFields } from "@/components/session-fields";
-import { AvailabilityDayPicker } from "@/components/availability-day-picker";
+import { AvailabilitySchedulePicker } from "@/components/availability-schedule-picker";
+import { DaysOffCalendar } from "@/components/days-off-calendar";
 import { money } from "@/lib/athletes";
 import { requireAccount } from "@/lib/account";
 import { adminClient } from "@/lib/supabase/admin";
@@ -113,28 +114,7 @@ export default async function AthleteSectionPage({
               <summary>Edit time window</summary>
               <AccountForm action={addAvailability} submit="Save availability">
                 <input type="hidden" name="id" value={slot.id} />
-                <label>
-                  Day
-                  <AvailabilityDayPicker defaultValue={slot.day_of_week} />
-                </label>
-                <label>
-                  From
-                  <input
-                    type="time"
-                    name="start"
-                    defaultValue={slot.start_time.slice(0, 5)}
-                    required
-                  />
-                </label>
-                <label>
-                  To
-                  <input
-                    type="time"
-                    name="end"
-                    defaultValue={slot.end_time.slice(0, 5)}
-                    required
-                  />
-                </label>
+                <AvailabilitySchedulePicker multiple={false} defaultValues={[{ day: slot.day_of_week, start: slot.start_time.slice(0, 5), end: slot.end_time.slice(0, 5) }]} />
               </AccountForm>
             </details>
             <AccountForm action={removeItem} submit="Remove">
@@ -143,20 +123,10 @@ export default async function AthleteSectionPage({
             </AccountForm>
           </div>
         ))}
-        <h3>Add a time window</h3>
+        <h3>Add availability</h3>
+        <p>Select the days you’re available, then choose hours for each day.</p>
         <AccountForm action={addAvailability} submit="Add availability">
-          <label>
-            Day
-            <AvailabilityDayPicker />
-          </label>
-          <label>
-            From
-            <input type="time" name="start" required />
-          </label>
-          <label>
-            To
-            <input type="time" name="end" required />
-          </label>
+          <AvailabilitySchedulePicker />
         </AccountForm>
       </section>
     );
@@ -192,17 +162,9 @@ export default async function AthleteSectionPage({
             </AccountForm>
           </div>
         ))}
-        <h3>Block a date</h3>
-        <AccountForm action={addUnavailableDate} submit="Add day off">
-          <label>
-            Date
-            <input
-              type="date"
-              name="day"
-              min={new Date().toISOString().slice(0, 10)}
-              required
-            />
-          </label>
+        <h3>Block dates</h3>
+        <AccountForm action={addUnavailableDate} submit="Block selected dates">
+          <DaysOffCalendar blocked={(data ?? []).map((item) => item.day.slice(0, 10))} />
         </AccountForm>
       </section>
     );
@@ -234,28 +196,15 @@ export default async function AthleteSectionPage({
         /* Retain saved status when Stripe is unavailable. */
       }
     }
-    const gross = (paid.data ?? []).reduce(
-      (sum, booking) => sum + booking.price_pence,
+    const total = (paid.data ?? []).reduce(
+      (sum, booking) => sum + booking.price_pence - Math.round(booking.price_pence * 0.2),
       0,
     );
-    const platformFee = (paid.data ?? []).reduce(
-      (sum, booking) => sum + Math.round(booking.price_pence * 0.2),
-      0,
-    );
-    const total = gross - platformFee;
     content = (
       <section className={styles.section}>
         <h2>Your earnings</h2>
-        <p>Paid bookings, with REPPD’s 20% fee shown below.</p>
+        <p>Your earnings from paid bookings.</p>
         <div className="athlete-payout-breakdown">
-          <div>
-            <span>BOOKING TOTAL</span>
-            <strong>{money(gross)}</strong>
-          </div>
-          <div>
-            <span>REPPD FEE · 20%</span>
-            <strong>−{money(platformFee)}</strong>
-          </div>
           <div className="athlete-payout-net">
             <span>YOUR EARNINGS</span>
             <strong>{money(total)}</strong>

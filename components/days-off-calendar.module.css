@@ -1,0 +1,67 @@
+.calendar {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid rgba(255,255,255,.24);
+  border-radius: 16px;
+  background: rgba(255,255,255,.025);
+}
+
+.header {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  text-align: center;
+}
+
+.header strong { font-size: 17px; }
+
+.header button {
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 12px;
+  background: transparent;
+  color: #fff;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.weekday {
+  padding: 5px 0;
+  color: rgba(255,255,255,.58);
+  font-size: 10px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.date {
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.date:not(:disabled):hover,
+.date.selected {
+  border-color: #596b3f;
+  background: #596b3f;
+  color: #fff;
+}
+
+.date:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.date:disabled { color: rgba(255,255,255,.28); cursor: default; }
+.date.outside { visibility: hidden; }
+.date.blocked { text-decoration: line-through; }
+.help { margin: 0; color: rgba(255,255,255,.68); font-size: 12px; }

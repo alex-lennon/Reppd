@@ -4,7 +4,7 @@ import { requireAccount } from "@/lib/account";
 import {
   field,
   sessionInput,
-  availabilityInput,
+  availabilityWindowsInput,
 } from "@/lib/account-validation";
 import type { FormResult } from "@/app/auth/actions";
 
@@ -74,20 +74,14 @@ export async function addAvailability(
   if (profile.role !== "athlete")
     return { error: "An athlete invitation is required." };
   try {
-    const values = availabilityInput(form);
+    const windows = availabilityWindowsInput(form);
     const id = form.get("id");
-    const query =
-      typeof id === "string" && id
-        ? client
-            .from("weekly_availability")
-            .update(values)
-            .eq("id", id)
-            .eq("athlete_id", user.id)
-        : client
-            .from("weekly_availability")
-            .insert({ ...values, athlete_id: user.id });
-    const { error, data } = await query.select("id").single();
-    if (error || !data)
+    if (typeof id === "string" && id && windows.length !== 1)
+      return { error: "Edit one availability day at a time." };
+    const result = typeof id === "string" && id
+      ? await client.from("weekly_availability").update(windows[0]).eq("id", id).eq("athlete_id", user.id).select("id")
+      : await client.from("weekly_availability").insert(windows.map((window) => ({ ...window, athlete_id: user.id }))).select("id");
+    if (result.error || !result.data?.length)
       return {
         error: "That time overlaps an existing window, or couldn’t be saved.",
       };
@@ -106,10 +100,17 @@ export async function addUnavailableDate(
 ): Promise<FormResult> {
   const { client, user, profile } = await requireAccount();
   if (profile.role !== "athlete") return { error: "An athlete invitation is required." };
-  const day = field(form, "day", 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(`${day}T00:00:00Z`)))
-    return { error: "Choose a valid date." };
-  const { error } = await client.from("unavailable_dates").insert({ athlete_id: user.id, day });
+  const days = form.getAll("day");
+  const today = new Date().toISOString().slice(0, 10);
+  if (!days.length || days.some((day) => {
+    if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return true;
+    const parsed = new Date(`${day}T00:00:00Z`);
+    return Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== day || day < today;
+  }))
+    return { error: "Choose one or more valid dates." };
+  const uniqueDays = [...new Set(days as string[])];
+  if (uniqueDays.length !== days.length) return { error: "Choose each date once." };
+  const { error } = await client.from("unavailable_dates").insert(uniqueDays.map((day) => ({ athlete_id: user.id, day })));
   if (error) return { error: "That date is already blocked or could not be saved." };
   revalidatePath("/dashboard/athlete");
   revalidatePath("/dashboard/athlete/days-off");

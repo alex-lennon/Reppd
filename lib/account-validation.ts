@@ -41,3 +41,24 @@ export function availabilityInput(form: FormData) {
     throw new Error("Choose a day and an end time after the start time.");
   return { day_of_week: day, start_time: start, end_time: end };
 }
+
+export function availabilityWindowsInput(form: FormData) {
+  const days = form.getAll("day");
+  const starts = form.getAll("start");
+  const ends = form.getAll("end");
+  if (!days.length || days.length !== starts.length || days.length !== ends.length)
+    throw new Error("Choose at least one day and its hours.");
+  const seen = new Set<number>();
+  return days.map((rawDay, index) => {
+    if (typeof rawDay !== "string" || typeof starts[index] !== "string" || typeof ends[index] !== "string")
+      throw new Error("Choose a valid day and hours.");
+    const day = Number(rawDay);
+    const start = starts[index].trim();
+    const end = ends[index].trim();
+    const time = /^([01]\d|2[0-3]):[0-5]\d$/;
+    if (!Number.isInteger(day) || day < 0 || day > 6 || seen.has(day) || !time.test(start) || !time.test(end) || start >= end)
+      throw new Error("Choose each day once and an end time after its start time.");
+    seen.add(day);
+    return { day_of_week: day, start_time: start, end_time: end };
+  });
+}
