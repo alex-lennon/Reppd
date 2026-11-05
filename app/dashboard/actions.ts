@@ -4,7 +4,7 @@ import { requireAccount } from "@/lib/account";
 import {
   field,
   sessionInput,
-  availabilityWindowsInput,
+  availabilitySlotsInput,
 } from "@/lib/account-validation";
 import type { FormResult } from "@/app/auth/actions";
 
@@ -74,16 +74,29 @@ export async function addAvailability(
   if (profile.role !== "athlete")
     return { error: "An athlete invitation is required." };
   try {
-    const windows = availabilityWindowsInput(form);
+    const windows = availabilitySlotsInput(form);
     const id = form.get("id");
-    if (typeof id === "string" && id && windows.length !== 1)
-      return { error: "Edit one availability day at a time." };
-    const result = typeof id === "string" && id
-      ? await client.from("weekly_availability").update(windows[0]).eq("id", id).eq("athlete_id", user.id).select("id")
-      : await client.from("weekly_availability").insert(windows.map((window) => ({ ...window, athlete_id: user.id }))).select("id");
-    if (result.error || !result.data?.length)
+    if (typeof id === "string" && id) {
+      const { data: original, error: loadError } = await client.from("weekly_availability").select("id,day_of_week,start_time,end_time").eq("id", id).eq("athlete_id", user.id).single();
+      if (loadError || !original) return { error: "That availability window could not be loaded." };
+      if (windows.some((window) => window.day_of_week !== original.day_of_week))
+        return { error: "Keep edited slots on the same weekday." };
+      const { error: updateError } = await client.from("weekly_availability").update(windows[0]).eq("id", id).eq("athlete_id", user.id);
+      if (updateError) return { error: "That hourly slot overlaps another availability window." };
+      if (windows.length > 1) {
+        const { error: insertError } = await client.from("weekly_availability").insert(windows.slice(1).map((window) => ({ ...window, athlete_id: user.id })));
+        if (insertError) {
+          await client.from("weekly_availability").update({ day_of_week: original.day_of_week, start_time: original.start_time, end_time: original.end_time }).eq("id", id).eq("athlete_id", user.id);
+          return { error: "Those slots overlap another window and couldn’t be saved." };
+        }
+      }
+    } else {
+      const { error: insertError } = await client.from("weekly_availability").insert(windows.map((window) => ({ ...window, athlete_id: user.id })));
+      if (insertError) return { error: "Those slots overlap another window and couldn’t be saved." };
+    }
+    if (!windows.length)
       return {
-        error: "That time overlaps an existing window, or couldn’t be saved.",
+        error: "Select at least one hourly slot.",
       };
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/athlete");

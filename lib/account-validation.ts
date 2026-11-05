@@ -42,23 +42,25 @@ export function availabilityInput(form: FormData) {
   return { day_of_week: day, start_time: start, end_time: end };
 }
 
-export function availabilityWindowsInput(form: FormData) {
+export function availabilitySlotsInput(form: FormData) {
   const days = form.getAll("day");
-  const starts = form.getAll("start");
-  const ends = form.getAll("end");
-  if (!days.length || days.length !== starts.length || days.length !== ends.length)
-    throw new Error("Choose at least one day and its hours.");
-  const seen = new Set<number>();
+  const hours = form.getAll("hour");
+  if (!days.length || days.length !== hours.length)
+    throw new Error("Select at least one day and one-hour slot.");
+  const seen = new Set<string>();
   return days.map((rawDay, index) => {
-    if (typeof rawDay !== "string" || typeof starts[index] !== "string" || typeof ends[index] !== "string")
-      throw new Error("Choose a valid day and hours.");
+    const rawHour = hours[index];
+    if (typeof rawDay !== "string" || typeof rawHour !== "string")
+      throw new Error("Choose valid days and hours.");
     const day = Number(rawDay);
-    const start = starts[index].trim();
-    const end = ends[index].trim();
-    const time = /^([01]\d|2[0-3]):[0-5]\d$/;
-    if (!Number.isInteger(day) || day < 0 || day > 6 || seen.has(day) || !time.test(start) || !time.test(end) || start >= end)
-      throw new Error("Choose each day once and an end time after its start time.");
-    seen.add(day);
+    const start = rawHour.trim();
+    const time = /^(?:[01]\d|2[0-3]):00$/;
+    const key = `${day}:${start}`;
+    if (!Number.isInteger(day) || day < 0 || day > 6 || !time.test(start) || seen.has(key))
+      throw new Error("Choose each hourly slot once.");
+    seen.add(key);
+    const hour = Number(start.slice(0, 2));
+    const end = hour === 23 ? "23:59" : `${String(hour + 1).padStart(2, "0")}:00`;
     return { day_of_week: day, start_time: start, end_time: end };
   });
 }

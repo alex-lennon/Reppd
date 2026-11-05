@@ -1,0 +1,86 @@
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 18px;
+}
+
+.days .day {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 76px;
+  padding: 12px 3px;
+  color: inherit;
+  background: #1e1f1b;
+  border: 1px solid #4f5048;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.days .day:hover,
+.days .day[aria-pressed="true"] {
+  color: #10110f;
+  background: #df4938;
+  border-color: #df4938;
+}
+.days .day:disabled { opacity: .3; cursor: not-allowed; }
+
+.days .day:focus-visible,
+.slot:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.day small { font-size: 9px; font-weight: 800; letter-spacing: .04em; }
+.day strong { font-size: 20px; }
+
+.slotCard {
+  min-width: 0;
+  margin: 0 0 14px;
+  padding: 14px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 14px;
+}
+
+.slotCard legend { padding: 0 6px; font-weight: 800; }
+
+.slotGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.slotGrid .slot {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 6px 2px;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 11px;
+  background: #111;
+  color: #fff;
+  cursor: pointer;
+}
+
+.slotGrid .slot:hover,
+.slotGrid .slot[aria-pressed="true"] {
+  border-color: #596b3f;
+  background: #596b3f;
+}
+
+.slotGrid .slot:disabled { opacity: .27; cursor: default; }
+.slot small { font-size: 9px; color: rgba(255,255,255,.68); }
+.slot strong { font-size: 12px; }
+.help { margin: 10px 0 0; color: rgba(255,255,255,.68); font-size: 12px; }
+.hiddenPair { display: none; }
+
+@media (max-width: 560px) {
+  .days { gap: 4px; }
+  .days .day { min-height: 62px; border-radius: 10px; }
+  .day small { font-size: 7px; }
+  .day strong { font-size: 15px; }
+  .slotGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .slotGrid .slot { min-height: 56px; }
+}

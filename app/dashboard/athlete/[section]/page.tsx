@@ -5,7 +5,7 @@ import { AthleteProfileEditor } from "@/components/athlete-profile-editor";
 import { AccountForm } from "@/components/account-form";
 import { BookingList } from "@/components/booking-list";
 import { SessionFields } from "@/components/session-fields";
-import { AvailabilitySchedulePicker } from "@/components/availability-schedule-picker";
+import { AvailabilitySlotPicker } from "@/components/availability-slot-picker";
 import { DaysOffCalendar } from "@/components/days-off-calendar";
 import { money } from "@/lib/athletes";
 import { requireAccount } from "@/lib/account";
@@ -29,6 +29,14 @@ const days = [
   "Saturday",
   "Sunday",
 ];
+const hourlyStarts = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, "0")}:00`);
+function slotsInWindow(start: string, end: string) {
+  return hourlyStarts.filter((hour) => {
+    const hourNumber = Number(hour.slice(0, 2));
+    const slotEnd = hourNumber === 23 ? "23:59" : `${String(hourNumber + 1).padStart(2, "0")}:00`;
+    return hour >= start.slice(0, 5) && slotEnd <= end.slice(0, 5);
+  });
+}
 const titles: Record<string, string> = {
   profile: "Profile",
   sessions: "Sessions",
@@ -114,7 +122,12 @@ export default async function AthleteSectionPage({
               <summary>Edit time window</summary>
               <AccountForm action={addAvailability} submit="Save availability">
                 <input type="hidden" name="id" value={slot.id} />
-                <AvailabilitySchedulePicker multiple={false} defaultValues={[{ day: slot.day_of_week, start: slot.start_time.slice(0, 5), end: slot.end_time.slice(0, 5) }]} />
+                <AvailabilitySlotPicker
+                  multipleDays={false}
+                  defaultValues={[{ day: slot.day_of_week, hours: slotsInWindow(slot.start_time, slot.end_time) }]}
+                  existingWindows={data ?? []}
+                  excludeWindowId={slot.id}
+                />
               </AccountForm>
             </details>
             <AccountForm action={removeItem} submit="Remove">
@@ -124,9 +137,9 @@ export default async function AthleteSectionPage({
           </div>
         ))}
         <h3>Add availability</h3>
-        <p>Select the days you’re available, then choose hours for each day.</p>
+        <p>Select one or more days, then tap each one-hour slot you’re available for. Times use London local time.</p>
         <AccountForm action={addAvailability} submit="Add availability">
-          <AvailabilitySchedulePicker />
+          <AvailabilitySlotPicker existingWindows={data ?? []} />
         </AccountForm>
       </section>
     );
