@@ -11,21 +11,12 @@ export function AthleteDirectory({
   initialQuery?: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
-  const [sort, setSort] = useState("featured");
   const result = athletes
     .filter(
       (a) =>
         `${a.name} ${a.location} ${a.specialties.join(" ")}`
           .toLowerCase()
           .includes(query.trim().toLowerCase()),
-    )
-    .sort((a, b) =>
-      sort === "price"
-        ? Math.min(...a.consultations.map((s) => s.pricePence)) -
-          Math.min(...b.consultations.map((s) => s.pricePence))
-        : sort === "name"
-          ? a.name.localeCompare(b.name)
-          : 0,
     );
   return (
     <>
@@ -40,14 +31,6 @@ export function AthleteDirectory({
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <label className="sort-label">
-          Sort by
-          <select value={sort} onChange={(e) => setSort(e.target.value)}>
-            <option value="featured">Featured</option>
-            <option value="price">Price: low to high</option>
-            <option value="name">Name: A–Z</option>
-          </select>
-        </label>
       </div>
       <div className="results-heading">
         <p role="status">

@@ -2233,7 +2233,7 @@ main {
 .app-discovery-page .directory-tools {
   justify-content: flex-start;
   gap: 28px;
-  padding: 21px 0 15px;
+  padding: 21px 0 6px;
   background: transparent !important;
   border: 0;
 }
@@ -2277,7 +2277,7 @@ main {
 .app-discovery-page .event-filters button[aria-pressed="true"] { color: #fff !important; }
 .app-discovery-page .event-filters button:hover { color: #fff !important; }
 .app-discovery-page .results-heading {
-  padding: 27px 0 15px;
+  padding: 8px 0 15px;
   color: #fff;
   font-family: "TTInterphasesProMonoTrialBold", monospace;
   font-size: 11px;
