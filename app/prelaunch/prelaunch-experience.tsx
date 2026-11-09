@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PrelaunchDetails } from "./prelaunch-details";
 import { PrelaunchSignup } from "./signup-form";
 import { PrelaunchVisuals } from "./prelaunch-visuals";
 import styles from "./prelaunch.module.css";
@@ -42,7 +41,6 @@ export function PrelaunchExperience() {
       <section className={styles.content} aria-label="Get the REPPD launch email">
         <h1 className={styles.heading}>COMING SOON.</h1>
         <PrelaunchSignup />
-        <PrelaunchDetails />
       </section>
     </main>
   );

@@ -3,38 +3,18 @@ import { useState } from "react";
 import { type Athlete } from "@/lib/athletes";
 import { AthleteCard } from "./athlete-card";
 
-const surfaces = ["All", "Track", "Road", "Cross-country"] as const;
-type Surface = (typeof surfaces)[number];
-
-function matchesSurface(events: string[], surface: Surface) {
-  if (surface === "All") return true;
-  const normalized = events
-    .join(" ")
-    .toLowerCase()
-    .replace(/-/g, " ");
-  if (surface === "Track") return /\b(800m|1500m|3000m|track)\b/.test(normalized);
-  if (surface === "Road") return /\b(5k|10k|half marathon|marathon|road)\b/.test(normalized);
-  return /cross country|\bxc\b/.test(normalized);
-}
-
 export function AthleteDirectory({
   athletes,
   initialQuery = "",
-  initialEvent = "All",
 }: {
   athletes: Athlete[];
   initialQuery?: string;
-  initialEvent?: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
-  const [event, setEvent] = useState<Surface>(
-    surfaces.find((surface) => surface === initialEvent) || "All",
-  );
   const [sort, setSort] = useState("featured");
   const result = athletes
     .filter(
       (a) =>
-        matchesSurface(a.events, event) &&
         `${a.name} ${a.location} ${a.specialties.join(" ")}`
           .toLowerCase()
           .includes(query.trim().toLowerCase()),
@@ -60,17 +40,6 @@ export function AthleteDirectory({
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <div className="event-filters" aria-label="Filter by running surface">
-          {surfaces.map((e) => (
-            <button
-              key={e.replace("-", " ").toUpperCase()}
-              aria-pressed={e === event}
-              onClick={() => setEvent(e)}
-            >
-              {e.replace("-", " ").toUpperCase()}
-            </button>
-          ))}
-        </div>
         <label className="sort-label">
           Sort by
           <select value={sort} onChange={(e) => setSort(e.target.value)}>
@@ -82,8 +51,7 @@ export function AthleteDirectory({
       </div>
       <div className="results-heading">
         <p role="status">
-          {result.length} {result.length === 1 ? "athlete" : "athletes"}{" "}
-          {event === "All" ? "to learn from" : `in ${event}`}
+          {result.length} {result.length === 1 ? "athlete" : "athletes"} to learn from
         </p>
       </div>
       {result.length ? (
@@ -101,17 +69,16 @@ export function AthleteDirectory({
           </h2>
           <p>
             {athletes.length
-              ? "Try another name, location or event."
+              ? "Try another name or location."
               : "Our first athlete profiles are being prepared. Accepted athletes will appear here."}
           </p>
           <button
             className="button dark"
             onClick={() => {
               setQuery("");
-              setEvent("All");
             }}
           >
-            Clear filters <span>↗</span>
+            Clear search <span>↗</span>
           </button>
         </div>
       )}

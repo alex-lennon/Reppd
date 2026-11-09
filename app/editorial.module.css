@@ -547,8 +547,13 @@
     gap: 35px;
   }
   .profile :global(.profile-title h1) {
-    font-size: 27vw;
+    font-size: clamp(48px, 13vw, 82px);
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
+  .profile :global(.profile-main),
+  .profile :global(.profile-title),
+  .profile :global(.profile-photo) { min-width: 0; max-width: 100%; }
   .profile :global(.profile-photo) {
     height: 400px;
   }

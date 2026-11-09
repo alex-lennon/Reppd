@@ -12,7 +12,6 @@ export default function DiscoverScreen() {
   const router = useRouter();
   const [athletes, setAthletes] = useState<Athlete[]>([]);
   const [query, setQuery] = useState('');
-  const [event, setEvent] = useState('All events');
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const load = useCallback(async () => {
     setStatus('loading');
@@ -21,9 +20,8 @@ export default function DiscoverScreen() {
   }, []);
   useEffect(() => { void load(); }, [load]);
   const results = useMemo(() => athletes.filter((athlete) =>
-    (event === 'All events' || athlete.events.includes(event)) &&
     `${athlete.name} ${athlete.location} ${athlete.headline} ${athlete.events.join(' ')}`.toLowerCase().includes(query.trim().toLowerCase()),
-  ), [athletes, event, query]);
+  ), [athletes, query]);
 
   return <AppScreen>
     <View style={styles.top}><Wordmark /><Eyebrow>UK RUNNING / REAL EXPERIENCE</Eyebrow></View>
@@ -35,7 +33,7 @@ export default function DiscoverScreen() {
     {status === 'ready' && athletes.length === 0 && <Notice title="The start list is taking shape" body="Accepted athlete profiles will appear here when they are ready." />}
     {status === 'ready' && athletes.length > 0 && <>
       <DirectoryFilters query={query} onQuery={setQuery} event={event} onEvent={setEvent} />
-      {results.length ? <View style={styles.list}>{results.map((athlete) => <AthleteCard key={athlete.id} athlete={athlete} onPress={() => router.push(`/athletes/${athlete.id}`)} />)}</View> : <Notice title="No athletes in this lane" body="Try another name, location or event." action={<Pressable onPress={() => { setQuery(''); setEvent('All events'); }}><Text style={styles.reset}>CLEAR FILTERS ↗</Text></Pressable>} />}
+      {results.length ? <View style={styles.list}>{results.map((athlete) => <AthleteCard key={athlete.id} athlete={athlete} onPress={() => router.push(`/athletes/${athlete.id}`)} />)}</View> : <Notice title="No athletes match your search" body="Try another name or location." action={<Pressable onPress={() => setQuery('')}><Text style={styles.reset}>CLEAR SEARCH ↗</Text></Pressable>} />}
     </>}
     <View style={styles.manifesto}><Eyebrow>REPPD / 001</Eyebrow><Text style={styles.manifestoTitle}>TIME IS THE PRODUCT.</Text><Text style={styles.body}>Talk training, racing or getting started. You don’t need to be fast to book a call.</Text></View>
   </AppScreen>;
