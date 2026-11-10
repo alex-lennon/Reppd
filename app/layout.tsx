@@ -5,14 +5,14 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.REPPD_SITE_URL || "https://www.reppd.xyz"),
   title: {
-    default: "REPPD — Book time with an athlete.",
+    default: "REPPD",
     template: "%s — REPPD",
   },
   description:
     "One-to-one conversations with professional athletes. Find your next step.",
   robots: { index: false, follow: false },
   openGraph: {
-    title: "REPPD — Book time with an athlete.",
+    title: "REPPD",
     description:
       "One-to-one conversations with professional athletes. Find your next step.",
     url: "https://www.reppd.xyz",
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "REPPD — Book time with an athlete.",
+    title: "REPPD",
     description:
       "One-to-one conversations with professional athletes. Find your next step.",
   },
