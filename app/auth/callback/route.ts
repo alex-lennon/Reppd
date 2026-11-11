@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   const next =
     invite || requestedNext === "/update-password"
       ? invite
-        ? "/update-password"
+        ? "/athlete-signup"
         : requestedNext!
       : requestedNext
         ? safeReturn(requestedNext)
@@ -47,7 +47,9 @@ export async function GET(request: NextRequest) {
     new URL(
       next === "/update-password"
         ? "/forgot-password?reset=failed"
-        : "/login?confirmation=failed",
+        : next === "/athlete-signup"
+          ? "/athlete-signup?invite=failed"
+          : "/login?confirmation=failed",
       origin,
     ),
   );
