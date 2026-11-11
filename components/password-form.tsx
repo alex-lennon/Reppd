@@ -59,7 +59,9 @@ export function PasswordForm({
           {inviteFailed && (
             <p role="alert" className="form-notice">We couldn’t verify this invitation. Ask REPPD to send you a new invite, then open the latest email.</p>
           )}
-          {!enabled && <p className="form-notice">Accounts aren’t open yet.</p>}
+          {!enabled && !inviting && (
+            <p className="form-notice">Accounts aren’t open yet.</p>
+          )}
           <form action={action}>
             {updating || inviting ? (
               <label>
