@@ -143,8 +143,6 @@ export async function finishAthleteSignup(
   _state: FormResult,
   form: FormData,
 ): Promise<FormResult> {
-  if (!accountsEnabled())
-    return { error: "Accounts aren’t open yet. Please check back soon." };
   const password = form.get("password");
   if (
     typeof password !== "string" ||
