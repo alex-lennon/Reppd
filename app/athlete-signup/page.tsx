@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { PasswordForm } from "@/components/password-form";
-import { accountClient, accountsEnabled } from "@/lib/supabase/server";
+import { accountClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Finish your athlete signup" };
 
@@ -10,9 +10,6 @@ export default async function AthleteSignup({
   searchParams: Promise<{ invite?: string }>;
 }) {
   const { invite } = await searchParams;
-  if (!accountsEnabled())
-    return <PasswordForm mode="invite" enabled={false} />;
-
   const client = await accountClient();
   const { data } = await client.auth.getClaims();
   if (!data?.claims && invite !== "failed")

@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
   const origin = process.env.REPPD_SITE_URL;
   if (!origin)
     return new NextResponse("Account setup is unavailable.", { status: 503 });
-  if (accountsEnabled()) {
+  if (invite || accountsEnabled()) {
     const client = await accountClient();
     const { error } = code
       ? await client.auth.exchangeCodeForSession(code)
