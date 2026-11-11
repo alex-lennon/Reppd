@@ -139,6 +139,36 @@ export async function requestPasswordReset(
   }
 }
 
+export async function finishAthleteSignup(
+  _state: FormResult,
+  form: FormData,
+): Promise<FormResult> {
+  if (!accountsEnabled())
+    return { error: "Accounts aren’t open yet. Please check back soon." };
+  const password = form.get("password");
+  if (
+    typeof password !== "string" ||
+    password.length < 12 ||
+    password.length > 128
+  )
+    return { error: "Use a password between 12 and 128 characters." };
+  let destination = "/athlete-signup/complete";
+  try {
+    const client = await accountClient();
+    const { data } = await client.auth.getClaims();
+    if (!data?.claims)
+      return { error: "This invitation has expired. Ask us to send a new one." };
+    const { error } = await client.auth.updateUser({ password });
+    if (error)
+      return { error: "Your account couldn’t be completed. Please try again." };
+    const { profile } = await requireAccount();
+    if (profile.role === "athlete") destination = "/dashboard/athlete/profile";
+  } catch {
+    return { error: "We couldn’t connect. Please try again." };
+  }
+  redirect(destination);
+}
+
 export async function updatePassword(
   _state: FormResult,
   form: FormData,
