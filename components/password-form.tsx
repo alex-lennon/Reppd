@@ -8,6 +8,7 @@ export function PasswordForm({
   mode,
   enabled,
   resetFailed = false,
+  inviteFailed = false,
 }: {
   mode: "request" | "update" | "invite";
   enabled: boolean;
