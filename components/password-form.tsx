@@ -2,21 +2,23 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { requestPasswordReset, updatePassword } from "@/app/auth/actions";
+import { finishAthleteSignup, requestPasswordReset, updatePassword } from "@/app/auth/actions";
 
 export function PasswordForm({
   mode,
   enabled,
   resetFailed = false,
 }: {
-  mode: "request" | "update";
+  mode: "request" | "update" | "invite";
   enabled: boolean;
   resetFailed?: boolean;
+  inviteFailed?: boolean;
 }) {
   const updating = mode === "update";
+  const inviting = mode === "invite";
   const [show, setShow] = useState(false);
   const [state, action, pending] = useActionState(
-    updating ? updatePassword : requestPasswordReset,
+    inviting ? finishAthleteSignup : updating ? updatePassword : requestPasswordReset,
     {},
   );
 
@@ -42,23 +44,29 @@ export function PasswordForm({
         </Link>
         <div className="auth-form-wrap">
           <h1>
-            {updating ? "Choose a new password." : "Reset your password."}
+            {inviting ? "Finish your athlete signup." : updating ? "Choose a new password." : "Reset your password."}
           </h1>
+          {inviting && (
+            <p>Set a password to complete your REPPD account. If your athlete access is already approved, we’ll take you to your profile setup next.</p>
+          )}
           {resetFailed && (
             <p role="alert" className="form-notice">
               We couldn’t verify that reset link. Request a new one below, then
               open the latest link in this same browser.
             </p>
           )}
+          {inviteFailed && (
+            <p role="alert" className="form-notice">We couldn’t verify this invitation. Ask REPPD to send you a new invite, then open the latest email.</p>
+          )}
           {!enabled && <p className="form-notice">Accounts aren’t open yet.</p>}
           <form action={action}>
-            {updating ? (
+            {updating || inviting ? (
               <label>
-                New password
+                {inviting ? "Create a password" : "New password"}
                 <span className="password-field">
                   <input
                     name="password"
-                    aria-label="New password"
+                    aria-label={inviting ? "Create a password" : "New password"}
                     type={show ? "text" : "password"}
                     autoComplete="new-password"
                     minLength={12}
@@ -95,8 +103,10 @@ export function PasswordForm({
             >
               {pending
                 ? "Please wait…"
-                : updating
-                  ? "Update password"
+                : inviting
+                  ? "Continue signup"
+                  : updating
+                    ? "Update password"
                   : "Send reset link"}
             </button>
             {state.error && (
