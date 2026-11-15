@@ -19,6 +19,7 @@ export function AuthForm({
 }) {
   const signup = mode === "signup";
   const [show, setShow] = useState(false);
+  const [email, setEmail] = useState("");
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [emailLoginOpen, setEmailLoginOpen] = useState(confirmationFailed || passwordUpdated);
   const [state, action, pending] = useActionState(
@@ -76,6 +77,11 @@ export function AuthForm({
           <form action={action}>
             <input type="hidden" name="next" value={next} />
             {signup && <input type="hidden" name="age_confirmed" value={ageConfirmed ? "yes" : "no"} />}
+            {state.error && (
+              <p role="alert" className="form-notice">
+                {state.error}
+              </p>
+            )}
             {signup && (
               <label>
                 Name
@@ -94,6 +100,8 @@ export function AuthForm({
                 name="email"
                 type="email"
                 autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
                 maxLength={254}
                 required
                 disabled={!enabled || pending}
@@ -132,11 +140,6 @@ export function AuthForm({
               <Link className="forgot-button" href="/forgot-password">
                 Forgot password?
               </Link>
-            )}
-            {state.error && (
-              <p role="alert" className="form-notice">
-                {state.error}
-              </p>
             )}
             {state.message && (
               <p role="status" className="form-success">
