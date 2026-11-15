@@ -71,11 +71,15 @@ export async function authenticate(
         email,
         password,
       });
-      if (error)
-        return {
-          error:
-            "Unable to log in. Check your details and make sure your email is confirmed.",
-        };
+      if (error) {
+        const message =
+          error.code === "email_not_confirmed"
+            ? "Please confirm your email using the link we sent before logging in."
+            : error.message.toLowerCase().includes("invalid login credentials")
+              ? "Email or password is incorrect. Check both and try again, or reset your password."
+              : "We couldn’t log you in. Check your details and try again.";
+        return { error: message };
+      }
       signedIn = true;
     }
   } catch {
