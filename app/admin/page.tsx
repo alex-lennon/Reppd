@@ -5,6 +5,7 @@ import { inviteAthlete } from "./actions";
 import { AthleteAccessSearch } from "./athlete-access-search";
 import styles from "@/app/dashboard/dashboard.module.css";
 import { adminClient } from "@/lib/supabase/admin";
+import Link from "next/link";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Athlete management" };
 export default async function Admin() {
@@ -32,6 +33,7 @@ export default async function Admin() {
     <div className={styles.page}>
       <a href="/dashboard">← My account</a>
       <h1>Athlete management.</h1>
+      <p><Link className="app-button app-button-secondary" href="/admin/emails">View signup email lists ↗</Link></p>
       <div className={styles.grid}>
         <section>
           <h2>Invite an athlete</h2>
