@@ -3,6 +3,7 @@ import { requireAccount } from "@/lib/account";
 import { revalidatePath } from "next/cache";
 import type { FormResult } from "@/app/auth/actions";
 import { adminClient } from "@/lib/supabase/admin";
+import { accountClient } from "@/lib/supabase/server";
 import { field } from "@/lib/account-validation";
 
 export async function inviteAthlete(
@@ -29,8 +30,39 @@ export async function inviteAthlete(
     redirectTo: `${origin}/auth/callback?type=invite`,
   });
   if (error) {
-    if (error.message.toLowerCase().includes("already been registered"))
+    if (/already (been )?registered/i.test(error.message)) {
+      // An invitation link can create the Auth user before the athlete has
+      // finished choosing a password. In that case, send a setup/recovery link
+      // to the existing invited account instead of attempting a duplicate.
+      let page = 1;
+      let invitedAccount = false;
+      while (!invitedAccount) {
+        const { data, error: listError } = await client.auth.admin.listUsers({
+          page,
+          perPage: 1000,
+        });
+        if (listError) break;
+        invitedAccount = data.users.some(
+          (account) =>
+            account.email?.toLowerCase() === email && !!account.invited_at,
+        );
+        if (invitedAccount || data.users.length < 1000) break;
+        page += 1;
+      }
+      if (invitedAccount) {
+        const site = await accountClient();
+        const { error: resetError } = await site.auth.resetPasswordForEmail(
+          email,
+          { redirectTo: `${origin}/auth/callback?next=/update-password` },
+        );
+        if (resetError)
+          return { error: "We couldn't send a new setup link. Please try again shortly." };
+        return {
+          message: `This email already has an athlete account. We sent a fresh setup link to ${email}; use that latest email to choose a password.`,
+        };
+      }
       return { error: "That email already has an account. Use the existing account below." };
+    }
     return { error: "We couldn't send the invitation. Check the address and try again." };
   }
   revalidatePath("/admin");
