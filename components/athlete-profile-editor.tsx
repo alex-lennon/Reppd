@@ -2,7 +2,10 @@ import { requireAccount } from "@/lib/account";
 import { athleteEventOptions } from "@/lib/athletes";
 import { AccountForm } from "./account-form";
 import { ProfilePhotoUpload } from "./profile-photo-upload";
-import { saveAthleteProfile } from "@/app/dashboard/profile-actions";
+import {
+  saveAthleteProfile,
+  setAthleteProfilePublished,
+} from "@/app/dashboard/profile-actions";
 import styles from "@/app/dashboard/dashboard.module.css";
 export async function AthleteProfileEditor() {
   const { client, user, profile } = await requireAccount();
@@ -21,7 +24,9 @@ export async function AthleteProfileEditor() {
           <p>Update what runners see before they book a call with you.</p>
         </div>
         <span className="athlete-profile-status">
-          {p?.status === "approved" ? "PUBLIC PROFILE" : "NOT PUBLISHED"}
+          {p?.status === "approved" && p.is_published
+            ? "PUBLIC PROFILE"
+            : "NOT PUBLISHED"}
         </span>
       </header>
       <AccountForm action={saveAthleteProfile} submit="Save profile">
@@ -114,6 +119,23 @@ export async function AthleteProfileEditor() {
         </div>
       </AccountForm>
       {p?.status === "approved" && (
+        <AccountForm
+          action={setAthleteProfilePublished}
+          submit={p.is_published ? "Depublish profile" : "Publish profile"}
+        >
+          <input
+            type="hidden"
+            name="is_published"
+            value={p.is_published ? "false" : "true"}
+          />
+          <p>
+            {p.is_published
+              ? "Your approved profile is visible to runners. Depublishing hides it and its sessions until you publish it again."
+              : "Your approved profile is hidden from runners. Publish it when you are ready to be found and booked."}
+          </p>
+        </AccountForm>
+      )}
+      {p?.status === "approved" && p.is_published && (
         <a className="athlete-profile-view-link" href={`/athletes/${p.slug}`}>
           View public profile <span aria-hidden="true">↗</span>
         </a>
