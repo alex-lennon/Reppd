@@ -4,6 +4,7 @@ import { requireAccount } from "@/lib/account";
 import { adminClient } from "@/lib/supabase/admin";
 import styles from "@/app/dashboard/dashboard.module.css";
 import type { User } from "@supabase/supabase-js";
+import { SignupAccountLists } from "@/components/signup-account-lists";
 
 type PrelaunchEmail = { email: string; created_at: string };
 
@@ -64,28 +65,22 @@ export default async function SignupEmailsPage() {
       <h1>Signup email lists.</h1>
       <p>Account emails are grouped by account type. Pre-launch email sign-ups are listed separately.</p>
       <div className={styles.grid}>
-        <section>
-          <h2>Athlete accounts ({athletes.length})</h2>
-          {!athletes.length && <p>No athlete accounts yet.</p>}
-          {athletes.map((account) => (
-            <div className={styles.row} key={account.id}>
-              <strong>{account.email}</strong>
-              <p>{String(account.user_metadata?.full_name || "Athlete")}</p>
-              <p>{account.invited_at && !account.email_confirmed_at ? "Invitation pending" : "Signed up"}</p>
-            </div>
-          ))}
-        </section>
-        <section>
-          <h2>Buyer accounts ({buyers.length})</h2>
-          {!buyers.length && <p>No buyer accounts yet.</p>}
-          {buyers.map((account) => (
-            <div className={styles.row} key={account.id}>
-              <strong>{account.email}</strong>
-              <p>{String(account.user_metadata?.full_name || "Buyer")}</p>
-              <p>Signed up</p>
-            </div>
-          ))}
-        </section>
+        <SignupAccountLists
+          initialAthletes={athletes.map((account) => ({
+            id: account.id,
+            email: account.email!,
+            name: String(account.user_metadata?.full_name || "Athlete"),
+            status: account.invited_at && !account.email_confirmed_at ? "Invitation pending" : "Signed up",
+            role: "athlete",
+          }))}
+          initialBuyers={buyers.map((account) => ({
+            id: account.id,
+            email: account.email!,
+            name: String(account.user_metadata?.full_name || "Buyer"),
+            status: "Signed up",
+            role: memberRoles.get(account.id) || "unknown",
+          }))}
+        />
         <section>
           <h2>Pre-launch email sign-ups ({prelaunch.length})</h2>
           {!prelaunch.length && <p>No pre-launch sign-ups yet.</p>}
