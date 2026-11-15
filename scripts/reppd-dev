@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+usage() {
+  cat <<'EOF'
+Usage: ./scripts/reppd-dev <status|website|ios>
+
+  status   Show the current branch, upstream divergence and local changes
+  website  Start the Reppd website at http://127.0.0.1:3000
+  ios      Start Expo and open Reppd in the booted iOS simulator
+EOF
+}
+
+case "${1:-}" in
+  status)
+    git -C "$ROOT" status --short --branch
+    echo
+    git -C "$ROOT" branch -vv
+    ;;
+  website)
+    cd "$ROOT"
+    npm run dev
+    ;;
+  ios)
+    cd "$ROOT/mobile"
+    if [[ ! -x node_modules/.bin/expo ]]; then
+      echo "Mobile dependencies are missing. Run: cd mobile && npm ci" >&2
+      exit 1
+    fi
+    if [[ ! -f .env.local ]]; then
+      echo "mobile/.env.local is missing. Copy mobile/.env.example and fill in the required values." >&2
+      exit 1
+    fi
+    npx expo start --dev-client --localhost --port 8083 --ios
+    ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac
