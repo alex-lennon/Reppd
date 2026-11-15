@@ -147,5 +147,6 @@ export async function enableAthleteByEmail(emailValue: string): Promise<{
   if (!data) return { error: "That account changed. Search for it again." };
   revalidatePath("/admin");
   revalidatePath("/dashboard/athlete");
+  revalidatePath("/admin/emails");
   return { message: "Athlete access approved for " + account.email + "." };
 }
