@@ -3,6 +3,7 @@ import { requireAccount } from "@/lib/account";
 import { revalidatePath } from "next/cache";
 import type { FormResult } from "@/app/auth/actions";
 import { adminClient } from "@/lib/supabase/admin";
+import { accountClient } from "@/lib/supabase/server";
 import { field } from "@/lib/account-validation";
 import {
   findOwnerAccountByEmail,
@@ -59,15 +60,47 @@ export async function inviteAthlete(
   if (!origin) return { error: "Invitations are temporarily unavailable." };
   const { error } = await client.auth.admin.inviteUserByEmail(email, {
     data: { full_name: name },
-    redirectTo: `${origin}/auth/callback?type=invite`,
+    redirectTo: origin + "/auth/callback?type=invite",
   });
   if (error) {
-    if (error.message.toLowerCase().includes("already been registered"))
+    if (/already (been )?registered/i.test(error.message)) {
+      // An invite link may already have created/confirmed the auth user even
+      // though the athlete never finished setting a password. For accounts
+      // originally created by an invite, send a recovery/setup link instead
+      // of trying to create a duplicate user.
+      let page = 1;
+      let invitedAccount: { invited_at?: string | null } | undefined;
+      while (!invitedAccount) {
+        const { data, error: listError } = await client.auth.admin.listUsers({
+          page,
+          perPage: 1000,
+        });
+        if (listError) break;
+        invitedAccount = data.users.find(
+          (account) =>
+            account.email?.toLowerCase() === email && account.invited_at,
+        );
+        if (invitedAccount || data.users.length < 1000) break;
+        page += 1;
+      }
+      if (invitedAccount) {
+        const site = await accountClient();
+        const { error: resetError } = await site.auth.resetPasswordForEmail(
+          email,
+          { redirectTo: origin + "/auth/callback?next=/update-password" },
+        );
+        if (resetError)
+          return { error: "We couldn't send a new setup link. Please try again shortly." };
+        return {
+          message: "This email already has an athlete account. We sent a fresh setup link to " + email + "; use that latest email to choose a password.",
+        };
+      }
       return { error: "That email already has an account. Use the existing account below." };
+    }
     return { error: "We couldn't send the invitation. Check the address and try again." };
   }
   revalidatePath("/admin");
-  return { message: `Invitation sent to ${email}. They can set a password from the email.` };
+  return { message: "Invitation sent to " + email + ". They can set a password from the email." };
 }
 export async function reviewAthlete(
   _: FormResult,
@@ -114,5 +147,5 @@ export async function enableAthleteByEmail(emailValue: string): Promise<{
   if (!data) return { error: "That account changed. Search for it again." };
   revalidatePath("/admin");
   revalidatePath("/dashboard/athlete");
-  return { message: `Athlete access approved for ${account.email}.` };
+  return { message: "Athlete access approved for " + account.email + "." };
 }
