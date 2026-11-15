@@ -83,7 +83,7 @@ export async function saveAthleteProfile(
     revalidatePath("/athletes");
     revalidatePath("/");
     return {
-      message: "Profile saved and published.",
+      message: "Profile saved.",
     };
   } catch (e) {
     return {
@@ -91,6 +91,37 @@ export async function saveAthleteProfile(
     };
   }
 }
+export async function setAthleteProfilePublished(
+  _: FormResult,
+  form: FormData,
+): Promise<FormResult> {
+  const { client, user, profile } = await requireAccount();
+  if (profile.role !== "athlete")
+    return { error: "An athlete account is required." };
+  const is_published = form.get("is_published") === "true";
+  const { data, error } = await client
+    .from("athlete_profiles")
+    .update({ is_published })
+    .eq("athlete_id", user.id)
+    .eq("status", "approved")
+    .select("slug")
+    .maybeSingle();
+  if (error || !data)
+    return {
+      error: "Only an approved profile can be published. Please refresh and try again.",
+    };
+  revalidatePath("/dashboard/athlete");
+  revalidatePath("/account");
+  revalidatePath("/athletes");
+  revalidatePath(`/athletes/${data.slug}`);
+  revalidatePath("/");
+  return {
+    message: is_published
+      ? "Your profile is now published."
+      : "Your profile has been removed from public view.",
+  };
+}
+
 export async function submitProfile(): Promise<FormResult> {
   const { client } = await requireAccount();
   const { error } = await client.rpc("submit_athlete_profile");
