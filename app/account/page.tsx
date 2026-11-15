@@ -18,7 +18,7 @@ export default async function AccountPage() {
   const { client, user, profile } = await requireAccount();
   const [{ data: athlete }, { data: owner }, { data: sessions }] = await Promise.all([
     profile.role === "athlete"
-      ? client.from("athlete_profiles").select("slug,display_name,headline,location,events,achievements,bio,photo_path,status,updated_at").eq("athlete_id", user.id).maybeSingle()
+      ? client.from("athlete_profiles").select("slug,display_name,headline,location,events,achievements,bio,photo_path,status,is_published,updated_at").eq("athlete_id", user.id).maybeSingle()
       : Promise.resolve({ data: null }),
     client.from("site_admins").select("user_id").eq("user_id", user.id).maybeSingle(),
     profile.role === "athlete"
@@ -43,7 +43,7 @@ export default async function AccountPage() {
       {!!sessions?.length && <div className="app-profile-sessions"><p className="app-eyebrow">YOUR SESSIONS</p>{sessions.map((session: { id: string; title: string; minutes: number; price_pence: number }) => <div key={session.id}><strong>{session.title}</strong><span>{session.minutes} minutes · £{(session.price_pence / 100).toFixed(2)}</span></div>)}</div>}
       <div className="app-actions">
         <Link className="app-button" href="/dashboard/athlete">Edit profile</Link>
-        {athlete?.status === "approved" && athlete.slug && <Link className="app-button" href={`/athletes/${athlete.slug}`}>View public profile</Link>}
+        {athlete?.status === "approved" && athlete.is_published && athlete.slug && <Link className="app-button" href={`/athletes/${athlete.slug}`}>View public profile</Link>}
       </div>
       <Link className="app-button app-button-secondary" href="/settings">Athlete settings</Link>
     </div> : <div className="app-panel">
