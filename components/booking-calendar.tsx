@@ -123,7 +123,7 @@ export function BookingCalendar({
               {clipError && <p className="booking-clip-error" role="alert">{clipError}</p>}
               <small>OPTIONAL · MP4 OR MOV · UP TO 60 SECONDS AND 50 MB · VISIBLE ONLY TO YOU AND YOUR ATHLETE</small>
             </div>
-            <p>Payment is taken securely by Stripe. If the athlete cancels or declines, you’ll receive a full refund.</p>
+            <p>{price === 0 ? "This session is free. No payment will be taken." : "Payment is taken securely by Stripe. If the athlete cancels or declines, you’ll receive a full refund."}</p>
             <p><Link href="/terms">READ BOOKING TERMS ↗</Link> · <Link href="/privacy">READ PRIVACY NOTICE ↗</Link></p>
             <label className="check-label"><input type="checkbox" name="understood" value="yes" required /><span>I accept the REPPD booking terms and understand that my booking is confirmed immediately. AI meeting notes are optional and will only be created if both people agree before the call.</span></label>
             <button className="booking-secondary-action" type="button" onClick={() => setStep("choose")}>← CHANGE TIME</button>
