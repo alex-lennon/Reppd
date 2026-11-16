@@ -51,7 +51,7 @@ async function preparePaymentSheet(request: Request, context: { params: Promise<
   if (booking.payment_status === "paid") return problem("already_paid", "This reservation is already paid. Refresh its status.", 409);
   if (booking.status !== "confirmed" || !(Date.parse(booking.starts_at) > Date.now()))
     return problem("booking_inactive", "This reservation can no longer be paid. Return to your bookings.", 409);
-  if (!["unpaid", "failed"].includes(booking.payment_status))
+  if (booking.payment_status === "not_required" && booking.price_pence === 0)\n    return json({ free: true, amountPence: 0, currency: "gbp" });\n  if (booking.price_pence <= 0)\n    return problem("booking_inactive", "No payment is due for this reservation.", 409);\n  if (!["unpaid", "failed"].includes(booking.payment_status))
     return problem("booking_inactive", "This reservation cannot accept another payment. Refresh its status.", 409);
 
   const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim();
