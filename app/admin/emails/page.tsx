@@ -77,7 +77,7 @@ export default async function SignupEmailsPage() {
             id: account.id,
             email: account.email!,
             name: String(account.user_metadata?.full_name || "Buyer"),
-            status: "Signed up",
+            status: account.invited_at && !account.email_confirmed_at ? "Invitation pending" : "Signed up",
             role: memberRoles.get(account.id) || "unknown",
           }))}
         />
