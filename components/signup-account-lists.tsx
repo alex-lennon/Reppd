@@ -40,6 +40,8 @@ export function SignupAccountLists({
     const query = search.trim().toLowerCase();
     return !query || account.email.toLowerCase().includes(query) || account.name.toLowerCase().includes(query);
   };
+  const filteredAthletes = athletes.filter((account) => matches(account, athleteSearch));
+  const filteredBuyers = buyers.filter((account) => matches(account, buyerSearch));
 
   async function convertToAthlete(account: SignupAccount) {
     if (account.role !== "runner" || busyEmail) return;
@@ -77,14 +79,16 @@ export function SignupAccountLists({
             style={searchStyle}
           />
         </div>
-        {!athletes.some((account) => matches(account, athleteSearch)) && <p>No matching athlete accounts.</p>}
-        {athletes.filter((account) => matches(account, athleteSearch)).map((account) => (
-          <div className={styles.row} key={account.id}>
-            <strong>{account.email}</strong>
-            <p>{account.name}</p>
-            <p>{account.status}</p>
-          </div>
-        ))}
+        {!filteredAthletes.length && <p>No matching athlete accounts.</p>}
+        <div className={styles.accountList}>
+          {filteredAthletes.map((account) => (
+            <div className={`${styles.row} ${styles.accountListRow}`} key={account.id}>
+              <strong>{account.email}</strong>
+              <p>{account.name}</p>
+              <p>{account.status}</p>
+            </div>
+          ))}
+        </div>
       </section>
       <section>
         <div style={{ display: "flex", gap: "1rem", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
@@ -98,29 +102,31 @@ export function SignupAccountLists({
             style={searchStyle}
           />
         </div>
-        {!buyers.some((account) => matches(account, buyerSearch)) && <p>No matching buyer accounts.</p>}
-        {buyers.filter((account) => matches(account, buyerSearch)).map((account) => (
-          <div className={styles.row} key={account.id}>
-            <strong>{account.email}</strong>
-            <p>{account.name}</p>
-            <p>{account.status}</p>
-            {account.role === "runner" ? (
-              <>
-                <p>Converting grants athlete access; the public profile still needs approval.</p>
-                <button
-                  className="button dark"
-                  type="button"
-                  disabled={!!busyEmail}
-                  onClick={() => void convertToAthlete(account)}
-                >
-                  {busyEmail === account.email ? "Updating…" : "Convert to athlete"}
-                </button>
-              </>
-            ) : (
-              <p>Athlete conversion is unavailable for this account type.</p>
-            )}
-          </div>
-        ))}
+        {!filteredBuyers.length && <p>No matching buyer accounts.</p>}
+        <div className={styles.accountList}>
+          {filteredBuyers.map((account) => (
+            <div className={`${styles.row} ${styles.accountListRow}`} key={account.id}>
+              <strong>{account.email}</strong>
+              <p>{account.name}</p>
+              <p>{account.status}</p>
+              {account.role === "runner" ? (
+                <>
+                  <p>Converting grants athlete access; the public profile still needs approval.</p>
+                  <button
+                    className="button dark"
+                    type="button"
+                    disabled={!!busyEmail}
+                    onClick={() => void convertToAthlete(account)}
+                  >
+                    {busyEmail === account.email ? "Updating…" : "Convert to athlete"}
+                  </button>
+                </>
+              ) : (
+                <p>Athlete conversion is unavailable for this account type.</p>
+              )}
+            </div>
+          ))}
+        </div>
         {feedback && <p role="status">{feedback}</p>}
       </section>
     </>
