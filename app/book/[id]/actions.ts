@@ -59,11 +59,11 @@ export async function reserveSession(
 
 export async function beginSessionCheckout(bookingId: string): Promise<void> {
   const { client, user } = await requireAccount();
-  const { data: booking } = await client.from("bookings").select("id,runner_id,payment_status").eq("id", bookingId).maybeSingle();
-  if (!booking || booking.runner_id !== user.id || booking.payment_status !== "unpaid") {
+  const { data: booking } = await client.from("bookings").select("id,runner_id,payment_status,price_pence").eq("id", bookingId).maybeSingle();
+  if (!booking || booking.runner_id !== user.id || (booking.payment_status !== "unpaid" && booking.payment_status !== "not_required")) {
     throw new Error("This reservation is no longer available. Refresh and try again.");
   }
-  let checkoutUrl: string;
+  if (booking.payment_status === "not_required" && booking.price_pence === 0) redirect("/dashboard?booked=free");\n  let checkoutUrl: string;
   try {
     checkoutUrl = await createCheckoutSession(bookingId);
   } catch (error) {
