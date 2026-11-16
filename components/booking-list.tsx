@@ -87,7 +87,7 @@ export async function BookingList({
           // Keep the booking visible if Daily is temporarily unavailable.
         }
       }
-      if (booking.status === "confirmed" && paymentStatus === "paid" && booking.video_room_url) {
+      if (booking.status === "confirmed" && sessionIsReady && booking.video_room_url) {
         try {
           await ensureBookingConfirmationEmail(booking, booking.video_room_url);
         } catch {
@@ -115,7 +115,7 @@ export async function BookingList({
       </h2>
       <p>
         {callsOnly
-          ? "Paid, confirmed video sessions will appear here."
+          ? "Confirmed video sessions will appear here."
           : perspective === "athlete"
           ? "Manage confirmed sessions booked with you."
           : "Review the sessions you have booked with athletes. Need to change something? Email alexlennon1500@gmail.com."}
