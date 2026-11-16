@@ -26,6 +26,13 @@ export function PaymentStatus({ booking, loading, awaitingConfirmation = false, 
     : <Notice title="Booking unavailable" body={error || 'We could not find this booking in your account. Refresh or return to your bookings.'} action={<ActionButton title="REFRESH STATUS" onPress={onRefresh} secondary />} />;
 
   const payment = booking.payment_status;
+  if (payment === 'not_required') return <View style={styles.content}>
+    <Eyebrow>FREE SESSION</Eyebrow><Text style={styles.heading}>You’re booked in.</Text>
+    <Text style={styles.copy}>No payment is due for this reservation.</Text>
+    <BookingSummary booking={booking} />
+    <ActionButton title="VIEW MY BOOKINGS" onPress={onBookings} />
+  </View>;
+
   if (payment === 'paid') return <View style={styles.content}>
     <Eyebrow>PAYMENT CONFIRMED</Eyebrow><Text style={styles.heading}>You’re booked in.</Text>
     <Text style={styles.copy}>Your payment was received securely and your reservation is confirmed.</Text>
