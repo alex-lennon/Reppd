@@ -19,6 +19,8 @@ export function paymentStatusMessage(
   bookingStatus: string,
 ) {
   switch (status) {
+    case "not_required":
+      return "Free session. No payment required.";
     case "paid":
       return ["cancelled", "declined"].includes(bookingStatus)
         ? "Payment received. Refund status is being checked."
