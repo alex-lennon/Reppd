@@ -26,6 +26,8 @@ export async function createCheckoutSession(bookingId: string) {
     .single();
   if (error || !booking) throw new Error("Reservation could not be loaded.");
   if (booking.payment_status === "paid") return `${siteUrl()}/dashboard?paid=1`;
+  if (booking.price_pence <= 0 || booking.payment_status === "not_required")
+    throw new Error("No payment is due for this reservation.");
   if (["refund_pending", "refunded", "refund_failed"].includes(booking.payment_status))
     throw new Error("This reservation has a refund in progress or needs support. It cannot be paid again.");
   if (booking.stripe_checkout_session_id) {
