@@ -67,9 +67,10 @@ export async function BookingList({
           // Keep the stored status if Stripe is temporarily unavailable.
         }
       }
+      const sessionIsReady = paymentStatus === "paid" || (paymentStatus === "not_required" && booking.price_pence === 0);
       if (
         booking.status === "confirmed" &&
-        paymentStatus === "paid" &&
+        sessionIsReady &&
         !booking.video_room_url
       ) {
         try {
@@ -100,7 +101,7 @@ export async function BookingList({
   const visibleBookings = callsOnly
     ? reconciledBookings.filter((booking) =>
         booking.status === "confirmed" &&
-        booking.payment_status === "paid" &&
+        ["paid", "not_required"].includes(booking.payment_status) &&
         Date.parse(booking.ends_at) > Date.now(),
       )
     : reconciledBookings;
