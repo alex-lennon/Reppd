@@ -63,7 +63,8 @@ export async function beginSessionCheckout(bookingId: string): Promise<void> {
   if (!booking || booking.runner_id !== user.id || (booking.payment_status !== "unpaid" && booking.payment_status !== "not_required")) {
     throw new Error("This reservation is no longer available. Refresh and try again.");
   }
-  if (booking.payment_status === "not_required" && booking.price_pence === 0) redirect("/dashboard?booked=free");\n  let checkoutUrl: string;
+  if (booking.payment_status === "not_required" && booking.price_pence === 0) redirect("/dashboard?booked=free");
+  let checkoutUrl: string;
   try {
     checkoutUrl = await createCheckoutSession(bookingId);
   } catch (error) {
