@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     typeof requestKey !== "string" || !uuid.test(requestKey) ||
     typeof startsAt !== "string" || !Number.isFinite(Date.parse(startsAt)) ||
     typeof notes !== "string" || notes.length > 1000 ||
-    !Number.isSafeInteger(expectedPricePence) || Number(expectedPricePence) <= 0 ||
+    !Number.isSafeInteger(expectedPricePence) || Number(expectedPricePence) < 0 ||
     input.termsAccepted !== true || !token
   ) return json({ error: "Check the reservation details and accept the booking terms before continuing." }, 400);
 
