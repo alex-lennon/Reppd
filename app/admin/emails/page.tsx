@@ -39,11 +39,11 @@ export default async function SignupEmailsPage() {
   }
 
   const athletes = users
-    .filter((account) => memberRoles.get(account.id) === "athlete" || !!account.invited_at)
+    .filter((account) => memberRoles.get(account.id) === "athlete")
     .filter((account) => account.email)
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
   const buyers = users
-    .filter((account) => memberRoles.get(account.id) !== "athlete" && !account.invited_at)
+    .filter((account) => memberRoles.get(account.id) !== "athlete")
     .filter((account) => account.email)
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 
