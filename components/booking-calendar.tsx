@@ -110,7 +110,7 @@ export function BookingCalendar({
       <section className="booking-confirm-panel">
         <h2>REVIEW YOUR SESSION</h2>
         {signedIn ? (
-          <BookingReviewForm key={selected} clip={clip}>
+          <BookingReviewForm key={selected} clip={clip} price={price}>
             <input type="hidden" name="session" value={session} />
             <input type="hidden" name="start" value={selected} />
             <input type="hidden" name="price" value={price} />
@@ -142,7 +142,7 @@ export function BookingCalendar({
   </>;
 }
 
-function BookingReviewForm({ children, clip }: { children: ReactNode; clip: File | null }) {
+function BookingReviewForm({ children, clip, price }: { children: ReactNode; clip: File | null; price: number }) {
   const [state, formAction, pending] = useActionState(reserveSession, {} as FormResult);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
