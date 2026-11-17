@@ -33,7 +33,6 @@ export function VideoRoom({ roomUrl, token, bookingId, hasConsented }: { roomUrl
       const result = await response.json().catch(() => null);
       if (!response.ok) throw new Error(result?.error || "Your choice could not be saved.");
       setConsentChoice(consent);
-      router.refresh();
     } catch (error) { setConsentError(error instanceof Error ? error.message : "Your choice could not be saved."); }
     finally { setConsentBusy(false); }
   }
