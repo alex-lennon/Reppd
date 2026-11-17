@@ -20,7 +20,8 @@ export async function POST(request: Request) {
       .eq("id", bookingId).maybeSingle();
     if (error) return NextResponse.json({ error: "Your session could not be loaded." }, { status: 503 });
     if (!booking || ![booking.athlete_id, booking.runner_id].includes(user.id)) return NextResponse.json({ error: "This session is unavailable." }, { status: 404 });
-    if (booking.status !== "confirmed" || booking.payment_status !== "paid") return NextResponse.json({ error: "AI notes are only available for confirmed, paid sessions." }, { status: 409 });
+    if (booking.status !== "confirmed") return NextResponse.json({ error: "Only confirmed sessions can be joined." }, { status: 409 });
+    if (consent && booking.payment_status !== "paid") return NextResponse.json({ error: "AI notes are only available for confirmed, paid sessions." }, { status: 409 });
     const column = booking.athlete_id === user.id ? "athlete_transcription_consent" : "runner_transcription_consent";
     const { error: updateError } = await db.from("bookings").update({ [column]: consent }).eq("id", bookingId);
     if (updateError) return NextResponse.json({ error: "Your choice could not be saved." }, { status: 503 });
