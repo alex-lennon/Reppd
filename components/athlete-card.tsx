@@ -2,6 +2,7 @@ import Link from "next/link";
 import { type Athlete, money } from "@/lib/athletes";
 
 export function AthleteCard({ athlete }: { athlete: Athlete; index?: number }) {
+  const isDemo = athlete.id.startsWith("homepage-demo-");
   const price = athlete.consultations.length
     ? Math.min(...athlete.consultations.map((session) => session.pricePence))
     : null;
@@ -29,7 +30,11 @@ export function AthleteCard({ athlete }: { athlete: Athlete; index?: number }) {
         )}
       </div>
       <p className="athlete-card-price">
-        {price === null ? "COMING SOON" : `FROM ${money(price)}`}
+        {isDemo
+          ? "DEMO PROFILE · £80/HOUR"
+          : price === null
+            ? "COMING SOON"
+            : `FROM ${money(price)}`}
       </p>
     </Link>
   );

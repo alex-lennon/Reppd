@@ -25,17 +25,16 @@ export default async function Profile({
   const { slug } = await params;
   const a = await findAthlete(slug);
   if (!a) notFound();
+  const isDemo = a.id.startsWith("homepage-demo-");
   return (
     <div className={`profile-page page-wrap ${styles.profile}`}>
       <div className="profile-breadcrumb">
-        <Link href="/athletes">← All athletes</Link>
+        <Link href="/">← All athletes</Link>
       </div>
       <div className="profile-grid">
         <div className="profile-main">
           <div className="profile-title">
-            <h1>
-              {a.name}.
-            </h1>
+            <h1>{a.name}.</h1>
             {a.headline.trim().toLowerCase() !== a.sport && <p>{a.headline}</p>}
           </div>
           <div className="profile-photo">
@@ -52,24 +51,31 @@ export default async function Profile({
               </div>
             )}
           </div>
-          {a.consultations.length > 0 && (
+          {!isDemo && a.consultations.length > 0 && (
             <div className={styles.profileBookingCta}>
               <Link href={`/book/${a.consultations[0].id}`}>BOOK NOW</Link>
               <span>{money(a.consultations[0].pricePence)}</span>
             </div>
           )}
+          {isDemo && (
+            <p className="profile-demo-note">
+              Demo placeholder · fictional listing · £80 per hour · not bookable
+            </p>
+          )}
           <section className="profile-about">
             <p>{a.bio}</p>
           </section>
           <section className="profile-achievements">
-            {!!a.achievements.length && <>
-              <ul>{a.achievements.map((x) => (
-                <li key={x}>
-                  <span aria-hidden="true">↗</span>
-                  {x}
-                </li>
-              ))}</ul>
-            </>}
+            {!!a.achievements.length && (
+              <ul>
+                {a.achievements.map((x) => (
+                  <li key={x}>
+                    <span aria-hidden="true">↗</span>
+                    {x}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </div>
       </div>
