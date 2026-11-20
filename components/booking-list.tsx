@@ -8,7 +8,9 @@ import { adminClient } from "@/lib/supabase/admin";
 import { stripeClient } from "@/lib/stripe";
 import { paymentStatusMessage } from "@/lib/payment-status";
 import { LocalDateTime } from "./local-time";
-import { cancellationRefund } from "@/lib/refund-policy";
+import { dailyJoinAvailableAt } from "@/lib/daily-time";
+import { VideoCallAccess } from "@/components/video-call-access";
+import { ManageBookingLink } from "@/components/manage-booking-link";
 import {
   ensureBookingConfirmationEmail,
   ensureBookingVideoRoom,
@@ -183,10 +185,13 @@ export async function BookingList({
           {b.refunded_amount_pence != null && (
             <p>Refund issued: {money(b.refunded_amount_pence)}</p>
           )}
-          {b.status === "confirmed" && b.video_room_url && (
-            Date.parse(b.ends_at) + 60 * 60 * 1000 <= Date.now()
-              ? <p className="app-call-ended" role="status">This call has ended and can no longer be joined.</p>
-              : <a href={`/video/${b.id}`}>Join private video call ↗</a>
+          {b.status === "confirmed" && ["paid", "not_required"].includes(b.payment_status) && (
+            <VideoCallAccess
+              bookingId={b.id}
+              startsAt={b.starts_at}
+              availableAt={dailyJoinAvailableAt(b.starts_at)}
+              roomReady={!!b.video_room_url}
+            />
           )}
           {b.summary_notes && (
             <div>
@@ -205,7 +210,7 @@ export async function BookingList({
           )}
           {b.notes && <p style={{ whiteSpace: "pre-wrap" }}>{b.notes}</p>}
           {b.status === "confirmed" && (
-            <a href={`/bookings/${b.id}/calendar`}>Download calendar event ↗</a>
+            <a href={`/bookings/${b.id}/calendar`}>Add to calendar ↗</a>
           )}
           {bookingPerspective === "runner" &&
             b.status === "confirmed" &&
@@ -221,32 +226,7 @@ export async function BookingList({
           {new Date(b.starts_at) > new Date() &&
             ["requested", "confirmed"].includes(b.status) && (
               <>
-                {bookingPerspective === "runner" &&
-                  b.status === "confirmed" &&
-                  ["paid", "refund_pending", "refunded"].includes(
-                    b.payment_status,
-                  ) && (
-                    <p>
-                      Cancel now: {b.payment_status === "paid"
-                        ? (() => {
-                          const decision = cancellationRefund({
-                            initiatedByAthlete: false,
-                            startsAt: b.starts_at,
-                            bookedAt: b.created_at,
-                            pricePence: b.price_pence,
-                          });
-                          return decision.cancellationFeePence > 0
-                            ? `${money(decision.amountPence)} refund; ${money(decision.cancellationFeePence)} fee to the athlete`
-                            : "full refund";
-                        })()
-                        : "refund already in progress"}
-                      .
-                    </p>
-                  )}
-                <AccountForm action={changeBooking} submit="Cancel reservation">
-                  <input type="hidden" name="id" value={b.id} />
-                  <input type="hidden" name="status" value="cancelled" />
-                </AccountForm>
+                <ManageBookingLink bookingId={b.id} />
                 {bookingPerspective === "athlete" && b.status === "requested" && (
                   <>
                     <AccountForm action={changeBooking} submit="Confirm time">

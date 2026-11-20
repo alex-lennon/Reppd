@@ -40,6 +40,39 @@ async function sendEmail(to: string, subject: string, html: string, text?: strin
   return response.ok;
 }
 
+type EmailDetail = { label: string; value: string };
+type BrandedEmail = {
+  preview: string;
+  title: string;
+  greeting: string;
+  paragraphs: string[];
+  details?: EmailDetail[];
+  preformatted?: string;
+  actions?: { label: string; href: string }[];
+};
+
+function brandedEmail({ preview, title, greeting, paragraphs, details = [], preformatted, actions = [] }: BrandedEmail) {
+  const mono = "'Courier New', Courier, monospace";
+  const rows = details.map(({ label, value }) =>
+    `<tr><td style="padding:12px 0;border-bottom:1px solid #383838;color:#a8a8a8;font:11px Arial,sans-serif;letter-spacing:1px;vertical-align:top;">${escapeHtml(label.toUpperCase())}</td><td style="padding:12px 0;border-bottom:1px solid #383838;color:#fff;font:15px Arial,sans-serif;text-align:right;">${escapeHtml(value)}</td></tr>`,
+  ).join("");
+  const paragraphsHtml = paragraphs.map((paragraph) =>
+    `<p style="margin:0 0 18px;color:#fff;font:16px/1.65 ${mono};text-align:center;">${escapeHtml(paragraph)}</p>`,
+  ).join("");
+  const actionsHtml = actions.length
+    ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto;"><tr>${actions.map(({ label, href }) => `<td align="center" style="padding:0 6px 12px;"><a href="${escapeHtml(href)}" style="display:inline-block;padding:17px 22px;background:#fff;color:#000;font:700 13px ${mono};letter-spacing:.3px;text-decoration:none;text-transform:uppercase;">${escapeHtml(label)}&nbsp;&nbsp;→</a></td>`).join("")}</tr></table>`
+    : "";
+  const logo = `${siteUrl()}/images/reppd-crt-gold.png`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title></head><body style="margin:0;padding:0;background:#000;color:#fff;"><div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(preview)}</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#000" style="width:100%;background:#000;"><tr><td align="center" style="padding:32px 16px 0;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;"><tr><td align="center" style="padding:0 0 42px;"><img src="${logo}" width="220" alt="REPPD" style="display:block;width:220px;max-width:60%;height:auto;border:0;"></td></tr><tr><td align="center" style="padding:0 12px 28px;"><h1 style="margin:0;color:#fff;font:700 34px/1.25 ${mono};text-align:center;">${escapeHtml(title)}</h1></td></tr><tr><td align="center" style="padding:0 24px 22px;"><p style="margin:0;color:#fff;font:17px/1.6 ${mono};text-align:center;">${escapeHtml(greeting)}</p></td></tr><tr><td align="center" style="padding:0 24px 14px;">${paragraphsHtml}</td></tr>${details.length ? `<tr><td style="padding:0 24px 28px;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">${rows}</table></td></tr>` : ""}${preformatted ? `<tr><td style="padding:0 24px 28px;"><div style="color:#fff;font:15px/1.7 ${mono};white-space:pre-wrap;">${escapeHtml(preformatted)}</div></td></tr>` : ""}<tr><td align="center" style="padding:4px 12px 34px;">${actionsHtml}</td></tr><tr><td align="center" style="padding:26px 16px 32px;border-top:1px solid #fff;color:#fff;font:14px/1.8 ${mono};text-align:center;"><p style="margin:0 0 8px;">REPPD</p><a href="${siteUrl()}" style="color:#fff;text-decoration:underline;">reppd.xyz</a></td></tr></table></td></tr></table></body></html>`;
+  const text = [title, greeting, ...paragraphs, ...details.map(({ label, value }) => `${label}: ${value}`), preformatted, ...actions.map(({ label, href }) => `${label}: ${href}`)].filter(Boolean).join("\n\n");
+  return { html, text };
+}
+
+function sendBrandedEmail(to: string, subject: string, content: BrandedEmail) {
+  const message = brandedEmail(content);
+  return sendEmail(to, subject, message.html, message.text);
+}
+
 export async function sendCallSummaryEmail({
   to,
   runnerName,
@@ -53,11 +86,17 @@ export async function sendCallSummaryEmail({
   title: string;
   summary: string;
 }) {
-  const notes = escapeHtml(summary).replace(/\r?\n/g, "<br>");
-  return sendEmail(
+  return sendBrandedEmail(
     to,
     `Your REPPD call notes — ${athleteName}`,
-    `<p>Hi ${escapeHtml(runnerName)},</p><p>Thanks for speaking with ${escapeHtml(athleteName)} on REPPD. Here are the AI meeting notes for <strong>${escapeHtml(title)}</strong>:</p><div>${notes}</div><p>You can also review your session in your <a href="${siteUrl()}/bookings">REPPD bookings</a>.</p><p>Thanks,<br>REPPD</p>`,
+    {
+      preview: `Your notes from your call with ${athleteName} are ready.`,
+      title: "Your call notes.",
+      greeting: `Hi ${runnerName},`,
+      paragraphs: [`Thanks for speaking with ${athleteName} on REPPD. Here are the AI meeting notes for ${title}.`],
+      preformatted: summary,
+      actions: [{ label: "OPEN YOUR BOOKINGS", href: `${siteUrl()}/bookings` }],
+    },
   );
 }
 
@@ -87,7 +126,7 @@ export async function sendBookingConfirmationEmails(
       .map(([label, value]) => `<tr><td style="padding:12px 0;border-bottom:1px solid #383838;color:#a8a8a8;font:11px Arial,sans-serif;letter-spacing:1px;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:12px 0;border-bottom:1px solid #383838;color:#fff;font:15px Arial,sans-serif;text-align:right;">${escapeHtml(value)}</td></tr>`)
       .join("");
     const logo = `${siteUrl()}/images/reppd-crt-gold.png`;
-    const callUrl = escapeHtml(booking.video_room_url);
+    const callUrl = escapeHtml(`${siteUrl()}/video/${booking.id}`);
     const accountUrl = `${siteUrl()}/dashboard`;
     const calendarUrl = new URL("/api/calendar", siteUrl());
     calendarUrl.searchParams.set("title", `${booking.title} with ${booking.athlete_name}`);
@@ -149,24 +188,35 @@ export async function sendBookingReminderEmails(
   buyerEmail: string,
   athleteEmail: string,
 ) {
-  const details = "<p><strong>Session:</strong> " + booking.title + "<br><strong>Date and time:</strong> " + ukLabel(booking.starts_at) + " (UK time)<br><strong>Duration:</strong> " + Math.round((new Date(booking.ends_at).getTime() - new Date(booking.starts_at).getTime()) / 60000) + " minutes</p>";
-  const dashboard = "<p><a href='" + siteUrl() + "/dashboard'>Open your REPPD account →</a></p>";
-  const buyer = sendEmail(
+  const details = bookingDetails(booking);
+  const common = {
+    preview: `Your REPPD call is coming up with ${booking.athlete_name}.`,
+    title: "Your call is coming up.",
+    paragraphs: ["Your REPPD session is coming up.", "Your private video call link will be available in your REPPD account 15 minutes before the session."],
+    details,
+    actions: [{ label: "OPEN YOUR REPPD ACCOUNT", href: `${siteUrl()}/bookings` }],
+  };
+  const buyer = sendBrandedEmail(
     buyerEmail,
     "REPPD reminder — your call with " + booking.athlete_name,
-    "<p>Hi " + booking.runner_name + ",</p><p>Your REPPD call is coming up.</p>" + details + dashboard + "<p>Your private join link is available in your REPPD account.</p><p>Thanks,<br>REPPD</p>",
+    { ...common, greeting: `Hi ${booking.runner_name},` },
   );
-  const athlete = sendEmail(
+  const athlete = sendBrandedEmail(
     athleteEmail,
     "REPPD reminder — call with " + booking.runner_name,
-    "<p>Hi " + booking.athlete_name + ",</p><p>Your REPPD call is coming up.</p>" + details + dashboard + "<p>Your private join link is available in your REPPD account.</p><p>Thanks,<br>REPPD</p>",
+    { ...common, preview: `Your REPPD call with ${booking.runner_name} is coming up.`, greeting: `Hi ${booking.athlete_name},` },
   );
   const results = await Promise.all([buyer, athlete]);
   return results.every(Boolean);
 }
 
-function bookingDetails(booking: BookingNotification) {
-  return `<p><strong>Session:</strong> ${booking.title}<br><strong>Athlete:</strong> ${booking.athlete_name}<br><strong>Date and time:</strong> ${ukLabel(booking.starts_at)} (UK time)<br><strong>Duration:</strong> ${Math.round((new Date(booking.ends_at).getTime() - new Date(booking.starts_at).getTime()) / 60000)} minutes</p>`;
+function bookingDetails(booking: BookingNotification): EmailDetail[] {
+  return [
+    { label: "Session", value: booking.title },
+    { label: "Athlete", value: booking.athlete_name },
+    { label: "Date and time", value: `${ukLabel(booking.starts_at)} (UK time)` },
+    { label: "Duration", value: `${Math.round((new Date(booking.ends_at).getTime() - new Date(booking.starts_at).getTime()) / 60000)} minutes` },
+  ];
 }
 
 export async function sendBookingCancellationEmails(
@@ -181,15 +231,29 @@ export async function sendBookingCancellationEmails(
     ? "The refund status is available in your REPPD account."
     : `Refund amount: ${money(booking.refunded_amount_pence)}.${booking.price_pence > booking.refunded_amount_pence ? ` ${money(booking.price_pence - booking.refunded_amount_pence)} was paid to the athlete as cancellation compensation.` : ""}`;
   const details = bookingDetails(booking);
-  const buyer = sendEmail(
+  const buyer = sendBrandedEmail(
     buyerEmail,
     `REPPD reservation ${action} — ${booking.athlete_name}`,
-    `<p>Hi ${booking.runner_name},</p><p>Your REPPD reservation with ${booking.athlete_name} has been ${action}.</p>${details}<p>${refund}</p><p><a href="${siteUrl()}/dashboard">Open your REPPD account →</a></p><p>Thanks,<br>REPPD</p>`,
+    {
+      preview: `Your REPPD reservation with ${booking.athlete_name} has been ${action}.`,
+      title: `Reservation ${action}.`,
+      greeting: `Hi ${booking.runner_name},`,
+      paragraphs: [`Your REPPD reservation with ${booking.athlete_name} has been ${action}.`, refund],
+      details,
+      actions: [{ label: "OPEN YOUR REPPD ACCOUNT", href: `${siteUrl()}/bookings` }],
+    },
   );
-  const athlete = sendEmail(
+  const athlete = sendBrandedEmail(
     athleteEmail,
     `REPPD reservation ${action} — ${booking.runner_name}`,
-    `<p>Hi ${booking.athlete_name},</p><p>The REPPD reservation with ${booking.runner_name} has been ${action} by the ${initiatedBy}.</p>${details}<p>${refund}</p><p><a href="${siteUrl()}/dashboard">Open your REPPD account →</a></p><p>Thanks,<br>REPPD</p>`,
+    {
+      preview: `The REPPD reservation with ${booking.runner_name} has been ${action}.`,
+      title: `Reservation ${action}.`,
+      greeting: `Hi ${booking.athlete_name},`,
+      paragraphs: [`The REPPD reservation with ${booking.runner_name} has been ${action} by the ${initiatedBy}.`, refund],
+      details,
+      actions: [{ label: "OPEN YOUR REPPD ACCOUNT", href: `${siteUrl()}/bookings` }],
+    },
   );
   return (await Promise.all([buyer, athlete])).every(Boolean);
 }
@@ -200,15 +264,29 @@ export async function sendBookingExpiredEmails(
   athleteEmail: string,
 ) {
   const details = bookingDetails(booking);
-  const buyer = sendEmail(
+  const buyer = sendBrandedEmail(
     buyerEmail,
     `REPPD reservation expired — ${booking.athlete_name}`,
-    `<p>Hi ${booking.runner_name},</p><p>Your REPPD reservation expired because the athlete did not confirm it in time.</p>${details}<p>If a payment was taken, any refund will be shown in your account.</p><p><a href="${siteUrl()}/dashboard">Open your REPPD account →</a></p><p>Thanks,<br>REPPD</p>`,
+    {
+      preview: "Your REPPD reservation expired because it was not confirmed in time.",
+      title: "Reservation expired.",
+      greeting: `Hi ${booking.runner_name},`,
+      paragraphs: ["Your reservation expired because the athlete did not confirm it in time.", "If a payment was taken, any refund will be shown in your account."],
+      details,
+      actions: [{ label: "OPEN YOUR REPPD ACCOUNT", href: `${siteUrl()}/bookings` }],
+    },
   );
-  const athlete = sendEmail(
+  const athlete = sendBrandedEmail(
     athleteEmail,
     `REPPD reservation expired — ${booking.runner_name}`,
-    `<p>Hi ${booking.athlete_name},</p><p>The REPPD reservation with ${booking.runner_name} expired because it was not confirmed in time.</p>${details}<p><a href="${siteUrl()}/dashboard">Open your REPPD account →</a></p><p>Thanks,<br>REPPD</p>`,
+    {
+      preview: `The REPPD reservation with ${booking.runner_name} expired.`,
+      title: "Reservation expired.",
+      greeting: `Hi ${booking.athlete_name},`,
+      paragraphs: [`The REPPD reservation with ${booking.runner_name} expired because it was not confirmed in time.`],
+      details,
+      actions: [{ label: "OPEN YOUR REPPD ACCOUNT", href: `${siteUrl()}/bookings` }],
+    },
   );
   return (await Promise.all([buyer, athlete])).every(Boolean);
 }
@@ -221,10 +299,17 @@ export async function sendPaymentIssueEmail(
   const message = reason === "expired"
     ? "Your payment session expired before payment was completed. No payment was recorded."
     : "Your payment could not be completed. No confirmed booking was created.";
-  return sendEmail(
+  return sendBrandedEmail(
     buyerEmail,
     `REPPD payment ${reason} — ${booking.athlete_name}`,
-    `<p>Hi ${booking.runner_name},</p><p>${message}</p>${bookingDetails(booking)}<p><a href="${siteUrl()}/dashboard">Return to your REPPD account →</a></p><p>Thanks,<br>REPPD</p>`,
+    {
+      preview: message,
+      title: reason === "expired" ? "Payment session expired." : "Payment failed.",
+      greeting: `Hi ${booking.runner_name},`,
+      paragraphs: [message],
+      details: bookingDetails(booking),
+      actions: [{ label: "RETURN TO YOUR ACCOUNT", href: `${siteUrl()}/bookings` }],
+    },
   );
 }
 
@@ -236,9 +321,16 @@ export async function sendRefundUpdateEmail(
   const message = status === "refunded"
     ? `Your refund of ${money(booking.refunded_amount_pence ?? booking.price_pence)} has been completed.`
     : "Stripe could not complete your refund. Please contact REPPD support.";
-  return sendEmail(
+  return sendBrandedEmail(
     buyerEmail,
     `REPPD refund ${status === "refunded" ? "completed" : "needs attention"} — ${booking.athlete_name}`,
-    `<p>Hi ${booking.runner_name},</p><p>${message}</p>${bookingDetails(booking)}<p><a href="${siteUrl()}/dashboard">Open your REPPD account →</a></p><p>Thanks,<br>REPPD</p>`,
+    {
+      preview: message,
+      title: status === "refunded" ? "Your refund is complete." : "Your refund needs attention.",
+      greeting: `Hi ${booking.runner_name},`,
+      paragraphs: [message],
+      details: bookingDetails(booking),
+      actions: [{ label: "OPEN YOUR REPPD ACCOUNT", href: `${siteUrl()}/bookings` }],
+    },
   );
 }

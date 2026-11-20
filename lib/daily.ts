@@ -1,3 +1,5 @@
+import { dailyJoinAvailableAt } from "@/lib/daily-time";
+
 type DailyRoom = { name: string; url: string };
 
 function dailyKey() {
@@ -62,8 +64,7 @@ export async function createDailyToken({
   endsAt: string;
   transcriptionEnabled?: boolean;
 }) {
-  const now = Math.floor(Date.now() / 1000);
-  const nbf = Math.floor(new Date(startsAt).getTime() / 1000) - 15 * 60;
+  const nbf = Math.floor(Date.parse(dailyJoinAvailableAt(startsAt)) / 1000);
   const exp = Math.floor(new Date(endsAt).getTime() / 1000) + 60 * 60;
   const result = await daily<{ token: string }>("/meeting-tokens", {
     method: "POST",
@@ -71,7 +72,7 @@ export async function createDailyToken({
       properties: {
         room_name: roomName,
         user_name: userName,
-        nbf: Math.max(now, nbf),
+        nbf,
         exp,
         eject_at_token_exp: true,
         auto_start_transcription: false,
