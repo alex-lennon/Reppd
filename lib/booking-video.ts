@@ -71,6 +71,7 @@ export async function ensureBookingConfirmationEmail(
   if (!buyer.user?.email || !athlete.user?.email) return false;
   const sent = await sendBookingConfirmationEmails(
     {
+      id: booking.id,
       title: booking.title,
       starts_at: booking.starts_at,
       ends_at: booking.ends_at,

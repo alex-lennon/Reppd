@@ -2,6 +2,7 @@ import { money } from "@/lib/athletes";
 import { ukLabel } from "@/lib/booking";
 
 type BookingEmail = {
+  id: string;
   title: string;
   starts_at: string;
   ends_at: string;
