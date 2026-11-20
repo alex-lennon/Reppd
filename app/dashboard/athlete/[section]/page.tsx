@@ -303,7 +303,7 @@ export default async function AthleteSectionPage({
   return (
     <div className={styles.page}>
       <Link href="/settings" className="athlete-section-back">
-        <span aria-hidden="true">←</span> BACK TO SETTINGS
+        <span aria-hidden="true">←</span> BACK TO ATHLETE SETUP
       </Link>
       <header>
         <div>

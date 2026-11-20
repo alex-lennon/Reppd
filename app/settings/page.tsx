@@ -103,7 +103,7 @@ export default async function SettingsPage() {
           ‹ ACCOUNT
         </Link>
         <p className="app-eyebrow">
-          {profile.role === "athlete" ? "ATHLETE SETTINGS" : "SETTINGS"}
+          {profile.role === "athlete" ? "ATHLETE SETUP" : "SETTINGS"}
         </p>
         <h1>{profile.role === "athlete" ? "Your setup." : "Your details."}</h1>
         <p>
@@ -114,7 +114,7 @@ export default async function SettingsPage() {
       </div>
 
       {profile.role === "athlete" && (
-        <nav className="app-settings-list" aria-label="Athlete settings">
+        <nav className="app-settings-list" aria-label="Athlete setup">
           {[
             [
               "Profile",

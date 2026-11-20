@@ -40,7 +40,7 @@ export default async function AthleteDashboard() {
           <p>Choose one area to manage at a time.</p>
         </div>
         <Link href="/settings" className="button light">
-          Settings
+          Athlete setup
         </Link>
       </header>
       <section className={styles.stats}>

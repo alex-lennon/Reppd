@@ -135,11 +135,6 @@ export async function AthleteProfileEditor() {
           </p>
         </AccountForm>
       )}
-      {p?.status === "approved" && p.is_published && (
-        <a className="athlete-profile-view-link" href={`/athletes/${p.slug}`}>
-          View public profile <span aria-hidden="true">↗</span>
-        </a>
-      )}
     </section>
   );
 }
