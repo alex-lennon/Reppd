@@ -53,7 +53,7 @@ export function AuthForm({
         <div className="auth-form-wrap">
           {!signup && <button type="button" className="auth-back-button" onClick={() => setEmailLoginOpen(false)}>← Back</button>}
           <Link href="/" className="auth-wordmark" aria-label="REPPD home"><BrandLogo className="logo-wordmark" /></Link>
-          <h1>{signup ? "Create an account" : "Log in"}</h1>
+          <h1>{signup ? "Create an athlete account" : "Log in"}</h1>
           {!enabled && (
             <p className="form-notice">
               {signup
@@ -163,9 +163,11 @@ export function AuthForm({
               least 13 to create an account.
             </p>
           )}
-          <p className="athlete-apply-note">
-            Elite athlete accounts are invitation-only.
-          </p>
+          {signup && (
+            <p className="athlete-apply-note">
+              New accounts are currently athlete accounts.
+            </p>
+          )}
         </div>
       </section>
     </div>

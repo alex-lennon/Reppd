@@ -104,6 +104,17 @@ export default async function AthleteSectionPage({
       .order("day_of_week")
       .order("start_time");
     if (error) throw new Error("Could not load your availability.");
+    type AvailabilitySlot = NonNullable<typeof data>[number];
+    const slotsByDay = new Map<number, AvailabilitySlot[]>();
+    for (const slot of data ?? []) {
+      const slots = slotsByDay.get(slot.day_of_week) ?? [];
+      slots.push(slot);
+      slotsByDay.set(slot.day_of_week, slots);
+    }
+    const availabilityByDay = Array.from(slotsByDay, ([day_of_week, slots]) => ({
+      day_of_week,
+      slots,
+    }));
     content = (
       <section className={styles.section}>
         <h2>Weekly availability</h2>
@@ -112,28 +123,32 @@ export default async function AthleteSectionPage({
           not confirmed bookings.
         </p>
         {data?.length === 0 && <p>No availability added yet.</p>}
-        {data?.map((slot) => (
-          <div className={styles.row} key={slot.id}>
-            <strong>{days[slot.day_of_week]}</strong>
-            <p>
-              {slot.start_time.slice(0, 5)}–{slot.end_time.slice(0, 5)}
-            </p>
-            <details>
-              <summary>Edit time window</summary>
-              <AccountForm action={addAvailability} submit="Save availability">
-                <input type="hidden" name="id" value={slot.id} />
-                <AvailabilitySlotPicker
-                  multipleDays={false}
-                  defaultValues={[{ day: slot.day_of_week, hours: slotsInWindow(slot.start_time, slot.end_time) }]}
-                  existingWindows={data ?? []}
-                  excludeWindowId={slot.id}
-                />
-              </AccountForm>
-            </details>
-            <AccountForm action={removeItem} submit="Remove">
-              <input type="hidden" name="id" value={slot.id} />
-              <input type="hidden" name="kind" value="availability" />
-            </AccountForm>
+        {availabilityByDay.map((group) => (
+          <div className={styles.row} key={group.day_of_week}>
+            <strong>{days[group.day_of_week]}</strong>
+            <div className={styles.availabilitySlots}>
+              {group.slots.map((slot) => (
+                <div className={styles.availabilityWindow} key={slot.id}>
+                  <span>{slot.start_time.slice(0, 5)}–{slot.end_time.slice(0, 5)}</span>
+                  <details>
+                    <summary>Edit</summary>
+                    <AccountForm action={addAvailability} submit="Save availability">
+                      <input type="hidden" name="id" value={slot.id} />
+                      <AvailabilitySlotPicker
+                        multipleDays={false}
+                        defaultValues={[{ day: slot.day_of_week, hours: slotsInWindow(slot.start_time, slot.end_time) }]}
+                        existingWindows={data ?? []}
+                        excludeWindowId={slot.id}
+                      />
+                    </AccountForm>
+                  </details>
+                  <AccountForm action={removeItem} submit="Remove">
+                    <input type="hidden" name="id" value={slot.id} />
+                    <input type="hidden" name="kind" value="availability" />
+                  </AccountForm>
+                </div>
+              ))}
+            </div>
           </div>
         ))}
         <h3>Add availability</h3>

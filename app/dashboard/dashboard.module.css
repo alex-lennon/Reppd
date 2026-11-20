@@ -139,6 +139,19 @@
   border-top: 1px solid #b7b7ab;
   padding: 16px 0;
 }
+.availabilitySlots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 20px;
+  margin-top: 8px;
+}
+.availabilityWindow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
 @media (max-width: 700px) {
   .grid {
     grid-template-columns: 1fr;
