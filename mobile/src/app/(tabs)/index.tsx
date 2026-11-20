@@ -32,7 +32,7 @@ export default function DiscoverScreen() {
     {status === 'error' && <Notice title="Directory unavailable" body="We couldn’t load the approved athlete list. Check your connection and try again." action={<ActionButton title="TRY AGAIN" onPress={() => void load()} secondary />} />}
     {status === 'ready' && athletes.length === 0 && <Notice title="The start list is taking shape" body="Accepted athlete profiles will appear here when they are ready." />}
     {status === 'ready' && athletes.length > 0 && <>
-      <DirectoryFilters query={query} onQuery={setQuery} event={event} onEvent={setEvent} />
+      <DirectoryFilters query={query} onQuery={setQuery} />
       {results.length ? <View style={styles.list}>{results.map((athlete) => <AthleteCard key={athlete.id} athlete={athlete} onPress={() => router.push(`/athletes/${athlete.id}`)} />)}</View> : <Notice title="No athletes match your search" body="Try another name or location." action={<Pressable onPress={() => setQuery('')}><Text style={styles.reset}>CLEAR SEARCH ↗</Text></Pressable>} />}
     </>}
     <View style={styles.manifesto}><Eyebrow>REPPD / 001</Eyebrow><Text style={styles.manifestoTitle}>TIME IS THE PRODUCT.</Text><Text style={styles.body}>Talk training, racing or getting started. You don’t need to be fast to book a call.</Text></View>
