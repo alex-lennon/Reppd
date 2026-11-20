@@ -126,6 +126,7 @@ export function BookingCalendar({
             <p>{price === 0 ? "This session is free. No payment will be taken." : "Payment is taken securely by Stripe. If the athlete cancels or declines, you’ll receive a full refund."}</p>
             <p><Link href="/terms">READ BOOKING TERMS ↗</Link> · <Link href="/privacy">READ PRIVACY NOTICE ↗</Link></p>
             <label className="check-label"><input type="checkbox" name="understood" value="yes" required /><span>I accept the REPPD booking terms and understand that my booking is confirmed immediately. AI meeting notes are optional and will only be created if both people agree before the call.</span></label>
+            <label className="check-label"><input type="checkbox" name="minor_supervision_confirmed" value="yes" required /><span>If I’m under 18, a parent, guardian or other responsible adult will be present with me throughout the call.</span></label>
             <button className="booking-secondary-action" type="button" onClick={() => setStep("choose")}>← CHANGE TIME</button>
           </BookingReviewForm>
         ) : (

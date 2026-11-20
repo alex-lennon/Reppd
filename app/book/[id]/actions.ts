@@ -28,17 +28,19 @@ export async function reserveSession(
       !/^[0-9a-f-]{36}$/.test(session) ||
       !Number.isFinite(Date.parse(start)) ||
       !Number.isInteger(price) ||
-      form.get("understood") !== "yes"
+      form.get("understood") !== "yes" ||
+      form.get("minor_supervision_confirmed") !== "yes"
     )
       return {
         error:
-          "Choose a time and confirm you understand the reservation terms.",
+          "Choose a time, accept the booking terms, and confirm that an adult will attend if you are under 18.",
       };
     const { data, error } = await client.rpc("reserve_session", {
       p_session: session,
       p_start: start,
       p_notes: notes,
       p_expected_price: price,
+      p_minor_supervision_confirmed: true,
     });
     if (error)
       return {

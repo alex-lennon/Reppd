@@ -29,8 +29,8 @@ export async function POST(request: Request) {
     typeof startsAt !== "string" || !Number.isFinite(Date.parse(startsAt)) ||
     typeof notes !== "string" || notes.length > 1000 ||
     !Number.isSafeInteger(expectedPricePence) || Number(expectedPricePence) < 0 ||
-    input.termsAccepted !== true || !token
-  ) return json({ error: "Check the reservation details and accept the booking terms before continuing." }, 400);
+    input.termsAccepted !== true || input.minorSupervisionConfirmed !== true || !token
+  ) return json({ error: "Check the reservation details, accept the booking terms and confirm adult supervision if you are under 18." }, 400);
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -48,6 +48,7 @@ export async function POST(request: Request) {
     p_expected_price: Number(expectedPricePence),
     p_request_key: requestKey,
     p_terms_accepted: input.termsAccepted,
+    p_minor_supervision_confirmed: input.minorSupervisionConfirmed,
   });
   if (error) {
     const conflict = error.code === "23P01" || error.code === "23505" || error.code === "P0001";

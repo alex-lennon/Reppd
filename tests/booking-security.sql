@@ -13,7 +13,7 @@ set local role anon;
 do $$begin
  if exists(select 1 from public.athlete_profiles where athlete_id=(select v from fixture where k='athlete')) then raise exception 'Draft profile leaked';end if;
  if exists(select 1 from public.session_types where athlete_id=(select v from fixture where k='athlete')) then raise exception 'Draft sessions leaked';end if;
- if has_function_privilege('anon','public.reserve_session(uuid,timestamptz,text,integer)','execute') then raise exception 'Anonymous booking permission';end if;
+ if has_function_privilege('anon','public.reserve_session(uuid,timestamptz,text,integer,boolean)','execute') then raise exception 'Anonymous booking permission';end if;
 end $$;
 reset role;
 update public.athlete_profiles set status='approved' where athlete_id=(select v from fixture where k='athlete');
@@ -30,14 +30,14 @@ do $$declare s uuid; t timestamptz; b uuid; begin
  end if;
  begin perform public.review_athlete((select v from fixture where k='athlete'),true);raise exception 'Runner approved profile';exception when raise_exception then if SQLERRM='Runner approved profile' then raise;end if;end;
  begin update public.members set role='athlete' where id=auth.uid();raise exception 'Runner changed role';exception when insufficient_privilege then null;end;
- begin perform public.reserve_session(s,t,'',1);raise exception 'Price mismatch accepted';exception when raise_exception then if SQLERRM='Price mismatch accepted' then raise;end if;end;
- b:=public.reserve_session(s,t,'Test question',3050);
+ begin perform public.reserve_session(s,t,'',1,true);raise exception 'Price mismatch accepted';exception when raise_exception then if SQLERRM='Price mismatch accepted' then raise;end if;end;
+ b:=public.reserve_session(s,t,'Test question',3050,true);
  if exists(select 1 from public.available_slots(s,current_date+2,1) where starts_at=t) then raise exception 'Reserved slot still available';end if;
- begin perform public.reserve_session(s,t,'',3050);raise exception 'Double booking allowed';exception when raise_exception then if SQLERRM='Double booking allowed' then raise;end if;end;
+ begin perform public.reserve_session(s,t,'',3050,true);raise exception 'Double booking allowed';exception when raise_exception then if SQLERRM='Double booking allowed' then raise;end if;end;
  begin perform public.change_booking(b,'confirmed');raise exception 'Runner confirmed own request';exception when raise_exception then if SQLERRM='Runner confirmed own request' then raise;end if;end;
  perform public.change_booking(b,'cancelled');
  if not exists(select 1 from public.available_slots(s,current_date+2,1) where starts_at=t) then raise exception 'Cancellation did not release slot';end if;
- perform public.reserve_session(s,t,'Second request',3050);
+ perform public.reserve_session(s,t,'Second request',3050,true);
 end $$;
 select set_config('request.jwt.claim.sub',(select v::text from fixture where k='other'),true);
 do $$begin

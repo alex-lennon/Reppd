@@ -36,6 +36,7 @@ export default function SessionTimesScreen() {
   const [step, setStep] = useState<'choose' | 'review'>('choose');
   const [busy, setBusy] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [minorSupervisionConfirmed, setMinorSupervisionConfirmed] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
   const requestAttempt = useRef<{ startsAt: string; key: string } | null>(null);
   const today = useMemo(londonToday, []);
@@ -66,7 +67,7 @@ export default function SessionTimesScreen() {
       router.push('/login');
       return;
     }
-    if (!termsAccepted) return;
+    if (!termsAccepted || !minorSupervisionConfirmed) return;
     setBusy(true);
     setBookingError(null);
     try {
@@ -90,6 +91,7 @@ export default function SessionTimesScreen() {
           expectedPricePence: session.price_pence,
           requestKey: requestAttempt.current.key,
           termsAccepted: true,
+          minorSupervisionConfirmed: true,
         }),
       });
       let payload: { bookingId?: unknown; error?: unknown; message?: unknown } = {};
@@ -154,9 +156,13 @@ export default function SessionTimesScreen() {
           <View style={[styles.checkbox, termsAccepted && styles.checkboxChecked]}><Text style={styles.checkmark}>{termsAccepted ? '✓' : ''}</Text></View>
           <Text style={styles.consentText}>I accept the REPPD booking terms.</Text>
         </Pressable>
+        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: minorSupervisionConfirmed }} onPress={() => setMinorSupervisionConfirmed((value) => !value)} style={styles.consentRow}>
+          <View style={[styles.checkbox, minorSupervisionConfirmed && styles.checkboxChecked]}><Text style={styles.checkmark}>{minorSupervisionConfirmed ? '✓' : ''}</Text></View>
+          <Text style={styles.consentText}>If I’m under 18, a parent, guardian or other responsible adult will be present with me throughout the call.</Text>
+        </Pressable>
         {authLoading ? <Notice title="Checking your account" body="Please wait while we confirm your sign-in." /> : !user ? <Notice title="Sign in to book" body="A REPPD account is required to reserve this session." action={<><ActionButton title="LOG IN" onPress={() => router.push('/login')} /><ActionButton title="CREATE AN ACCOUNT" onPress={() => router.push('/signup')} secondary /></>} /> : null}
         {bookingError && <Notice title="Booking unavailable" body={bookingError} />}
-        <ActionButton title={busy ? 'CREATING YOUR BOOKING…' : 'CONTINUE TO PAYMENT'} onPress={() => void continueToBooking()} busy={busy} disabled={authLoading || !user || !termsAccepted} />
+        <ActionButton title={busy ? 'CREATING YOUR BOOKING…' : 'CONTINUE TO PAYMENT'} onPress={() => void continueToBooking()} busy={busy} disabled={authLoading || !user || !termsAccepted || !minorSupervisionConfirmed} />
         <ActionButton title="CHANGE TIME" onPress={() => setStep('choose')} secondary disabled={busy} />
       </>}
     </>}
