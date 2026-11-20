@@ -37,6 +37,13 @@ function slotsInWindow(start: string, end: string) {
     return hour >= start.slice(0, 5) && slotEnd <= end.slice(0, 5);
   });
 }
+function formatAvailabilityTime(value: string) {
+  const [hourText, minute] = value.slice(0, 5).split(":");
+  const hour = Number(hourText);
+  const suffix = hour >= 12 ? "pm" : "am";
+  const hour12 = hour % 12 || 12;
+  return `${hour12}${minute === "00" ? "" : `:${minute}`}${suffix}`;
+}
 const titles: Record<string, string> = {
   profile: "Profile",
   sessions: "Sessions",
@@ -113,7 +120,24 @@ export default async function AthleteSectionPage({
     }
     const availabilityByDay = Array.from(slotsByDay, ([day_of_week, slots]) => ({
       day_of_week,
-      slots,
+      intervals: slots.reduce<{
+        start_time: string;
+        end_time: string;
+        slots: AvailabilitySlot[];
+      }[]>((intervals, slot) => {
+        const previous = intervals.at(-1);
+        if (previous && previous.end_time.slice(0, 5) === slot.start_time.slice(0, 5)) {
+          previous.end_time = slot.end_time;
+          previous.slots.push(slot);
+        } else {
+          intervals.push({
+            start_time: slot.start_time,
+            end_time: slot.end_time,
+            slots: [slot],
+          });
+        }
+        return intervals;
+      }, []),
     }));
     content = (
       <section className={styles.section}>
@@ -127,25 +151,35 @@ export default async function AthleteSectionPage({
           <div className={styles.row} key={group.day_of_week}>
             <strong>{days[group.day_of_week]}</strong>
             <div className={styles.availabilitySlots}>
-              {group.slots.map((slot) => (
-                <div className={styles.availabilityWindow} key={slot.id}>
-                  <span>{slot.start_time.slice(0, 5)}–{slot.end_time.slice(0, 5)}</span>
+              {group.intervals.map((interval) => (
+                <div className={styles.availabilityWindow} key={`${interval.start_time}-${interval.end_time}`}>
+                  <span>
+                    {formatAvailabilityTime(interval.start_time)}–{formatAvailabilityTime(interval.end_time)}
+                  </span>
                   <details>
-                    <summary>Edit</summary>
-                    <AccountForm action={addAvailability} submit="Save availability">
-                      <input type="hidden" name="id" value={slot.id} />
-                      <AvailabilitySlotPicker
-                        multipleDays={false}
-                        defaultValues={[{ day: slot.day_of_week, hours: slotsInWindow(slot.start_time, slot.end_time) }]}
-                        existingWindows={data ?? []}
-                        excludeWindowId={slot.id}
-                      />
-                    </AccountForm>
+                    <summary>Manage hours</summary>
+                    {interval.slots.map((slot) => (
+                      <div className={styles.availabilityWindow} key={slot.id}>
+                        <span>{formatAvailabilityTime(slot.start_time)}–{formatAvailabilityTime(slot.end_time)}</span>
+                        <details>
+                          <summary>Edit</summary>
+                          <AccountForm action={addAvailability} submit="Save availability">
+                            <input type="hidden" name="id" value={slot.id} />
+                            <AvailabilitySlotPicker
+                              multipleDays={false}
+                              defaultValues={[{ day: slot.day_of_week, hours: slotsInWindow(slot.start_time, slot.end_time) }]}
+                              existingWindows={data ?? []}
+                              excludeWindowId={slot.id}
+                            />
+                          </AccountForm>
+                        </details>
+                        <AccountForm action={removeItem} submit="Remove">
+                          <input type="hidden" name="id" value={slot.id} />
+                          <input type="hidden" name="kind" value="availability" />
+                        </AccountForm>
+                      </div>
+                    ))}
                   </details>
-                  <AccountForm action={removeItem} submit="Remove">
-                    <input type="hidden" name="id" value={slot.id} />
-                    <input type="hidden" name="kind" value="availability" />
-                  </AccountForm>
                 </div>
               ))}
             </div>

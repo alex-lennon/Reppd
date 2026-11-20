@@ -2661,9 +2661,9 @@ main {
   .site-header .header-brand { grid-column: 2; grid-row: 1; }
   .site-header .account-menu { grid-column: 3; grid-row: 1; }
   .site-header .logo-wordmark { width: 95px; height: 36px; }
-  .site-header .desktop-nav { grid-row: 2; width: min(100%, 460px); height: 36px; gap: 2px; }
+  .site-header .desktop-nav { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; width: 100%; max-width: none; height: 36px; gap: 2px; }
   .app-discovery-page .search-field { display: flex; max-width: none; }
-  .desktop-nav a { min-width: 0; flex: 1; height: 32px; padding-inline: 5px; font-size: 9px; }
+  .desktop-nav a { min-width: 0; flex: 1; height: 32px; padding-inline: 5px; font-size: 12px; }
   .profile-toggle { width: 36px; height: 36px; }
   .app-page { padding: 25px 18px 58px; gap: 18px; }
   .app-settings-panel { grid-template-columns: 1fr; }
@@ -3201,3 +3201,14 @@ body { background-color: #000; }
 .auth-welcome-actions .google-mark { font-size: 22px; }
 .auth-welcome-actions .apple-mark { font-size: 20px; }
 .auth-back-button { justify-self: start; padding: 8px 0; border: 0; background: transparent; color: #fff; font: inherit; }
+@media (max-width: 700px) {
+  .auth-welcome-inner { align-items: center; }
+  .auth-welcome-hero { width: 100%; }
+  .auth-welcome-logo { max-width: 240px; height: 80px; }
+  .auth-welcome-actions { width: min(68%, 360px); justify-items: center; gap: 10px; }
+  .auth-welcome-actions .social-auth-options { width: 100%; gap: 10px; }
+  .auth-welcome-button,
+  .auth-welcome-actions .social-auth-button { min-height: 38px; gap: 10px; padding: 6px 12px; font-size: 11px; }
+  .auth-welcome-actions .google-mark { font-size: 15px; }
+  .auth-welcome-actions .apple-mark { font-size: 14px; }
+}
