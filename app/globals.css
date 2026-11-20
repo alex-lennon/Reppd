@@ -2852,11 +2852,15 @@ body { background-color: #000; }
 .athlete-account-edit { display: inline-flex; align-items: center; gap: 9px; color: rgba(255,255,255,.8); font-size: 12px; white-space: nowrap; }
 .athlete-account-edit > span:last-child { font-size: 20px; }
 .athlete-account-profile:hover .athlete-account-edit { color: #fff; }
-.athlete-account-earnings { display: grid; gap: 6px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,.2); }
-.athlete-account-earnings > span { color: rgba(255,255,255,.62); font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 10px; letter-spacing: .08em; }
-.athlete-account-earnings > strong { color: #fff; font-size: 27px; }
+.athlete-account-earnings { display: grid; gap: 10px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,.2); }
+.athlete-account-earnings > .app-eyebrow { margin: 0; color: rgba(255,255,255,.62); font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 10px; letter-spacing: .08em; }
+.athlete-account-earnings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.athlete-account-earnings-grid > div { display: grid; gap: 6px; }
+.athlete-account-earnings-grid > div + div { padding-left: 14px; border-left: 1px solid rgba(255,255,255,.2); }
+.athlete-account-earnings-grid > div > span { color: rgba(255,255,255,.62); font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 10px; letter-spacing: .08em; }
+.athlete-account-earnings-grid strong { color: #fff; font-size: 24px; }
 .athlete-account-earnings > small { color: rgba(255,255,255,.62); font-size: 12px; }
-.athlete-account-setup { justify-self: start; }
+.athlete-account-setup { width: min(100%, 720px); justify-self: center; justify-content: center; }
 .athlete-section-back { position: absolute; top: 40px; left: clamp(18px, 4vw, 58px); display: inline-flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 15px; border: 1px solid rgba(255,255,255,.42); border-radius: 24px; color: #fff; font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }
 .athlete-section-back span { font-family: Arial, sans-serif; font-size: 20px; line-height: 1; }
 .athlete-section-back:hover { background: rgba(255,255,255,.1); }

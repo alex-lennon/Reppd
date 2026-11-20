@@ -7,6 +7,28 @@ import { money } from "@/lib/athletes";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Account" };
 
+function londonMonthStartTimestamp() {
+  const formatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    year: "numeric",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const part = (parts: Intl.DateTimeFormatPart[], type: string) =>
+    parts.find((item) => item.type === type)?.value ?? "0";
+  const nowParts = formatter.formatToParts(new Date());
+  const year = Number(part(nowParts, "year"));
+  const month = Number(part(nowParts, "month"));
+  const monthStartUtc = Date.UTC(year, month - 1, 1);
+  const londonAtUtcMidnight = formatter.formatToParts(new Date(monthStartUtc));
+  const offsetMinutes =
+    Number(part(londonAtUtcMidnight, "hour")) * 60 +
+    Number(part(londonAtUtcMidnight, "minute"));
+  return monthStartUtc - offsetMinutes * 60_000;
+}
+
 export default async function AccountPage() {
   if (!accountsEnabled()) {
     return <section className="app-page"><div className="app-panel"><p className="app-eyebrow">ACCOUNT</p><h1>Your REPPD, in one place.</h1><p>Sign in to keep track of your sessions and account.</p><div className="app-actions"><Link className="app-button" href="/login">Log in</Link><Link className="app-button" href="/signup">Create an account</Link></div></div></section>;
@@ -23,11 +45,18 @@ export default async function AccountPage() {
       : Promise.resolve({ data: null }),
     client.from("site_admins").select("user_id").eq("user_id", user.id).maybeSingle(),
     profile.role === "athlete"
-      ? client.from("bookings").select("price_pence").eq("athlete_id", user.id).eq("payment_status", "paid")
+      ? client.from("bookings").select("price_pence,starts_at").eq("athlete_id", user.id).eq("payment_status", "paid")
       : Promise.resolve({ data: null }),
   ]);
-  const currentEarnings = (paidBookings ?? []).reduce(
+  const allTimeEarnings = (paidBookings ?? []).reduce(
     (total, booking) => total + booking.price_pence - Math.round(booking.price_pence * 0.2),
+    0,
+  );
+  const monthStart = londonMonthStartTimestamp();
+  const thisMonthEarnings = (paidBookings ?? []).reduce(
+    (total, booking) => Date.parse(booking.starts_at) >= monthStart
+      ? total + booking.price_pence - Math.round(booking.price_pence * 0.2)
+      : total,
     0,
   );
 
@@ -40,7 +69,8 @@ export default async function AccountPage() {
 
   return <section className="app-page">
     <div className="app-page-heading"><p className="app-eyebrow">ACCOUNT</p><h1>{profile.role === "athlete" ? "Your account" : profile.full_name || "Your account"}</h1><p>{profile.role === "athlete" ? "Your athlete account and earnings." : "Manage your account and personal details."}</p></div>
-    {profile.role === "athlete" ? <div className="app-panel athlete-account-card">
+    {profile.role === "athlete" ? <>
+      <div className="app-panel athlete-account-card">
       <Link className="athlete-account-profile" href="/dashboard/athlete/profile">
         {athlete?.photo_path
           ? <img src={`/athlete-photo/${user.id}?v=${encodeURIComponent(athlete.updated_at || "")}`} alt="" />
@@ -49,12 +79,16 @@ export default async function AccountPage() {
         <span className="athlete-account-edit"><span>Edit profile</span><span aria-hidden="true">✎</span></span>
       </Link>
       <div className="athlete-account-earnings">
-        <span className="app-eyebrow">CURRENT EARNINGS</span>
-        <strong>{money(currentEarnings)}</strong>
+        <span className="app-eyebrow">ATHLETE EARNINGS</span>
+        <div className="athlete-account-earnings-grid">
+          <div><span>ALL TIME</span><strong>{money(allTimeEarnings)}</strong></div>
+          <div><span>THIS MONTH</span><strong>{money(thisMonthEarnings)}</strong></div>
+        </div>
         <small>After REPPD’s 20% platform fee.</small>
       </div>
+      </div>
       <Link className="app-button app-button-secondary athlete-account-setup" href="/settings">Athlete setup</Link>
-    </div> : <div className="app-panel">
+    </> : <div className="app-panel">
       {owner && <><p className="app-eyebrow">OWNER TOOLS</p><Link className="app-button" href="/admin">Manage REPPD ↗</Link></>}
       <p>{user.email}</p>
       <Link className="app-button" href="/settings">Settings</Link>

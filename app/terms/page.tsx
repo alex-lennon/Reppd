@@ -8,7 +8,7 @@ export default function TermsPage() {
       <p className="eyebrow">REPPD · TERMS</p>
       <h1>Terms of service.</h1>
       <p className="policy-lede">These terms govern your use of REPPD’s website, account, athlete listings and session-booking service. By creating an account or booking, you agree to these terms.</p>
-      <p><strong>Service operator:</strong> Alexander Lennon, trading as REPPD. Contact: <a href="mailto:alexlennon1500@gmail.com">alexlennon1500@gmail.com</a>. <strong>Business contact address:</strong> 7 Elgin Road, Wallington, Greater London, SM6 8RE.</p>
+      <p><strong>Service operator:</strong> Alexander Lennon, trading as REPPD. Contact: <a href="mailto:alexlennon1500@gmail.com">alexlennon1500@gmail.com</a>. <strong>Business contact address:</strong> 71 to 75 Shelton Street, London, WC2H 9JQ.</p>
 
       <h2>1. What REPPD provides</h2>
       <p>REPPD provides an online marketplace and booking tools for one-to-one video conversations between customers and athletes. The athlete provides the conversation; REPPD coordinates the listing, booking and payment. The listing and checkout show the session provider, price, currency and duration. Stripe processes payments and athlete payouts.</p>

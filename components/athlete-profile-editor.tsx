@@ -1,5 +1,4 @@
 import { requireAccount } from "@/lib/account";
-import { athleteEventOptions } from "@/lib/athletes";
 import { AccountForm } from "./account-form";
 import { ProfilePhotoUpload } from "./profile-photo-upload";
 import {
@@ -21,7 +20,6 @@ export async function AthleteProfileEditor() {
         <div>
           <p className="app-eyebrow">ATHLETE PROFILE</p>
           <h2>Your public profile</h2>
-          <p>Update what runners see before they book a call with you.</p>
         </div>
         <span className="athlete-profile-status">
           {p?.status === "approved" && p.is_published
@@ -46,7 +44,6 @@ export async function AthleteProfileEditor() {
               </div>
             )}
             <strong>PROFILE PHOTO</strong>
-            <p>A clear photo helps runners recognise you.</p>
             <label className="athlete-profile-photo-upload">
               Choose photo
               <ProfilePhotoUpload currentPath={p?.photo_path || ""} />
@@ -89,20 +86,6 @@ export async function AthleteProfileEditor() {
                 rows={6}
               />
             </label>
-            <fieldset>
-              <legend>Your events</legend>
-              {athleteEventOptions.map((e) => (
-                <label className="check-label" key={e}>
-                  <input
-                    type="checkbox"
-                    name="events"
-                    value={e}
-                    defaultChecked={p?.events?.includes(e)}
-                  />
-                  {e}
-                </label>
-              ))}
-            </fieldset>
             <label>
               Achievements — one per line, up to 10
               <textarea

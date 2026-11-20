@@ -2,7 +2,6 @@
 import { revalidatePath } from "next/cache";
 import { requireAccount } from "@/lib/account";
 import { field } from "@/lib/account-validation";
-import { athleteEventOptions } from "@/lib/athletes";
 import type { FormResult } from "@/app/auth/actions";
 export async function saveAthleteProfile(
   _: FormResult,
@@ -16,27 +15,19 @@ export async function saveAthleteProfile(
       bio = field(form, "bio", 2000),
       location = field(form, "location", 100),
       headline = field(form, "headline", 160);
-    const events = form
-      .getAll("events")
-      .filter((v): v is string => typeof v === "string");
     const achievements = field(form, "achievements", 2000)
       .split("\n")
       .map((s) => s.trim())
       .filter(Boolean);
     if (
-      !display_name ||
-      events.some(
-        (e) =>
-          !athleteEventOptions.includes(e as (typeof athleteEventOptions)[number]),
-      ) ||
-      achievements.length > 10
+      !display_name || achievements.length > 10
     )
       return {
-        error: "Enter your name, valid events and up to 10 achievements.",
+        error: "Enter your name and up to 10 achievements.",
       };
     const { data: existing, error: readError } = await client
       .from("athlete_profiles")
-      .select("photo_path")
+      .select("photo_path,events")
       .eq("athlete_id", user.id)
       .maybeSingle();
     if (readError) return { error: "Your profile could not be loaded." };
@@ -67,7 +58,7 @@ export async function saveAthleteProfile(
       bio,
       location,
       headline,
-      events,
+      events: existing?.events || [],
       achievements,
       photo_path,
     };

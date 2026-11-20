@@ -8,7 +8,7 @@ export default function PrivacyPage() {
       <p className="eyebrow">REPPD · PRIVACY</p>
       <h1>Privacy notice.</h1>
       <p className="policy-lede">This notice explains how REPPD handles personal information when you browse the site, create an account, book or host a session, or contact us. It applies to users in the UK, European Economic Area and United States.</p>
-      <p><strong>Controller:</strong> Alexander Lennon, trading as REPPD. Contact: <a href="mailto:alexlennon1500@gmail.com">alexlennon1500@gmail.com</a>. <strong>Business contact address:</strong> 7 Elgin Road, Wallington, Greater London, SM6 8RE.</p>
+      <p><strong>Controller:</strong> Alexander Lennon, trading as REPPD. Contact: <a href="mailto:alexlennon1500@gmail.com">alexlennon1500@gmail.com</a>. <strong>Business contact address:</strong> 71 to 75 Shelton Street, London, WC2H 9JQ.</p>
 
       <h2>Information we use</h2>
       <p>We collect account details such as your name, email address, account role and sign-in identifiers; athlete profile details and photographs you choose to publish; session listings and availability; booking, payment and refund records; messages you send to support; and technical information such as device, browser, security and service logs.</p>
