@@ -179,7 +179,7 @@ export async function sendBookingCancellationEmails(
   const action = status === "declined" ? "declined" : "cancelled";
   const refund = booking.refunded_amount_pence === null || booking.refunded_amount_pence === undefined
     ? "The refund status is available in your REPPD account."
-    : `Refund amount: ${money(booking.refunded_amount_pence)}.`;
+    : `Refund amount: ${money(booking.refunded_amount_pence)}.${booking.price_pence > booking.refunded_amount_pence ? ` ${money(booking.price_pence - booking.refunded_amount_pence)} was paid to the athlete as cancellation compensation.` : ""}`;
   const details = bookingDetails(booking);
   const buyer = sendEmail(
     buyerEmail,

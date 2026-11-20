@@ -177,7 +177,9 @@ export async function BookingList({
                 <input type="hidden" name="id" value={b.id} />
               </AccountForm>
             )}
-          <p>{paymentStatusMessage(b.payment_status, b.status)}</p>
+          <p>{b.status === "cancelled" && b.refunded_amount_pence === 0
+            ? "No refund was due; the booking amount was paid to the athlete as the cancellation fee."
+            : paymentStatusMessage(b.payment_status, b.status)}</p>
           {b.refunded_amount_pence != null && (
             <p>Refund issued: {money(b.refunded_amount_pence)}</p>
           )}
@@ -226,13 +228,17 @@ export async function BookingList({
                   ) && (
                     <p>
                       Cancel now: {b.payment_status === "paid"
-                        ? cancellationRefund({
+                        ? (() => {
+                          const decision = cancellationRefund({
                             initiatedByAthlete: false,
                             startsAt: b.starts_at,
+                            bookedAt: b.created_at,
                             pricePence: b.price_pence,
-                          }).percentage === 100
-                          ? "full refund"
-                          : "50% refund"
+                          });
+                          return decision.cancellationFeePence > 0
+                            ? `${money(decision.amountPence)} refund; ${money(decision.cancellationFeePence)} fee to the athlete`
+                            : "full refund";
+                        })()
                         : "refund already in progress"}
                       .
                     </p>

@@ -10,6 +10,7 @@ import type { FormResult } from "@/app/auth/actions";
 import { recordAuditEvent } from "@/lib/audit";
 import { cancellationRefund } from "@/lib/refund-policy";
 import { notifyBookingCancellation } from "@/lib/booking-notifications";
+import { money } from "@/lib/athletes";
 
 function siteUrl() {
   return process.env.REPPD_SITE_URL || "http://127.0.0.1:3000";
@@ -194,7 +195,7 @@ export async function cancelPaidBooking(
   if (status !== "cancelled" && status !== "declined")
     return { error: "That reservation change is not supported." };
   const db = adminClient();
-  const { data: booking } = await db.from("bookings").select("id,title,starts_at,ends_at,runner_id,athlete_id,status,payment_status,stripe_payment_intent_id,price_pence,athlete_name,runner_name,refunded_amount_pence,cancellation_email_sent_at").eq("id", bookingId).or(`runner_id.eq.${user.id},athlete_id.eq.${user.id}`).single();
+  const { data: booking } = await db.from("bookings").select("id,title,starts_at,ends_at,created_at,runner_id,athlete_id,status,payment_status,stripe_payment_intent_id,price_pence,athlete_name,runner_name,refunded_amount_pence,cancellation_email_sent_at").eq("id", bookingId).or(`runner_id.eq.${user.id},athlete_id.eq.${user.id}`).single();
   if (!booking) return { error: "This reservation could not be loaded." };
   if (!["requested", "confirmed"].includes(booking.status))
     return { error: "This reservation has already been changed." };
@@ -204,6 +205,7 @@ export async function cancelPaidBooking(
   const refundDecision = cancellationRefund({
     initiatedByAthlete: user.id === booking.athlete_id || status === "declined",
     startsAt: booking.starts_at,
+    bookedAt: booking.created_at,
     pricePence: booking.price_pence,
   });
 
@@ -212,24 +214,64 @@ export async function cancelPaidBooking(
     if (!booking.stripe_payment_intent_id)
       return { error: "We couldn’t confirm the payment. Please contact REPPD support." };
     try {
-      const refundParams = {
+      const stripe = stripeClient();
+      if (refundDecision.reason === "runner_cancelled_late") {
+        const paymentIntent = await stripe.paymentIntents.retrieve(
+          booking.stripe_payment_intent_id,
+          { expand: ["latest_charge"] },
+        );
+        const fee = paymentIntent.application_fee_amount ?? 0;
+        if (refundDecision.amountPence > 0) {
+          const refund = await stripe.refunds.create({
+            payment_intent: booking.stripe_payment_intent_id,
+            amount: refundDecision.amountPence,
+            metadata: { booking_id: booking.id, refund_reason: refundDecision.reason },
+          }, { idempotencyKey: `booking-refund-${booking.id}` });
+          paymentStatus = paymentStatusForRefund(refund.status);
+        }
+
+        // The original athlete transfer was price minus platform fee. Adjust it
+        // by platform fee minus customer refund so the athlete retains exactly
+        // the cancellation fee and REPPD retains 0.
+        const adjustment = fee - refundDecision.amountPence;
+        if (adjustment > 0) {
+          const { data: connected } = await db.from("stripe_connected_accounts")
+            .select("stripe_account_id").eq("athlete_id", booking.athlete_id).single();
+          if (!connected) throw new Error("Athlete payout account is unavailable.");
+          await stripe.transfers.create({
+            amount: adjustment,
+            currency: stripeCurrency(),
+            destination: connected.stripe_account_id,
+            metadata: { booking_id: booking.id, reason: "late_cancellation_fee" },
+          }, { idempotencyKey: `booking-cancel-compensation-${booking.id}` });
+        } else if (adjustment < 0) {
+          const chargeId = typeof paymentIntent.latest_charge === "string"
+            ? paymentIntent.latest_charge
+            : paymentIntent.latest_charge?.id;
+          if (!chargeId) throw new Error("Original athlete transfer could not be found.");
+          const charge = await stripe.charges.retrieve(chargeId, { expand: ["transfer"] });
+          const transferId = typeof charge.transfer === "string" ? charge.transfer : charge.transfer?.id;
+          if (!transferId) throw new Error("Original athlete transfer could not be found.");
+          await stripe.transfers.createReversal(transferId, {
+            amount: -adjustment,
+            metadata: { booking_id: booking.id, reason: "late_cancellation_fee_adjustment" },
+          }, { idempotencyKey: `booking-cancel-adjustment-${booking.id}` });
+        }
+      } else {
+        const refund = await stripe.refunds.create({
           payment_intent: booking.stripe_payment_intent_id,
           reverse_transfer: true,
           refund_application_fee: true,
           metadata: {
             booking_id: booking.id,
-            refund_percentage: String(refundDecision.percentage),
             refund_reason: refundDecision.reason,
           },
           ...(refundDecision.amountPence < booking.price_pence
             ? { amount: refundDecision.amountPence }
             : {}),
-        };
-      const refund = await stripeClient().refunds.create(
-        refundParams,
-        { idempotencyKey: `booking-refund-${booking.id}` },
-      );
-      paymentStatus = paymentStatusForRefund(refund.status);
+        }, { idempotencyKey: `booking-refund-${booking.id}` });
+        paymentStatus = paymentStatusForRefund(refund.status);
+      }
     } catch {
       return { error: "Stripe couldn’t start the refund. Your reservation has not been changed. Please try again or contact REPPD support." };
     }
@@ -255,7 +297,7 @@ export async function cancelPaidBooking(
     metadata: {
       payment_status: paymentStatus,
       refund_amount_pence: refundDecision.amountPence,
-      refund_percentage: refundDecision.percentage,
+      cancellation_fee_pence: refundDecision.cancellationFeePence,
       refund_reason: refundDecision.reason,
     },
   });
@@ -266,9 +308,9 @@ export async function cancelPaidBooking(
   );
   revalidatePath("/dashboard");
   const action = status === "declined" ? "Request declined." : "Reservation cancelled.";
-  if (paymentStatus === "refunded")
+  if (paymentStatus === "refunded" || (refundDecision.amountPence === 0 && refundDecision.cancellationFeePence > 0))
     return {
-      message: `${action} ${refundDecision.percentage === 100 ? "The payment was fully refunded." : "50% of the payment was refunded."}`,
+      message: `${action} ${refundDecision.cancellationFeePence > 0 ? `A ${money(refundDecision.cancellationFeePence)} cancellation fee was paid to the athlete. ` : ""}${refundDecision.amountPence > 0 ? `${money(refundDecision.amountPence)} was refunded.` : "No refund was due."}`,
     };
   return { message: `${action} The refund is in progress. We’ll update its status here.` };
 }

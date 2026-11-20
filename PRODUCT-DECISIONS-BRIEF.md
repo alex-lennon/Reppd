@@ -7,7 +7,7 @@ These choices describe the current development release and the decisions still r
 - Reppd is a marketplace: Reppd owns checkout and athletes receive their share through Stripe Connect recipient accounts with an Express dashboard.
 - Destination charges are used. Reppd collects the configured platform fee and is responsible for negative balances; Stripe handles athlete identity and payout onboarding.
 - Payment is collected when the runner submits a reservation. The booking is confirmed immediately. REPPD retains 20% of the session price (`REPPD_PLATFORM_FEE_BPS=2000`); the athlete receives the remaining 80% before Stripe processing costs.
-- An athlete cancellation or decline is fully refunded automatically, including reversal of the transfer and platform fee. A buyer cancellation at least 24 hours before the call is fully refunded; inside 24 hours it receives a 50% refund. Refund amounts are stored on the booking.
+- An athlete cancellation or decline is fully refunded automatically, including reversal of the transfer and platform fee. A buyer cancellation within one hour of booking is fully refunded; after that, cancellation at least 24 hours before the call is fully refunded. Inside 24 hours, up to £10 is paid to the athlete with no REPPD platform commission, capped at the amount paid. Refund amounts are stored on the booking.
 - If an athlete misses a call, the buyer reports it to support and receives a full refund once the no-show is confirmed. A buyer no-show is not automatically refunded; genuine technical problems can be reviewed for a reschedule or refund.
 
 ## Video and records

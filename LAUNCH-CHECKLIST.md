@@ -18,7 +18,7 @@ This is the current release map for the early-access site.
 - Production homepage and signup page return HTTP 200.
 - Public production smoke checks cover the homepage, directory, policy pages, robots and sitemap; the health endpoint rejects unauthenticated requests.
 - Post-payment recovery, local-time display, Daily-room retry, reminder scheduling and booking audit events are implemented. Transcript/finalize endpoints now require both participants' consent, summarize in memory, and save notes; production code has not been updated.
-- Buyer cancellation refunds 100% at least 24 hours before a call and 50% inside 24 hours; athlete cancellation or decline refunds 100%.
+- Buyer cancellation refunds 100% within one hour of booking and at least 24 hours before a call; inside 24 hours, up to £10 is paid to the athlete without REPPD commission, capped at the amount paid. Athlete cancellation or decline refunds 100%.
 
 ## Public signup now live
 

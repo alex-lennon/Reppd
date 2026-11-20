@@ -27,7 +27,7 @@ The site publishes `/privacy`, `/terms` and `/safety`. Legal review is still rec
 ## Booking operations — decided for development
 
 - Bookings are confirmed immediately in the current development release; an athlete cancellation or decline receives a full refund.
-- Buyer cancellation at least 24 hours before the call receives a full refund; inside 24 hours receives a 50% refund.
+- Buyer cancellation within one hour of booking receives a full refund; after that, cancellation at least 24 hours before the call receives a full refund. Inside 24 hours, up to £10 is paid to the athlete as cancellation compensation with no REPPD platform commission; the fee is capped at the amount paid.
 - An athlete no-show is reported to support and receives a full refund once confirmed. A buyer no-show has no automatic refund; genuine technical problems can be reviewed for a reschedule or refund.
 - Support ownership is alexlennon1500@gmail.com. Calendar downloads are available; the booking instant is authoritative and is rendered in each participant's local timezone where available.
 
