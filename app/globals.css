@@ -2703,7 +2703,7 @@ main {
     max-width: 1450px;
   }
 }
-.app-discovery-page { background-color: #fff; }
+.app-discovery-page { background-color: #000; }
 @media (max-width: 1100px) {
   .booking-layout { grid-template-columns: 1fr 1fr; }
   .booking-summary-panel { grid-column: 1 / -1; min-height: auto !important; }
