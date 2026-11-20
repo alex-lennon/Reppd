@@ -2,6 +2,7 @@ import Link from "next/link";
 import { accountClient, accountsEnabled } from "@/lib/supabase/server";
 import { requireAccount } from "@/lib/account";
 import { OwnerDashboardWeb } from "@/components/owner-dashboard-web";
+import { money } from "@/lib/athletes";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Account" };
@@ -16,15 +17,19 @@ export default async function AccountPage() {
   }
 
   const { client, user, profile } = await requireAccount();
-  const [{ data: athlete }, { data: owner }, { data: sessions }] = await Promise.all([
+  const [{ data: athlete }, { data: owner }, { data: paidBookings }] = await Promise.all([
     profile.role === "athlete"
-      ? client.from("athlete_profiles").select("slug,display_name,headline,location,events,achievements,bio,photo_path,status,is_published,updated_at").eq("athlete_id", user.id).maybeSingle()
+      ? client.from("athlete_profiles").select("display_name,photo_path,updated_at").eq("athlete_id", user.id).maybeSingle()
       : Promise.resolve({ data: null }),
     client.from("site_admins").select("user_id").eq("user_id", user.id).maybeSingle(),
     profile.role === "athlete"
-      ? client.from("session_types").select("id,title,minutes,price_pence").eq("athlete_id", user.id).order("minutes")
+      ? client.from("bookings").select("price_pence").eq("athlete_id", user.id).eq("payment_status", "paid")
       : Promise.resolve({ data: null }),
   ]);
+  const currentEarnings = (paidBookings ?? []).reduce(
+    (total, booking) => total + booking.price_pence - Math.round(booking.price_pence * 0.2),
+    0,
+  );
 
   if (owner) return <section className="app-page">
     <div className="app-page-heading"><p className="app-eyebrow">ACCOUNT</p><h1>Settings</h1><p>Manage REPPD and your account.</p></div>
@@ -34,19 +39,21 @@ export default async function AccountPage() {
   </section>;
 
   return <section className="app-page">
-    <div className="app-page-heading"><p className="app-eyebrow">ACCOUNT</p><h1>{profile.role === "athlete" ? athlete?.display_name || profile.full_name || "Your profile" : profile.full_name || "Your account"}</h1><p>{profile.role === "athlete" ? athlete?.headline || "Your public athlete profile" : "Manage your account and personal details."}</p></div>
-    {profile.role === "athlete" ? <div className="app-panel app-profile-panel">
-      <p className="app-eyebrow">YOUR PUBLIC PROFILE</p>
-      {athlete?.photo_path && <img className="app-profile-photo" src={`/athlete-photo/${user.id}?v=${encodeURIComponent(athlete.updated_at || "")}`} alt={`${athlete.display_name || profile.full_name}'s profile`} />}
-      {athlete?.location && <p>{athlete.events?.join(" / ")} · {athlete.location}</p>}
-      {athlete?.bio && <p>{athlete.bio}</p>}
-      {!!athlete?.achievements?.length && <ul>{athlete.achievements.map((item: string) => <li key={item}>{item}</li>)}</ul>}
-      {!!sessions?.length && <div className="app-profile-sessions"><p className="app-eyebrow">YOUR SESSIONS</p>{sessions.map((session: { id: string; title: string; minutes: number; price_pence: number }) => <div key={session.id}><strong>{session.title}</strong><span>{session.minutes} minutes · £{(session.price_pence / 100).toFixed(2)}</span></div>)}</div>}
-      <div className="app-actions">
-        <Link className="app-button" href="/dashboard/athlete">Edit profile</Link>
-        {athlete?.status === "approved" && athlete.is_published && athlete.slug && <Link className="app-button" href={`/athletes/${athlete.slug}`}>View public profile</Link>}
+    <div className="app-page-heading"><p className="app-eyebrow">ACCOUNT</p><h1>{profile.role === "athlete" ? "Your account" : profile.full_name || "Your account"}</h1><p>{profile.role === "athlete" ? "Your athlete account and earnings." : "Manage your account and personal details."}</p></div>
+    {profile.role === "athlete" ? <div className="app-panel athlete-account-card">
+      <Link className="athlete-account-profile" href="/dashboard/athlete/profile">
+        {athlete?.photo_path
+          ? <img src={`/athlete-photo/${user.id}?v=${encodeURIComponent(athlete.updated_at || "")}`} alt="" />
+          : <span className="athlete-account-avatar" aria-hidden="true">{(athlete?.display_name || profile.full_name || "A").slice(0, 1).toUpperCase()}</span>}
+        <span className="athlete-account-name">{athlete?.display_name || profile.full_name || "Your profile"}</span>
+        <span className="athlete-account-edit"><span>Edit profile</span><span aria-hidden="true">✎</span></span>
+      </Link>
+      <div className="athlete-account-earnings">
+        <span className="app-eyebrow">CURRENT EARNINGS</span>
+        <strong>{money(currentEarnings)}</strong>
+        <small>After REPPD’s 20% platform fee.</small>
       </div>
-      <Link className="app-button app-button-secondary" href="/settings">Athlete settings</Link>
+      <Link className="app-button app-button-secondary athlete-account-setup" href="/settings">Athlete setup</Link>
     </div> : <div className="app-panel">
       {owner && <><p className="app-eyebrow">OWNER TOOLS</p><Link className="app-button" href="/admin">Manage REPPD ↗</Link></>}
       <p>{user.email}</p>
