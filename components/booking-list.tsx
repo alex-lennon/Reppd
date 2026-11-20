@@ -13,7 +13,7 @@ import {
   ensureBookingConfirmationEmail,
   ensureBookingVideoRoom,
 } from "@/lib/booking-video";
-type BookingPerspective = "runner" | "athlete";
+type BookingPerspective = "runner" | "athlete" | "all";
 
 export async function BookingList({
   perspective,
@@ -23,19 +23,29 @@ export async function BookingList({
   callsOnly?: boolean;
 }) {
   const { client, user } = await requireAccount();
-  const bookingColumn = perspective === "athlete" ? "athlete_id" : "runner_id";
-  const { data: bookings, error } = await client
+  let query = client
     .from("bookings")
     .select("*")
-    .eq(bookingColumn, user.id)
     .order("starts_at", { ascending: false })
     .limit(100);
+  if (perspective === "all") {
+    query = query.or(`athlete_id.eq.${user.id},runner_id.eq.${user.id}`);
+  } else {
+    query = query.eq(perspective === "athlete" ? "athlete_id" : "runner_id", user.id);
+  }
+  const { data: bookings, error } = await query;
   if (error) throw new Error("Your reservations could not be loaded.");
   const reconciledBookings = await Promise.all(
     (bookings || []).map(async (booking) => {
+      const bookingPerspective =
+        perspective === "all"
+          ? booking.athlete_id === user.id
+            ? "athlete"
+            : "runner"
+          : perspective;
       let paymentStatus = booking.payment_status;
       if (
-        perspective === "runner" &&
+        bookingPerspective === "runner" &&
         !["paid", "refund_pending", "refunded", "refund_failed"].includes(
           paymentStatus,
         ) &&
@@ -119,6 +129,8 @@ export async function BookingList({
           ? "Confirmed video sessions will appear here."
           : perspective === "athlete"
           ? "Manage confirmed sessions booked with you."
+          : perspective === "all"
+          ? "Sessions booked with you and sessions you’ve booked with athletes."
           : "Review the sessions you have booked with athletes. Need to change something? Email alexlennon1500@gmail.com."}
       </p>
       {!visibleBookings.length && (
@@ -133,19 +145,31 @@ export async function BookingList({
           )}
         </p>
       )}
-      {visibleBookings.map((b) => (
-        <article className="reservation-card" key={b.id}>
-          <p className="eyebrow">{b.status}</p>
+      {visibleBookings.map((b) => {
+        const bookingPerspective =
+          perspective === "all"
+            ? b.athlete_id === user.id
+              ? "athlete"
+              : "runner"
+            : perspective;
+        return (
+          <article className="reservation-card" key={b.id}>
+          <p className="eyebrow">
+            {perspective === "all"
+              ? `${bookingPerspective === "athlete" ? "Booked with you" : "Booked by you"} · `
+              : ""}
+            {b.status}
+          </p>
           <h3>{b.title}</h3>
           <p>
             <LocalDateTime value={b.starts_at} /> · {money(b.price_pence)}
           </p>
           <p>
-            {perspective === "athlete"
+            {bookingPerspective === "athlete"
               ? `Runner: ${b.runner_name}`
               : `Athlete: ${b.athlete_name}`}
           </p>
-          {perspective === "runner" &&
+          {bookingPerspective === "runner" &&
             ["unpaid", "failed"].includes(b.payment_status) &&
             b.status !== "cancelled" &&
             b.status !== "declined" && (
@@ -181,7 +205,7 @@ export async function BookingList({
           {b.status === "confirmed" && (
             <a href={`/bookings/${b.id}/calendar`}>Download calendar event ↗</a>
           )}
-          {perspective === "runner" &&
+          {bookingPerspective === "runner" &&
             b.status === "confirmed" &&
             new Date(b.starts_at) < new Date() && (
               <p>
@@ -195,7 +219,7 @@ export async function BookingList({
           {new Date(b.starts_at) > new Date() &&
             ["requested", "confirmed"].includes(b.status) && (
               <>
-                {perspective === "runner" &&
+                {bookingPerspective === "runner" &&
                   b.status === "confirmed" &&
                   ["paid", "refund_pending", "refunded"].includes(
                     b.payment_status,
@@ -217,7 +241,7 @@ export async function BookingList({
                   <input type="hidden" name="id" value={b.id} />
                   <input type="hidden" name="status" value="cancelled" />
                 </AccountForm>
-                {perspective === "athlete" && b.status === "requested" && (
+                {bookingPerspective === "athlete" && b.status === "requested" && (
                   <>
                     <AccountForm action={changeBooking} submit="Confirm time">
                       <input type="hidden" name="id" value={b.id} />
@@ -234,8 +258,9 @@ export async function BookingList({
                 )}
               </>
             )}
-        </article>
-      ))}
+          </article>
+        );
+      })}
     </section>
   );
 }
