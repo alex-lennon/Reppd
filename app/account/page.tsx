@@ -68,7 +68,7 @@ export default async function AccountPage() {
   </section>;
 
   return <section className="app-page">
-    <div className="app-page-heading"><p className="app-eyebrow">ACCOUNT</p><h1>{profile.role === "athlete" ? "Your account" : profile.full_name || "Your account"}</h1><p>{profile.role === "athlete" ? "Your athlete account and earnings." : "Manage your account and personal details."}</p></div>
+    <div className="app-page-heading"><p className="app-eyebrow">ACCOUNT</p><h1>{profile.role === "athlete" ? "Your account" : profile.full_name || "Your account"}</h1>{profile.role !== "athlete" && <p>Manage your account and personal details.</p>}</div>
     {profile.role === "athlete" ? <>
       <div className="app-panel athlete-account-card">
       <Link className="athlete-account-profile" href="/dashboard/athlete/profile">

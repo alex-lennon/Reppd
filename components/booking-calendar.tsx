@@ -67,10 +67,6 @@ export function BookingCalendar({
         <Link href={profileHref}>← PROFILE</Link>
         <BrandLogo className="booking-wordmark logo-wordmark" />
       </div>
-      {step === "choose" && <>
-        <div className="eyebrow">CHOOSE A TIME · LONDON TIME</div>
-        <h1>Make time to learn.</h1>
-      </>}
       <div className="booking-athlete-summary">
         {athleteImage && <img src={athleteImage} alt="" />}
         <div><strong>{athleteName}</strong><span>{title}</span><small>{minutes} MINUTES · {money(price)}</small>{step === "review" && selected && <small className="booking-selected-summary"><LocalDateTime value={selected} /></small>}</div>
@@ -108,7 +104,6 @@ export function BookingCalendar({
   ) : (
     <div className="booking-layout booking-review">
       <section className="booking-confirm-panel">
-        <h2>REVIEW YOUR SESSION</h2>
         {signedIn ? (
           <BookingReviewForm key={selected} clip={clip} price={price}>
             <input type="hidden" name="session" value={session} />
