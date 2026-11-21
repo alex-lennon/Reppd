@@ -37,7 +37,7 @@
       <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto">
       <tr>
       <td align="center" style="padding:0 6px 12px">
-      <a href="{{ .SiteURL }}/auth/recovery?confirmation_url={{ .ConfirmationURL }}&amp;type=recovery" style="display:inline-block;padding:17px 22px;background:#fff;color:#000;font:700 13px 'Courier New',Courier,monospace;letter-spacing:.3px;text-decoration:none;text-transform:uppercase">RESET PASSWORD&nbsp;&nbsp;→</a>
+      <a href="{{ .SiteURL }}/auth/recovery?token_hash={{ .TokenHash }}&amp;type=recovery&amp;redirect_to={{ .RedirectTo }}" style="display:inline-block;padding:17px 22px;background:#fff;color:#000;font:700 13px 'Courier New',Courier,monospace;letter-spacing:.3px;text-decoration:none;text-transform:uppercase">RESET PASSWORD&nbsp;&nbsp;→</a>
       </td>
       </tr>
       </table>

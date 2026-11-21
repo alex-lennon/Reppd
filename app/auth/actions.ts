@@ -145,35 +145,25 @@ export async function requestPasswordReset(
 
 export async function continuePasswordRecovery(form: FormData): Promise<never> {
   const fail = (): never => redirect("/forgot-password?reset=failed");
-  const confirmationValue = form.get("confirmation_url");
-  const supabaseValue = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const tokenHash = form.get("token_hash");
+  const redirectValue = form.get("redirect_to");
   const siteValue = process.env.REPPD_SITE_URL;
   if (
-    typeof confirmationValue !== "string" ||
-    confirmationValue.length > 4096 ||
-    !supabaseValue ||
+    typeof tokenHash !== "string" ||
+    !/^[A-Za-z0-9_-]{20,512}$/.test(tokenHash) ||
+    typeof redirectValue !== "string" ||
+    redirectValue.length > 2048 ||
     !siteValue
   )
-    fail();
+    return fail();
 
-  let confirmationUrl: URL;
+  let parsedReturnUrl: URL | null = null;
   try {
-    confirmationUrl = new URL(confirmationValue);
-  } catch {
-    fail();
-  }
+    parsedReturnUrl = new URL(redirectValue);
+  } catch {}
+  if (!parsedReturnUrl) return fail();
+  const returnUrl = parsedReturnUrl;
 
-  const redirectTo = confirmationUrl.searchParams.get("redirect_to");
-  if (!redirectTo) fail();
-
-  let returnUrl: URL;
-  try {
-    returnUrl = new URL(redirectTo);
-  } catch {
-    fail();
-  }
-
-  const supabaseUrl = new URL(supabaseValue);
   const siteUrl = new URL(siteValue);
 
   const websiteReturn =
@@ -185,16 +175,16 @@ export async function continuePasswordRecovery(form: FormData): Promise<never> {
     returnUrl.hostname === "auth" &&
     returnUrl.pathname === "/callback" &&
     returnUrl.searchParams.get("next") === "update-password";
-  if (
-    confirmationUrl.origin !== supabaseUrl.origin ||
-    confirmationUrl.pathname !== "/auth/v1/verify" ||
-    confirmationUrl.searchParams.get("type") !== "recovery" ||
-    !confirmationUrl.searchParams.get("token") ||
-    (!websiteReturn && !mobileReturn)
-  )
-    fail();
+  if (!websiteReturn && !mobileReturn) return fail();
 
-  redirect(confirmationUrl.toString());
+  if (!accountsEnabled()) return fail();
+  const client = await accountClient();
+  const { error } = await client.auth.verifyOtp({
+    token_hash: tokenHash,
+    type: "recovery",
+  });
+  if (error) return fail();
+  redirect(returnUrl.toString());
 }
 
 export async function finishAthleteSignup(

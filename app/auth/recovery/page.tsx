@@ -14,10 +14,13 @@ export default async function ConfirmPasswordRecovery({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const confirmationUrl = params.confirmation_url;
+  const tokenHash = params.token_hash;
+  const redirectTo = params.redirect_to;
   if (
-    typeof confirmationUrl !== "string" ||
-    confirmationUrl.length > 4096 ||
+    typeof tokenHash !== "string" ||
+    !/^[A-Za-z0-9_-]{20,512}$/.test(tokenHash) ||
+    typeof redirectTo !== "string" ||
+    redirectTo.length > 2048 ||
     params.type !== "recovery"
   )
     redirect("/forgot-password?reset=failed");
@@ -34,9 +37,10 @@ export default async function ConfirmPasswordRecovery({
           <form action={continuePasswordRecovery}>
             <input
               type="hidden"
-              name="confirmation_url"
-              value={confirmationUrl}
+              name="token_hash"
+              value={tokenHash}
             />
+            <input type="hidden" name="redirect_to" value={redirectTo} />
             <button className="button dark auth-submit">
               Continue to reset password
             </button>
