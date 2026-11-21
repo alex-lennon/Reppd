@@ -108,78 +108,39 @@ export async function sendBookingConfirmationEmails(
 ) {
   const duration = Math.round((new Date(booking.ends_at).getTime() - new Date(booking.starts_at).getTime()) / 60000);
   const date = `${ukLabel(booking.starts_at)} (UK time)`;
-  const details = (otherPersonLabel: "Athlete" | "Runner", otherPersonName: string) => [
-    ["SESSION", booking.title],
-    [otherPersonLabel.toUpperCase(), otherPersonName],
-    ["DATE & TIME", date],
-    ["DURATION", `${duration} minutes`],
-    ["AMOUNT PAID", money(booking.price_pence)],
-  ] as const;
-  const confirmation = (options: {
-    recipientName: string;
-    title: string;
-    intro: string;
-    otherPersonLabel: "Athlete" | "Runner";
-    otherPersonName: string;
-    note: string;
-  }) => {
-    const rows = details(options.otherPersonLabel, options.otherPersonName)
-      .map(([label, value]) => `<tr><td style="padding:12px 0;border-bottom:1px solid #383838;color:#a8a8a8;font:11px Arial,sans-serif;letter-spacing:1px;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:12px 0;border-bottom:1px solid #383838;color:#fff;font:15px Arial,sans-serif;text-align:right;">${escapeHtml(value)}</td></tr>`)
-      .join("");
-    const logo = `${siteUrl()}/images/reppd-crt-gold.png`;
-    const callUrl = escapeHtml(`${siteUrl()}/video/${booking.id}`);
-    const accountUrl = `${siteUrl()}/dashboard`;
-    const calendarUrl = new URL("/api/calendar", siteUrl());
-    calendarUrl.searchParams.set("title", `${booking.title} with ${booking.athlete_name}`);
-    calendarUrl.searchParams.set("start", booking.starts_at);
-    calendarUrl.searchParams.set("end", booking.ends_at);
-    calendarUrl.searchParams.set("description", `REPPD session with ${booking.athlete_name}. Join the private video call: ${booking.video_room_url}`);
-    calendarUrl.searchParams.set("location", booking.video_room_url);
-    const name = escapeHtml(options.recipientName);
-    const mono = "'Courier New', Courier, monospace";
-    const rowsHtml = details(options.otherPersonLabel, options.otherPersonName)
-      .map(([label, value]) => `<p style="margin:0 0 9px;color:#fff;font:16px/1.55 ${mono};"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</p>`)
-      .join("");
-    const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(options.title)}</title></head><body style="margin:0;padding:0;background:#000;color:#fff;"><div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(options.intro)}</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#000" style="width:100%;background:#000;"><tr><td align="center" style="padding:32px 16px 0;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;"><tr><td align="center" style="padding:0 0 46px;"><img src="${logo}" width="220" alt="REPPD" style="display:block;width:220px;max-width:60%;height:auto;border:0;"></td></tr><tr><td align="center" style="padding:0 12px 32px;"><h1 style="margin:0;color:#fff;font:700 36px/1.25 ${mono};text-align:center;">${escapeHtml(options.title === "BOOKING CONFIRMED" ? "Your booking is confirmed." : "You have a new booking.")}</h1></td></tr><tr><td align="center" style="padding:0 24px 34px;"><p style="margin:0;color:#fff;font:18px/1.6 ${mono};text-align:center;">Hi ${name}, ${escapeHtml(options.intro)}</p></td></tr><tr><td style="padding:0 24px 22px;">${rowsHtml}</td></tr><tr><td align="center" style="padding:12px 8px 34px;"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" style="padding:0 6px;"><a href="${callUrl}" style="display:inline-block;padding:18px 22px;background:#fff;color:#000;font:700 14px ${mono};letter-spacing:.3px;text-decoration:none;text-transform:uppercase;white-space:nowrap;">JOIN VIDEO CALL&nbsp;&nbsp;→</a></td><td align="center" style="padding:0 6px;"><a href="${escapeHtml(calendarUrl.toString())}" style="display:inline-block;padding:18px 22px;background:#fff;color:#000;font:700 14px ${mono};letter-spacing:.3px;text-decoration:none;text-transform:uppercase;white-space:nowrap;">ADD TO CALENDAR&nbsp;&nbsp;→</a></td></tr></table></td></tr><tr><td align="center" style="padding:0 24px 38px;"><p style="margin:0;color:#fff;font:15px/1.6 ${mono};text-align:center;">${escapeHtml(options.note)}<br><br><a href="${accountUrl}" style="color:#fff;text-decoration:underline;">Open your REPPD account</a></p></td></tr><tr><td align="center" style="padding:28px 16px 32px;border-top:1px solid #fff;color:#fff;font:14px/1.8 ${mono};text-align:center;"><p style="margin:0 0 8px;">REPPD</p><a href="${siteUrl()}" style="color:#fff;text-decoration:underline;">reppd.xyz</a></td></tr></table></td></tr></table></body></html>`;
-    const text = [
-      options.title,
-      `Hi ${options.recipientName}, ${options.intro}`,
-      ...details(options.otherPersonLabel, options.otherPersonName).map(([label, value]) => `${label}: ${value}`),
-      `Join your private video call: ${booking.video_room_url}`,
-      `Add to calendar: ${calendarUrl.toString()}`,
-      `Open your REPPD account: ${accountUrl}`,
-      options.note,
-    ].join("\n\n");
-    return { html, text };
-  };
-  const buyerEmailContent = confirmation({
-    recipientName: booking.runner_name,
-    title: "BOOKING CONFIRMED",
-    intro: `your session with ${booking.athlete_name} is confirmed.`,
-    otherPersonLabel: "Athlete",
-    otherPersonName: booking.athlete_name,
-    note: "Your athlete can cancel or decline the booking. If that happens, you will receive a full refund.",
+  const calendarUrl = new URL("/api/calendar", siteUrl());
+  calendarUrl.searchParams.set("title", `${booking.title} with ${booking.athlete_name}`);
+  calendarUrl.searchParams.set("start", booking.starts_at);
+  calendarUrl.searchParams.set("end", booking.ends_at);
+  calendarUrl.searchParams.set("description", `REPPD session with ${booking.athlete_name}. Join the private video call: ${booking.video_room_url}`);
+  calendarUrl.searchParams.set("location", booking.video_room_url);
+  const details = (otherPersonLabel: "Athlete" | "Runner", otherPersonName: string): EmailDetail[] => [
+    { label: "Session", value: booking.title },
+    { label: otherPersonLabel, value: otherPersonName },
+    { label: "Date and time", value: date },
+    { label: "Duration", value: `${duration} minutes` },
+    { label: "Amount paid", value: money(booking.price_pence) },
+  ];
+  const commonActions = [
+    { label: "JOIN VIDEO CALL", href: `${siteUrl()}/video/${booking.id}` },
+    { label: "ADD TO CALENDAR", href: calendarUrl.toString() },
+  ];
+  const buyer = sendBrandedEmail(buyerEmail, `REPPD booking confirmed — ${booking.athlete_name}`, {
+    preview: `Your session with ${booking.athlete_name} is confirmed.`,
+    title: "Your booking is confirmed.",
+    greeting: `Hi ${booking.runner_name}, your session with ${booking.athlete_name} is confirmed.`,
+    paragraphs: ["Your athlete can cancel or decline the booking. If that happens, you will receive a full refund."],
+    details: details("Athlete", booking.athlete_name),
+    actions: commonActions,
   });
-  const athleteEmailContent = confirmation({
-    recipientName: booking.athlete_name,
-    title: "NEW BOOKING",
-    intro: `you have a new booking with ${booking.runner_name}.`,
-    otherPersonLabel: "Runner",
-    otherPersonName: booking.runner_name,
-    note: "This booking is confirmed immediately. You can cancel or decline it from your athlete dashboard; the buyer will receive a full refund.",
+  const athlete = sendBrandedEmail(athleteEmail, `New REPPD booking — ${booking.runner_name}`, {
+    preview: `You have a new booking with ${booking.runner_name}.`,
+    title: "You have a new booking.",
+    greeting: `Hi ${booking.athlete_name}, you have a new booking with ${booking.runner_name}.`,
+    paragraphs: ["This booking is confirmed immediately. You can cancel or decline it from your athlete dashboard; the buyer will receive a full refund."],
+    details: details("Runner", booking.runner_name),
+    actions: commonActions,
   });
-  const buyer = sendEmail(
-    buyerEmail,
-    `REPPD booking confirmed — ${booking.athlete_name}`,
-    buyerEmailContent.html,
-    buyerEmailContent.text,
-  );
-  const athlete = sendEmail(
-    athleteEmail,
-    `New REPPD booking — ${booking.runner_name}`,
-    athleteEmailContent.html,
-    athleteEmailContent.text,
-  );
   const results = await Promise.all([buyer, athlete]);
   return results.every(Boolean);
 }
