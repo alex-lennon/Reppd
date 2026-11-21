@@ -2621,6 +2621,27 @@ main {
 .auth-form-wrap .form-notice,
 .auth-form-wrap .form-success { margin: 0; padding: 12px 14px; border: 1px solid rgba(255,255,255,.25); border-radius: 14px; background: rgba(255,255,255,.045); color: #fff; font-size: 13px; }
 
+/* Password request/update screens contain only the recovery flow. */
+.password-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100svh;
+}
+.password-content {
+  width: min(100%, 960px);
+  min-height: calc(100svh - 48px);
+  margin: 0 auto;
+  border-left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(28px, 8vw, 96px) clamp(24px, 7vw, 90px);
+}
+.password-form-wrap {
+  width: min(100%, 560px);
+  margin: clamp(36px, 8vh, 88px) auto 0;
+}
+
 .app-discovery-page .directory-tools {
   justify-content: space-between;
   align-items: center;
