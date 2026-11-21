@@ -6,21 +6,37 @@ import { supabase } from '@/lib/supabase';
 import { colors } from '@/theme';
 
 export default function AuthCallbackScreen() {
-  const { code, next } = useLocalSearchParams<{ code?: string; next?: string }>();
+  const { code, token_hash: tokenHash, type, next } = useLocalSearchParams<{
+    code?: string;
+    next?: string;
+    token_hash?: string;
+    type?: string;
+  }>();
   const router = useRouter();
   const handled = useRef(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (handled.current) return;
-    if (typeof code !== 'string' || !code) {
+    const hasCode = typeof code === 'string' && !!code;
+    const hasRecoveryToken =
+      next === 'update-password' &&
+      type === 'recovery' &&
+      typeof tokenHash === 'string' &&
+      !!tokenHash;
+    if (!hasCode && !hasRecoveryToken) {
       setError('This email link is incomplete or has expired. Request a new one and open it on this phone.');
       return;
     }
     handled.current = true;
     void (async () => {
       try {
-        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+        const { error: exchangeError } = hasCode
+          ? await supabase.auth.exchangeCodeForSession(code!)
+          : await supabase.auth.verifyOtp({
+              token_hash: tokenHash!,
+              type: 'recovery',
+            });
         if (exchangeError) {
           setError('This email link has expired or was already used. Request a new link and open it on this phone.');
           return;
@@ -30,7 +46,7 @@ export default function AuthCallbackScreen() {
         setError('We could not connect to confirm this link. Check your connection and request a new one if it has expired.');
       }
     })();
-  }, [code, next, router]);
+  }, [code, next, router, tokenHash, type]);
 
   return <AppScreen>
     <Wordmark /><Eyebrow>SECURE ACCOUNT LINK</Eyebrow>

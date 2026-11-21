@@ -177,6 +177,12 @@ export async function continuePasswordRecovery(form: FormData): Promise<never> {
     returnUrl.searchParams.get("next") === "update-password";
   if (!websiteReturn && !mobileReturn) return fail();
 
+  if (mobileReturn) {
+    returnUrl.searchParams.set("token_hash", tokenHash);
+    returnUrl.searchParams.set("type", "recovery");
+    redirect(returnUrl.toString());
+  }
+
   if (!accountsEnabled()) return fail();
   const client = await accountClient();
   const { error } = await client.auth.verifyOtp({
@@ -184,7 +190,7 @@ export async function continuePasswordRecovery(form: FormData): Promise<never> {
     type: "recovery",
   });
   if (error) return fail();
-  redirect(returnUrl.toString());
+  redirect("/update-password");
 }
 
 export async function finishAthleteSignup(
