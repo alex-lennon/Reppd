@@ -7,4 +7,4 @@ These files mirror the live templates in the `REPPD Website` Supabase project (`
 - `recovery.html`: reset password
 - `password-changed.html`: password changed notification
 
-Action links use Supabase's `{{ .ConfirmationURL }}` for account confirmation, invitations, and password recovery. The website's recovery request redirects through `/auth/callback?next=/update-password`; the callback verifies the recovery token before opening the password form. The password-changed notice links to `{{ .SiteURL }}/forgot-password`.
+Action links use Supabase's `{{ .ConfirmationURL }}` for account confirmation and invitations. Password recovery wraps that one-time URL in `/auth/recovery`; opening the wrapper only displays a confirmation step, and the user button then forwards to Supabase for verification. This prevents email security scanners from consuming the one-time recovery link while it preserves the website and mobile redirect supplied to Supabase. The password-changed notice links to `{{ .SiteURL }}/forgot-password`.

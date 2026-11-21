@@ -143,6 +143,60 @@ export async function requestPasswordReset(
   }
 }
 
+export async function continuePasswordRecovery(form: FormData): Promise<never> {
+  const fail = (): never => redirect("/forgot-password?reset=failed");
+  const confirmationValue = form.get("confirmation_url");
+  const supabaseValue = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const siteValue = process.env.REPPD_SITE_URL;
+  if (
+    typeof confirmationValue !== "string" ||
+    confirmationValue.length > 4096 ||
+    !supabaseValue ||
+    !siteValue
+  )
+    fail();
+
+  let confirmationUrl: URL;
+  try {
+    confirmationUrl = new URL(confirmationValue);
+  } catch {
+    fail();
+  }
+
+  const redirectTo = confirmationUrl.searchParams.get("redirect_to");
+  if (!redirectTo) fail();
+
+  let returnUrl: URL;
+  try {
+    returnUrl = new URL(redirectTo);
+  } catch {
+    fail();
+  }
+
+  const supabaseUrl = new URL(supabaseValue);
+  const siteUrl = new URL(siteValue);
+
+  const websiteReturn =
+    returnUrl.origin === siteUrl.origin &&
+    returnUrl.pathname === "/auth/callback" &&
+    returnUrl.searchParams.get("next") === "/update-password";
+  const mobileReturn =
+    returnUrl.protocol === "reppd:" &&
+    returnUrl.hostname === "auth" &&
+    returnUrl.pathname === "/callback" &&
+    returnUrl.searchParams.get("next") === "update-password";
+  if (
+    confirmationUrl.origin !== supabaseUrl.origin ||
+    confirmationUrl.pathname !== "/auth/v1/verify" ||
+    confirmationUrl.searchParams.get("type") !== "recovery" ||
+    !confirmationUrl.searchParams.get("token") ||
+    (!websiteReturn && !mobileReturn)
+  )
+    fail();
+
+  redirect(confirmationUrl.toString());
+}
+
 export async function finishAthleteSignup(
   _state: FormResult,
   form: FormData,
