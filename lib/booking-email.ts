@@ -307,6 +307,32 @@ export async function sendBookingCancellationEmails(
   return (await Promise.all([buyer, athlete])).every(Boolean);
 }
 
+export async function sendRescheduleEmail(
+  to: string,
+  recipientName: string,
+  otherName: string,
+  title: string,
+  startsAt: string,
+  kind: "request" | "accepted" | "declined",
+) {
+  const message = kind === "request"
+    ? `${otherName} has asked to move your session to the time below. Your current booking remains in place until you respond.`
+    : kind === "accepted"
+      ? `Your session time has been changed as requested by ${otherName}.`
+      : `${otherName} declined the proposed time. Your original booking is still in place.`;
+  return sendBrandedEmail(to, `REPPD time change ${kind} — ${title}`, {
+    preview: message,
+    title: kind === "request" ? "Time change requested." : `Time change ${kind}.`,
+    greeting: `Hi ${recipientName},`,
+    paragraphs: [message],
+    details: [
+      { label: "Session", value: title },
+      { label: "Proposed time", value: `${ukLabel(startsAt)} (UK time)` },
+    ],
+    actions: [{ label: "OPEN YOUR BOOKINGS", href: `${siteUrl()}/bookings` }],
+  });
+}
+
 export async function sendBookingExpiredEmails(
   booking: BookingNotification,
   buyerEmail: string,

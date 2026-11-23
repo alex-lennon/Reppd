@@ -11,6 +11,7 @@ import { LocalDateTime } from "./local-time";
 import { dailyJoinAvailableAt } from "@/lib/daily-time";
 import { VideoCallAccess } from "@/components/video-call-access";
 import { ManageBookingLink } from "@/components/manage-booking-link";
+import { RescheduleForm, RescheduleResponse } from "@/components/reschedule-form";
 import {
   ensureBookingConfirmationEmail,
   ensureBookingVideoRoom,
@@ -133,7 +134,7 @@ export async function BookingList({
           ? "Manage confirmed sessions booked with you."
           : perspective === "all"
           ? "Sessions booked with you and sessions you’ve booked with athletes."
-          : "Review the sessions you have booked with athletes. Need to change something? Email alexlennon1500@gmail.com."}
+          : "Review your sessions, request a different time, or manage a cancellation."}
       </p>
       {!visibleBookings.length && (
         <p>
@@ -211,6 +212,22 @@ export async function BookingList({
           {b.status === "confirmed" && (
             <a href={`/bookings/${b.id}/calendar`}>Add to calendar ↗</a>
           )}
+          {!callsOnly && b.status === "confirmed" && b.reschedule_requested_by && b.reschedule_starts_at && (
+            <section aria-label="Time change request">
+              <p>
+                {b.reschedule_requested_by === user.id
+                  ? "Time change request awaiting the other participant: "
+                  : "Time change requested. Proposed time: "}
+                <LocalDateTime value={b.reschedule_starts_at} />
+              </p>
+              {b.reschedule_requested_by !== user.id && new Date(b.starts_at) > new Date() && (
+                <>
+                  <RescheduleResponse bookingId={b.id} accept />
+                  <RescheduleResponse bookingId={b.id} accept={false} />
+                </>
+              )}
+            </section>
+          )}
           {bookingPerspective === "runner" &&
             b.status === "confirmed" &&
             new Date(b.starts_at) < new Date() && (
@@ -226,6 +243,9 @@ export async function BookingList({
             ["requested", "confirmed"].includes(b.status) && (
               <>
                 <ManageBookingLink bookingId={b.id} />
+                {!callsOnly && b.status === "confirmed" && b.payment_status === "paid" && !b.reschedule_requested_by && (
+                  <RescheduleForm bookingId={b.id} />
+                )}
                 {bookingPerspective === "athlete" && b.status === "requested" && (
                   <>
                     <AccountForm action={changeBooking} submit="Confirm time">
