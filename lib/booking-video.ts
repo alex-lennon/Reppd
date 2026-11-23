@@ -1,6 +1,7 @@
 import { adminClient } from "@/lib/supabase/admin";
 import { createDailyRoom, dailyRoomUrl } from "@/lib/daily";
 import { sendBookingConfirmationEmails } from "@/lib/booking-email";
+import { sendAthleteBookingSms } from "@/lib/booking-sms";
 
 type BookingVideo = {
   id: string;
@@ -51,6 +52,13 @@ export async function ensureBookingConfirmationEmail(
   booking: BookingVideo,
   videoRoomUrl: string | null,
 ) {
+  if (booking.id && booking.athlete_id && booking.runner_name && booking.title && booking.starts_at) {
+    try {
+      await sendAthleteBookingSms(booking);
+    } catch {
+      // A text delivery issue must not interrupt payment confirmation or email.
+    }
+  }
   if (
     !videoRoomUrl ||
     booking.confirmation_email_sent_at ||
