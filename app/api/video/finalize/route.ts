@@ -20,9 +20,10 @@ export async function POST(request: Request) {
     if (!user) return json({ error: "Sign in again to save your meeting notes." }, 401);
     const input = await request.json().catch(() => null);
     if (!input || typeof input !== "object") return json({ error: "The meeting notes could not be prepared." }, 400);
-    const { bookingId, transcript } = input as { bookingId?: unknown; transcript?: unknown };
+    const { bookingId, transcript, transcriptUnavailable } = input as { bookingId?: unknown; transcript?: unknown; transcriptUnavailable?: unknown };
     if (typeof bookingId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookingId)
-      || typeof transcript !== "string" || transcript.trim().length < 20 || transcript.length > 200_000) return json({ error: "There is not enough transcript to summarize." }, 400);
+      || (typeof transcript !== "string" && transcriptUnavailable !== true)
+      || (typeof transcript === "string" && transcript.length > 200_000)) return json({ error: "The meeting notes could not be prepared." }, 400);
 
     const db = adminClient();
     const { data: booking, error } = await db.from("bookings")
@@ -33,6 +34,13 @@ export async function POST(request: Request) {
     if (booking.status !== "confirmed" || booking.payment_status !== "paid" || booking.athlete_transcription_consent !== true || booking.runner_transcription_consent !== true)
       return json({ error: "Both participants must agree before meeting notes can be created." }, 403);
     if (booking.summary_status === "ready") return json({ ready: true });
+    if (transcriptUnavailable === true || typeof transcript !== "string" || transcript.trim().length < 20) {
+      if (booking.summary_status === "processing") return json({ processing: true });
+      const { error: unavailableError } = await db.from("bookings").update({ summary_status: "failed" })
+        .eq("id", bookingId).in("summary_status", ["not_started", "failed"]);
+      if (unavailableError) return json({ error: "Meeting notes are temporarily unavailable." }, 503);
+      return json({ error: "A call transcript was not available to create notes." }, 422);
+    }
     const { data: claimed, error: claimError } = await db.from("bookings").update({ summary_status: "processing" })
       .eq("id", bookingId).in("summary_status", ["not_started", "failed"]).select("id").maybeSingle();
     if (claimError) return json({ error: "Meeting notes are temporarily unavailable." }, 503);

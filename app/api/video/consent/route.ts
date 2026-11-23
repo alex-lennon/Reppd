@@ -4,6 +4,30 @@ import { adminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
+export async function GET(request: Request) {
+  try {
+    const client = await accountClient();
+    const { data: { user } } = await client.auth.getUser();
+    if (!user) return NextResponse.json({ error: "Sign in again to continue." }, { status: 401 });
+    const bookingId = new URL(request.url).searchParams.get("bookingId");
+    if (!bookingId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookingId)) {
+      return NextResponse.json({ error: "Your session could not be loaded." }, { status: 400 });
+    }
+    const { data: booking, error } = await adminClient().from("bookings")
+      .select("athlete_id,runner_id,athlete_transcription_consent,runner_transcription_consent")
+      .eq("id", bookingId).maybeSingle();
+    if (error) return NextResponse.json({ error: "Your session could not be loaded." }, { status: 503 });
+    if (!booking || ![booking.athlete_id, booking.runner_id].includes(user.id)) {
+      return NextResponse.json({ error: "This session is unavailable." }, { status: 404 });
+    }
+    return NextResponse.json({ bothConsented: booking.athlete_transcription_consent === true && booking.runner_transcription_consent === true }, {
+      headers: { "Cache-Control": "no-store" },
+    });
+  } catch {
+    return NextResponse.json({ error: "Your session could not be loaded." }, { status: 503 });
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const client = await accountClient();

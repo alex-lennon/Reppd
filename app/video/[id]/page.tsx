@@ -40,7 +40,7 @@ export default async function VideoCall({ params }: { params: Promise<{ id: stri
   return (
     <section className="app-page app-video-call-page">
       <div className="app-page-heading"><p className="app-eyebrow">YOUR REPPD SESSION</p><h1>{booking.title}</h1><p>Calls are not audio or video recorded. Optional transcription and AI takeaways start only when both participants agree before the call. If a participant does not join, leave the call and contact <a href="mailto:alexlennon1500@gmail.com">REPPD support</a>.</p></div>
-      <div className="app-panel"><VideoRoom roomUrl={booking.video_room_url} token={token} bookingId={booking.id} hasConsented={booking.athlete_id === user.id ? booking.athlete_transcription_consent : booking.runner_transcription_consent} /></div>
+      <div className="app-panel"><VideoRoom roomUrl={booking.video_room_url} token={token} bookingId={booking.id} hasConsented={booking.athlete_id === user.id ? booking.athlete_transcription_consent : booking.runner_transcription_consent} bothConsented={booking.athlete_transcription_consent === true && booking.runner_transcription_consent === true} /></div>
     </section>
   );
 }
