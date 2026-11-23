@@ -83,9 +83,9 @@ export async function createDailyToken({
         nbf,
         exp,
         eject_at_token_exp: true,
-        auto_start_transcription: false,
         ...(transcriptionEnabled ? {
-          auto_start_transcription: true,
+          // Prebuilt auto-start requires an owner token. Grant a transcription
+          // admin token instead; the client starts it only after mutual consent.
           permissions: { canAdmin: ["transcription"] },
         } : {}),
         enable_recording_ui: false,
