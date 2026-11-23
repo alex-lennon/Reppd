@@ -8,11 +8,13 @@ import { beginSessionCheckout, reserveSession } from "@/app/book/[id]/actions";
 import type { FormResult } from "@/app/auth/actions";
 import { LocalDateTime, LocalTime } from "./local-time";
 import { BrandLogo } from "@/components/brand-logo";
+import { isUnder16, londonToday } from "@/lib/age";
 export function BookingCalendar({
   slots,
   session,
   price,
   signedIn,
+  initialBirthDate,
   initialStart,
   from,
   offset,
@@ -26,6 +28,7 @@ export function BookingCalendar({
   session: string;
   price: number;
   signedIn: boolean;
+  initialBirthDate: string;
   initialStart: string;
   from: string;
   offset: number;
@@ -51,9 +54,11 @@ export function BookingCalendar({
   const [step, setStep] = useState<"choose" | "review">("choose");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [minorSupervisionConfirmed, setMinorSupervisionConfirmed] = useState(false);
+  const [birthDate, setBirthDate] = useState(initialBirthDate);
   const [clip, setClip] = useState<File | null>(null);
   const [clipError, setClipError] = useState("");
   const [clipPreview, setClipPreview] = useState("");
+  const under16 = isUnder16(birthDate);
   const clipInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!clip) { setClipPreview(""); return; }
@@ -111,19 +116,21 @@ export function BookingCalendar({
             <input type="hidden" name="session" value={session} />
             <input type="hidden" name="start" value={selected} />
             <input type="hidden" name="price" value={price} />
-            <label>WHAT’S YOUR GOAL? (OPTIONAL)<textarea name="goal" rows={3} maxLength={450} placeholder="A race, time or skill you’re working toward" /></label>
             <label>WHAT WOULD YOU LIKE TO ASK? (OPTIONAL)<textarea name="question" rows={4} maxLength={450} placeholder="The question you most want answered" /></label>
+            {!initialBirthDate && <label className="booking-birth-date">DATE OF BIRTH<input type="date" name="birth_date" max={londonToday()} value={birthDate} onChange={(event) => { setBirthDate(event.currentTarget.value); setMinorSupervisionConfirmed(false); }} required /><small>We use this to show the right call-safety information.</small></label>}
+            {under16 && <div className="booking-safety-notice" role="note"><strong>YOU’RE UNDER 16</strong><p>A parent must be with you for the entire call.</p></div>}
             <div className="booking-clip-field">
               {/* Clips upload directly after reservation; omit a form name so video bytes never enter the booking Server Action. */}
-              <label className="booking-clip-upload"><input ref={clipInput} type="file" accept="video/mp4,video/quicktime,.mp4,.mov" onChange={(event) => { const file = event.currentTarget.files?.[0] ?? null; setClipError(""); if (!file) { setClip(null); return; } if (!["video/mp4", "video/quicktime"].includes(file.type.toLowerCase()) || !/\.(mp4|mov)$/i.test(file.name)) { event.currentTarget.value = ""; setClip(null); setClipError("Choose an MP4 or MOV video."); return; } if (file.size > 50 * 1024 * 1024) { event.currentTarget.value = ""; setClip(null); setClipError("Choose a video under 50 MB."); return; } setClip(file); }} />ADD A RACE OR TRAINING CLIP</label>
-              {clip && clipPreview && <div className="booking-clip-preview"><video src={clipPreview} controls playsInline aria-label="Preview of your selected training clip" onLoadedMetadata={(event) => { if (event.currentTarget.duration > 60) { if (clipInput.current) clipInput.current.value = ""; setClip(null); setClipError("Choose a video that is 60 seconds or shorter."); } }} /><span>{clip.name}</span><button type="button" onClick={() => { if (clipInput.current) clipInput.current.value = ""; setClip(null); setClipError(""); }}>REMOVE CLIP</button></div>}
+              <div className="booking-clip-heading"><strong>ADD A RACE OR TRAINING CLIP <span>OPTIONAL</span></strong><p>Share a short video to help your athlete prepare.</p></div>
+              <label className="booking-clip-upload"><input ref={clipInput} type="file" accept="video/mp4,video/quicktime,.mp4,.mov" aria-label="Choose a race or training clip" onChange={(event) => { const file = event.currentTarget.files?.[0] ?? null; setClipError(""); if (!file) { setClip(null); return; } if (!["video/mp4", "video/quicktime"].includes(file.type.toLowerCase()) || !/\.(mp4|mov)$/i.test(file.name)) { event.currentTarget.value = ""; setClip(null); setClipError("Choose an MP4 or MOV video."); return; } if (file.size > 50 * 1024 * 1024) { event.currentTarget.value = ""; setClip(null); setClipError("Choose a video under 50 MB."); return; } setClip(file); }} /><span className="booking-clip-button">CHOOSE VIDEO</span><span className="booking-clip-filename">{clip?.name || "No video selected"}</span></label>
+              {clip && clipPreview && <div className="booking-clip-preview"><video src={clipPreview} controls playsInline aria-label="Preview of your selected training clip" onLoadedMetadata={(event) => { if (event.currentTarget.duration > 60) { if (clipInput.current) clipInput.current.value = ""; setClip(null); setClipError("Choose a video that is 60 seconds or shorter."); } }} /><button type="button" onClick={() => { if (clipInput.current) clipInput.current.value = ""; setClip(null); setClipError(""); }}>REMOVE CLIP</button></div>}
               {clipError && <p className="booking-clip-error" role="alert">{clipError}</p>}
-              <small>OPTIONAL · MP4 OR MOV · UP TO 60 SECONDS AND 50 MB · VISIBLE ONLY TO YOU AND YOUR ATHLETE</small>
+              <small>MP4 or MOV · up to 60 seconds and 50 MB · only you and your athlete can view it.</small>
             </div>
-            <p>{price === 0 ? "This session is free. No payment will be taken." : "Payment is taken securely by Stripe. If the athlete cancels or declines, you’ll receive a full refund."}</p>
-            <p><Link href="/terms">READ BOOKING TERMS ↗</Link> · <Link href="/privacy">READ PRIVACY NOTICE ↗</Link></p>
             <label className="check-label"><input type="checkbox" name="understood" value="yes" required checked={termsAccepted} onChange={(event) => setTermsAccepted(event.currentTarget.checked)} /><span>I accept the REPPD booking terms and understand that my booking is confirmed immediately. AI meeting notes are optional and will only be created if both people agree before the call.</span></label>
-            <label className="check-label"><input type="checkbox" name="minor_supervision_confirmed" value="yes" required checked={minorSupervisionConfirmed} onChange={(event) => setMinorSupervisionConfirmed(event.currentTarget.checked)} /><span>If I’m under 18, a parent, guardian or other responsible adult will be present with me throughout the call.</span></label>
+            {under16 && <label className="check-label booking-parent-confirm"><input type="checkbox" name="minor_supervision_confirmed" value="yes" required checked={minorSupervisionConfirmed} onChange={(event) => setMinorSupervisionConfirmed(event.currentTarget.checked)} /><span>I understand and confirm that a parent will be with me throughout the call.</span></label>}
+            <p className="booking-payment-note">{price === 0 ? "This session is free. No payment will be taken." : "Payment is taken securely by Stripe. If the athlete cancels or declines, you’ll receive a full refund."}</p>
+            <p className="booking-policy-links"><Link href="/terms">READ BOOKING TERMS ↗</Link> · <Link href="/privacy">READ PRIVACY NOTICE ↗</Link></p>
             <button className="booking-secondary-action" type="button" onClick={() => { setTermsAccepted(false); setMinorSupervisionConfirmed(false); setStep("choose"); }}>← CHANGE TIME</button>
           </BookingReviewForm>
         ) : (

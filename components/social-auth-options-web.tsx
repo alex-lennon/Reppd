@@ -3,7 +3,7 @@
 import { createBrowserClient } from "@supabase/ssr";
 import { useState } from "react";
 
-export function SocialAuthOptionsWeb({ next, signup = false, disabled = false }: { next: string; signup?: boolean; disabled?: boolean }) {
+export function SocialAuthOptionsWeb({ next, signup = false, birthDate = "", disabled = false }: { next: string; signup?: boolean; birthDate?: string; disabled?: boolean }) {
   const [busy, setBusy] = useState<"google" | "apple" | null>(null);
   const [error, setError] = useState("");
 
@@ -12,6 +12,14 @@ export function SocialAuthOptionsWeb({ next, signup = false, disabled = false }:
     setBusy(provider);
     setError("");
     try {
+      if (signup) {
+        const response = await fetch("/api/auth/pending-birth-date", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ birthDate }),
+        });
+        if (!response.ok) throw new Error("Enter your birth date before continuing.");
+      }
       if (provider === "apple") {
         const response = await fetch("/api/auth/apple-ready", { cache: "no-store" });
         const readiness = await response.json().catch(() => null) as { ready?: boolean; reason?: string } | null;

@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { mobileUser } from "@/lib/mobile-auth";
+import { isValidBirthDate } from "@/lib/age";
 
 export const dynamic = "force-dynamic";
 const json = (body: unknown, status = 200) =>
@@ -22,15 +23,16 @@ export async function POST(request: Request) {
   const input = body as Record<string, unknown>;
   const authorization = request.headers.get("authorization");
   const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
-  const { sessionId, startsAt, notes, expectedPricePence, requestKey } = input;
+  const { sessionId, startsAt, notes, expectedPricePence, requestKey, birthDate } = input;
   if (
     typeof sessionId !== "string" || !uuid.test(sessionId) ||
     typeof requestKey !== "string" || !uuid.test(requestKey) ||
     typeof startsAt !== "string" || !Number.isFinite(Date.parse(startsAt)) ||
     typeof notes !== "string" || notes.length > 1000 ||
     !Number.isSafeInteger(expectedPricePence) || Number(expectedPricePence) < 0 ||
-    input.termsAccepted !== true || input.minorSupervisionConfirmed !== true || !token
-  ) return json({ error: "Check the reservation details, accept the booking terms and confirm adult supervision if you are under 18." }, 400);
+    input.termsAccepted !== true || typeof input.minorSupervisionConfirmed !== "boolean" || !token ||
+    (birthDate !== undefined && (typeof birthDate !== "string" || !isValidBirthDate(birthDate)))
+  ) return json({ error: "Check the reservation details, birth date and booking terms." }, 400);
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -41,6 +43,22 @@ export async function POST(request: Request) {
     auth: { autoRefreshToken: false, persistSession: false },
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
+  const { data: member, error: memberError } = await client
+    .from("members")
+    .select("date_of_birth")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (memberError || !member)
+    return json({ error: "Your account details could not be loaded. Sign in again and try once more." }, 400);
+  if (!member.date_of_birth) {
+    if (typeof birthDate !== "string")
+      return json({ error: "Add your birth date before booking." }, 400);
+    const { error: birthDateError } = await client.rpc("set_my_birth_date", {
+      p_birth_date: birthDate,
+    });
+    if (birthDateError)
+      return json({ error: "Your birth date could not be saved. Please try again." }, 400);
+  }
   const { data, error } = await client.rpc("create_native_reservation", {
     p_session: sessionId,
     p_start: new Date(startsAt).toISOString(),

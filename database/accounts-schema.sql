@@ -9,6 +9,7 @@ create table public.members (
   full_name text not null default '' check (length(full_name) <= 100),
   role text not null default 'runner' check (role in ('runner','athlete')),
   bio text not null default '' check (length(bio) <= 2000),
+  date_of_birth date,
   created_at timestamptz not null default now()
 );
 alter table public.members enable row level security;
@@ -22,7 +23,12 @@ create policy own_member_update on public.members for update to authenticated us
 -- NEVER comes from raw_user_meta_data. Every public signup is a runner.
 create function private.create_member() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  insert into public.members(id,full_name) values (new.id,left(coalesce(new.raw_user_meta_data->>'full_name',''),100));
+  insert into public.members(id,full_name,date_of_birth) values (
+    new.id,
+    left(coalesce(new.raw_user_meta_data->>'full_name',''),100),
+    case when new.raw_user_meta_data->>'birth_date' ~ '^\d{4}-\d{2}-\d{2}$'
+      then (new.raw_user_meta_data->>'birth_date')::date else null end
+  );
   return new;
 end;
 $$;

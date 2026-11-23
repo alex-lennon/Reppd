@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { accountClient, accountsEnabled } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import { safeReturn } from "@/lib/booking";
+import { isValidBirthDate } from "@/lib/age";
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const tokenHash = request.nextUrl.searchParams.get("token_hash");
@@ -39,6 +40,15 @@ export async function GET(request: NextRequest) {
           })
         : { error: new Error("Missing authentication code") };
     if (!error) {
+      const pendingBirthDate = store.get("reppd_signup_birth_date")?.value;
+      if (pendingBirthDate && isValidBirthDate(pendingBirthDate)) {
+        const { error: birthDateError } = await client.rpc("set_my_birth_date", {
+          p_birth_date: pendingBirthDate,
+        });
+        store.delete("reppd_signup_birth_date");
+        if (birthDateError)
+          return NextResponse.redirect(new URL("/signup?birthdate=failed", origin));
+      }
       store.delete("reppd_return");
       return NextResponse.redirect(new URL(next, origin));
     }

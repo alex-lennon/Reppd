@@ -46,6 +46,13 @@ export default async function Book({
     throw new Error("The calendar could not be loaded. Please try again.");
   const account = accountsEnabled() ? await accountClient() : null;
   const user = account ? (await account.auth.getUser()).data.user : null;
+  const { data: member } = user
+    ? await account!
+        .from("members")
+        .select("date_of_birth")
+        .eq("id", user.id)
+        .maybeSingle()
+    : { data: null };
   return (
     <div className="page-wrap booking-page">
       <BookingCalendar
@@ -54,6 +61,7 @@ export default async function Book({
         session={id}
         price={session.pricePence}
         signedIn={!!user}
+        initialBirthDate={member?.date_of_birth || ""}
         initialStart={q.start || ""}
         from={from}
         offset={offset}

@@ -3102,6 +3102,32 @@ body { background-color: #000; }
 .booking-confirm-panel form .button.dark { width: 100%; min-height: 50px; justify-content: center; border-radius: 999px !important; background: #fff !important; color: #000 !important; }
 .booking-login-action { box-sizing: border-box; }
 .booking-confirm-panel > p { font-size: 13px; }
+.booking-birth-date small { color: rgba(255,255,255,.62); font-size: 11px; font-weight: 500; letter-spacing: 0; }
+.booking-safety-notice { display: grid; gap: 7px; padding: 16px 18px; border: 1px solid #c6a746; border-left-width: 5px; border-radius: 12px; background: rgba(198,167,70,.12); }
+.booking-safety-notice strong { color: #f0d783; font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 11px; letter-spacing: .1em; }
+.booking-safety-notice p { margin: 0; color: #fff; font-size: 15px; font-weight: 800; line-height: 1.4; }
+.booking-parent-confirm { padding: 12px 14px; border: 1px solid rgba(255,255,255,.3); border-radius: 10px; background: rgba(255,255,255,.045); }
+.booking-clip-field { display: grid; gap: 11px; padding: 16px; border: 1px solid rgba(255,255,255,.2); border-radius: 12px; background: rgba(255,255,255,.025); }
+.booking-clip-heading { display: grid; gap: 5px; }
+.booking-clip-heading strong { color: rgba(255,255,255,.9); font-size: 10px; font-weight: 900; letter-spacing: .07em; }
+.booking-clip-heading strong span { margin-left: 5px; color: rgba(255,255,255,.55); font-size: 9px; }
+.booking-clip-heading p { margin: 0; color: rgba(255,255,255,.63); font-size: 12px; font-weight: 500; letter-spacing: 0; line-height: 1.45; }
+.booking-confirm-panel label.booking-clip-upload { position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; margin: 0; cursor: pointer; }
+.booking-clip-upload input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.booking-clip-button { flex: 0 0 auto; display: inline-flex; min-height: 40px; align-items: center; justify-content: center; padding: 0 16px; border: 1px solid rgba(255,255,255,.75); border-radius: 999px; color: #fff; font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 9px; letter-spacing: .06em; }
+.booking-clip-upload:hover .booking-clip-button { background: #fff; color: #000; }
+.booking-clip-upload:focus-within .booking-clip-button { outline: 2px solid #e7cf7d; outline-offset: 3px; }
+.booking-clip-filename { min-width: 0; overflow: hidden; color: rgba(255,255,255,.63); font-size: 12px; font-weight: 500; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
+.booking-clip-field > small { color: rgba(255,255,255,.55); font-size: 10px; font-weight: 500; letter-spacing: 0; line-height: 1.45; }
+.booking-clip-preview { display: grid; gap: 8px; }
+.booking-clip-preview video { width: min(100%, 420px); max-height: 260px; border-radius: 8px; background: #111; }
+.booking-clip-preview button { justify-self: start; border: 0; background: transparent; color: #f0d783; font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 9px; letter-spacing: .06em; }
+.booking-clip-error { margin: 0; color: #ffb2b2; font-size: 12px; }
+.booking-payment-note { margin: 0; color: rgba(255,255,255,.62); font-size: 10px !important; font-weight: 500; line-height: 1.5; }
+.booking-policy-links { margin: 0; font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 9px !important; letter-spacing: .05em; }
+@media (max-width: 600px) {
+  .booking-confirm-panel label.booking-clip-upload { align-items: flex-start; flex-direction: column; gap: 8px; }
+}
 @media (max-width: 600px) {
   .booking-page { width: min(100% - 32px, 760px); padding-top: 20px; }
   .calendar-days { gap: 5px; }

@@ -11,36 +11,57 @@ import {
 import { adminClient } from "@/lib/supabase/admin";
 import { createDailyRoom, dailyRoomUrl } from "@/lib/daily";
 import { notifyBookingCancellation } from "@/lib/booking-notifications";
+import { isUnder16, isValidBirthDate } from "@/lib/age";
 export async function reserveSession(
   _: FormResult,
   form: FormData,
 ): Promise<FormResult> {
-  const { client } = await requireAccount();
+  const { client, user } = await requireAccount();
   let bookingId: string | null = null;
   try {
     const session = field(form, "session"),
       start = field(form, "start"),
-      goal = field(form, "goal", 450),
       question = field(form, "question", 450),
-      notes = [goal && `Goal: ${goal}`, question && `Question: ${question}`].filter(Boolean).join("\n\n").slice(0, 1000),
       price = Number(field(form, "price"));
+    const { data: member, error: memberError } = await client
+      .from("members")
+      .select("date_of_birth")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (memberError || !member)
+      return { error: "Your account details could not be loaded. Please refresh and try again." };
+    let birthDate = member.date_of_birth;
+    if (!birthDate) {
+      birthDate = field(form, "birth_date", 10);
+      if (!isValidBirthDate(birthDate))
+        return { error: "Enter a valid birth date. You must be at least 13 to book." };
+      const { error: birthDateError } = await client.rpc("set_my_birth_date", {
+        p_birth_date: birthDate,
+      });
+      if (birthDateError)
+        return { error: "Your birth date could not be saved. Please refresh and try again." };
+    }
+    if (!isValidBirthDate(birthDate))
+      return { error: "Your account birth date is invalid. Please contact REPPD support." };
+    const under16 = isUnder16(birthDate);
+    const notes = question ? `Question: ${question}` : "";
     if (
       !/^[0-9a-f-]{36}$/.test(session) ||
       !Number.isFinite(Date.parse(start)) ||
       !Number.isInteger(price) ||
       form.get("understood") !== "yes" ||
-      form.get("minor_supervision_confirmed") !== "yes"
+      (under16 && form.get("minor_supervision_confirmed") !== "yes")
     )
       return {
         error:
-          "Choose a time, accept the booking terms, and confirm that an adult will attend if you are under 18.",
+          "Choose a time and accept the booking terms. If you are under 16, confirm a parent will be with you throughout the call.",
       };
     const { data, error } = await client.rpc("reserve_session", {
       p_session: session,
       p_start: start,
       p_notes: notes,
       p_expected_price: price,
-      p_minor_supervision_confirmed: true,
+      p_minor_supervision_confirmed: under16,
     });
     if (error)
       return {

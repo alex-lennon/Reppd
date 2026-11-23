@@ -31,7 +31,7 @@ export default function SafetyPage() {
         If you are in immediate danger, contact local emergency services first.
       </p>
       <h2>Children and safeguarding</h2>
-      <p>Accounts are for people aged 13 and over. If you are 13–17, involve a parent or guardian in booking and ask them to help you decide what to share. Athletes must keep conversations professional: no sexual content, grooming, requests for secrecy, private off-platform contact, gifts in exchange for personal information or requests to meet a child alone. A parent or guardian should help supervise a younger user’s session. An athlete listing does not mean the athlete has a DBS check or safeguarding qualification.</p>
+      <p>Accounts are for people aged 13 and over. If your account birth date shows you are under 16, a parent must be with you for the entire call. Athletes must keep conversations professional: no sexual content, grooming, requests for secrecy, private off-platform contact, gifts in exchange for personal information or requests to meet a child alone. An athlete listing does not mean the athlete has a DBS check or safeguarding qualification.</p>
       <h2>Prohibited behaviour and content</h2>
       <p>Threats, stalking, bullying, discriminatory abuse, sexual harassment, exploitation, intimate-image abuse, child sexual abuse material, fraud, encouragement of violence and other illegal content are prohibited. Do not promote dangerous training, disordered eating, prohibited substances or self-harm. Do not record, screenshot or distribute someone’s private call or personal information without permission and a lawful basis.</p>
       <h2>How to report and what happens next</h2>

@@ -11,7 +11,7 @@ export default function PrivacyPage() {
       <p><strong>Controller:</strong> Alexander Lennon, trading as REPPD. Contact: <a href="mailto:alexlennon1500@gmail.com">alexlennon1500@gmail.com</a>. <strong>Business contact address:</strong> 71 to 75 Shelton Street, London, WC2H 9JQ.</p>
 
       <h2>Information we use</h2>
-      <p>We collect account details such as your name, email address, account role and sign-in identifiers; athlete profile details and photographs you choose to publish; session listings and availability; booking, payment and refund records; messages and general feedback you send to REPPD; and technical information such as device, browser, security and service logs.</p>
+      <p>We collect account details such as your name, email address, date of birth, account role and sign-in identifiers; athlete profile details and photographs you choose to publish; session listings and availability; booking, payment and refund records; messages and general feedback you send to REPPD; and technical information such as device, browser, security and service logs. We use your date of birth to apply the correct booking-safety requirements. It is self-declared and is not checked against identity documents.</p>
       <p>Payment card details are handled by Stripe. REPPD receives payment and payout status and related transaction identifiers, not your full card number. When you join a call, Daily processes call connection data. Calls are not audio or video recorded. Optional transcription starts only after both participants agree; Daily and Deepgram process live speech, and OpenAI processes the transcript to produce takeaways. REPPD stores the takeaways associated with the booking, not the raw transcript.</p>
 
       <h2>Why we use it and our legal bases</h2>
@@ -42,7 +42,7 @@ export default function PrivacyPage() {
       <h2>Information you need to provide</h2>
       <p>Account identifiers and the details needed to arrange and pay for a session are required to deliver that service. If you do not provide them, we cannot create the account or complete the booking. Optional profile details, preparation material and transcription consent are voluntary.</p>
       <h2>Children</h2>
-      <p>REPPD accounts are for people aged 13 or older. Children under 13 must not create accounts or provide personal information. If you believe a child under 13 has provided information to REPPD, contact us so we can investigate and delete it where appropriate. Users aged 13–17 should involve a parent or guardian when deciding whether to book or host a paid session.</p>
+      <p>REPPD accounts are for people aged 13 or older. Children under 13 must not create accounts or provide personal information. If you believe a child under 13 has provided information to REPPD, contact us so we can investigate and delete it where appropriate. If your account birth date shows you are under 16, a parent must be with you throughout every call booked through REPPD.</p>
 
       <h2>Automated decisions and security</h2>
       <p>We do not make decisions about you solely by automated processing that produce legal or similarly significant effects. We use reasonable technical and organizational safeguards, but no online service can guarantee absolute security.</p>

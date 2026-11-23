@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { authenticate } from "@/app/auth/actions";
 import { BrandLogo } from "@/components/brand-logo";
 import { SocialAuthOptionsWeb } from "@/components/social-auth-options-web";
+import { isValidBirthDate, londonToday } from "@/lib/age";
 export function AuthForm({
   mode,
   enabled = false,
@@ -20,7 +21,8 @@ export function AuthForm({
   const signup = mode === "signup";
   const [show, setShow] = useState(false);
   const [email, setEmail] = useState("");
-  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [birthDate, setBirthDate] = useState("");
+  const birthDateValid = isValidBirthDate(birthDate);
   const [emailLoginOpen, setEmailLoginOpen] = useState(confirmationFailed || passwordUpdated);
   const [state, action, pending] = useActionState(
     authenticate.bind(null, mode),
@@ -72,11 +74,9 @@ export function AuthForm({
               Password updated. You can log in now.
             </p>
           )}
-          {signup && <label className="auth-age-check"><input type="checkbox" checked={ageConfirmed} onChange={(event) => setAgeConfirmed(event.target.checked)} /> I confirm I am at least 13 years old.</label>}
-          <SocialAuthOptionsWeb next={next} signup={signup} disabled={!enabled || (signup && !ageConfirmed)} />
+          <SocialAuthOptionsWeb next={next} signup={signup} birthDate={birthDate} disabled={!enabled || (signup && !birthDateValid)} />
           <form action={action}>
             <input type="hidden" name="next" value={next} />
-            {signup && <input type="hidden" name="age_confirmed" value={ageConfirmed ? "yes" : "no"} />}
             {state.error && (
               <p role="alert" className="form-notice">
                 {state.error}
@@ -92,6 +92,22 @@ export function AuthForm({
                   required
                   disabled={!enabled || pending}
                 />
+              </label>
+            )}
+            {signup && (
+              <label>
+                Date of birth
+                <input
+                  name="birth_date"
+                  type="date"
+                  autoComplete="bday"
+                  max={londonToday()}
+                  value={birthDate}
+                  onChange={(event) => setBirthDate(event.target.value)}
+                  required
+                  disabled={!enabled || pending}
+                />
+                <small>You must be at least 13 to create an account.</small>
               </label>
             )}
             <label>

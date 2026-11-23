@@ -9,6 +9,8 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth';
 import { openReppdPath } from '@/lib/web';
 import { colors, spacing } from '@/theme';
+import { Field } from '@/components/account/field';
+import { isUnder16, isValidBirthDate } from '@/lib/age';
 
 function londonToday() {
   const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
@@ -37,10 +39,15 @@ export default function SessionTimesScreen() {
   const [busy, setBusy] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [minorSupervisionConfirmed, setMinorSupervisionConfirmed] = useState(false);
+  const [birthDate, setBirthDate] = useState<string | null>(null);
+  const [birthDateInput, setBirthDateInput] = useState('');
   const [bookingError, setBookingError] = useState<string | null>(null);
   const requestAttempt = useRef<{ startsAt: string; key: string } | null>(null);
   const today = useMemo(londonToday, []);
   const dates = useMemo(() => Array.from({ length: 7 }, (_, index) => { const date = new Date(today); date.setUTCDate(today.getUTCDate() + index); return date; }), [today]);
+  const effectiveBirthDate = birthDate || birthDateInput;
+  const under16 = isUnder16(effectiveBirthDate);
+  const birthDateValid = isValidBirthDate(effectiveBirthDate);
   const load = useCallback(async () => {
     setStatus('loading');
     try {
@@ -51,6 +58,14 @@ export default function SessionTimesScreen() {
     } catch { setStatus('error'); }
   }, [id, today]);
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    if (!user) { setBirthDate(null); return () => { active = false; }; }
+    void supabase.from('members').select('date_of_birth').eq('id', user.id).maybeSingle().then(({ data, error }) => {
+      if (active && !error) setBirthDate(data?.date_of_birth || null);
+    });
+    return () => { active = false; };
+  }, [user?.id]);
   const selectedSlot = slots.find((slot) => slot.starts_at === selected);
   const daysWithSlots = useMemo(() => new Set(slots.map((slot) => localDateKey(new Date(slot.starts_at)))), [slots]);
   const selectedDate = selectedSlot ? localDateKey(new Date(selectedSlot.starts_at)) : null;
@@ -67,7 +82,7 @@ export default function SessionTimesScreen() {
       router.push('/login');
       return;
     }
-    if (!termsAccepted || !minorSupervisionConfirmed) return;
+    if (!termsAccepted || !birthDateValid || (under16 && !minorSupervisionConfirmed)) return;
     setBusy(true);
     setBookingError(null);
     try {
@@ -91,7 +106,8 @@ export default function SessionTimesScreen() {
           expectedPricePence: session.price_pence,
           requestKey: requestAttempt.current.key,
           termsAccepted: true,
-          minorSupervisionConfirmed: true,
+          birthDate: birthDate ? undefined : birthDateInput,
+          minorSupervisionConfirmed: under16 && minorSupervisionConfirmed,
         }),
       });
       let payload: { bookingId?: unknown; error?: unknown; message?: unknown } = {};
@@ -145,6 +161,8 @@ export default function SessionTimesScreen() {
           <View style={styles.total}><Text style={styles.totalLabel}>TOTAL</Text><Text style={styles.totalPrice}>{money(session.price_pence)}</Text></View>
         </View>
         <Notice title="Before you book" body="Calls are not recorded or transcribed. AI notes are currently unavailable." />
+        {!birthDate && <Field label="Date of birth · YYYY-MM-DD" value={birthDateInput} onChangeText={(value) => { setBirthDateInput(value); setMinorSupervisionConfirmed(false); }} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" maxLength={10} />}
+        {under16 && <View style={styles.safetyNotice}><Text style={styles.safetyTitle}>YOU’RE UNDER 16</Text><Text style={styles.safetyText}>A parent must be with you for the entire call.</Text></View>}
         <View style={styles.policyLinks}>
           <Pressable accessibilityRole="link" onPress={() => void openReppdPath('/terms')}><Text style={styles.policyLink}>READ BOOKING TERMS ↗</Text></Pressable>
           <Pressable accessibilityRole="link" onPress={() => void openReppdPath('/privacy')}><Text style={styles.policyLink}>READ PRIVACY NOTICE ↗</Text></Pressable>
@@ -153,17 +171,17 @@ export default function SessionTimesScreen() {
           <View style={[styles.checkbox, termsAccepted && styles.checkboxChecked]}><Text style={styles.checkmark}>{termsAccepted ? '✓' : ''}</Text></View>
           <Text style={styles.consentText}>I accept the REPPD booking terms.</Text>
         </Pressable>
-        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: minorSupervisionConfirmed }} onPress={() => setMinorSupervisionConfirmed((value) => !value)} style={styles.consentRow}>
+        {under16 && <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: minorSupervisionConfirmed }} onPress={() => setMinorSupervisionConfirmed((value) => !value)} style={[styles.consentRow, styles.parentConsent]}>
           <View style={[styles.checkbox, minorSupervisionConfirmed && styles.checkboxChecked]}><Text style={styles.checkmark}>{minorSupervisionConfirmed ? '✓' : ''}</Text></View>
-          <Text style={styles.consentText}>If I’m under 18, a parent, guardian or other responsible adult will be present with me throughout the call.</Text>
-        </Pressable>
+          <Text style={styles.consentText}>I understand and confirm that a parent will be with me throughout the call.</Text>
+        </Pressable>}
         {authLoading ? <Notice title="Checking your account" body="Please wait while we confirm your sign-in." /> : !user ? <Notice title="Sign in to book" body="A REPPD account is required to reserve this session." action={<><ActionButton title="LOG IN" onPress={() => router.push('/login')} /><ActionButton title="CREATE AN ACCOUNT" onPress={() => router.push('/signup')} secondary /></>} /> : null}
         {bookingError && <Notice title="Booking unavailable" body={bookingError} />}
-        <ActionButton title={busy ? 'CREATING YOUR BOOKING…' : 'CONTINUE TO PAYMENT'} onPress={() => void continueToBooking()} busy={busy} disabled={authLoading || !user || !termsAccepted || !minorSupervisionConfirmed} />
+        <ActionButton title={busy ? 'CREATING YOUR BOOKING…' : 'CONTINUE TO PAYMENT'} onPress={() => void continueToBooking()} busy={busy} disabled={authLoading || !user || !birthDateValid || !termsAccepted || (under16 && !minorSupervisionConfirmed)} />
         <ActionButton title="CHANGE TIME" onPress={() => setStep('choose')} secondary disabled={busy} />
       </>}
     </>}
   </AppScreen>;
 }
 
-const styles = StyleSheet.create({ top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, back: { color: colors.ink, fontSize: 10, letterSpacing: 0.8, fontWeight: '900' }, summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.md }, avatar: { width: 66, height: 66, backgroundColor: colors.line }, summaryText: { gap: 4 }, name: { color: colors.ink, fontSize: 17, fontWeight: '900' }, sessionName: { color: colors.ink, fontSize: 14 }, meta: { color: colors.muted, fontSize: 10, fontWeight: '800', letterSpacing: 0.6 }, description: { color: colors.muted, fontSize: 14, lineHeight: 21 }, label: { color: colors.ink, fontSize: 10, fontWeight: '900', letterSpacing: 0.9 }, days: { flexDirection: 'row', gap: spacing.xs }, day: { borderWidth: 1, borderColor: colors.line, flex: 1, minHeight: 70, justifyContent: 'center', alignItems: 'center', gap: 5 }, dayActive: { backgroundColor: colors.ink, borderColor: colors.ink }, dayDisabled: { opacity: 0.35 }, dayName: { color: colors.muted, fontSize: 9, fontWeight: '800' }, dayNum: { color: colors.ink, fontSize: 18, fontWeight: '900' }, activeText: { color: colors.paper }, times: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }, time: { borderWidth: 1, borderColor: colors.line, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minWidth: 82, alignItems: 'center' }, timeActive: { borderColor: colors.ink, backgroundColor: colors.ink }, timeText: { color: colors.ink, fontWeight: '800' }, note: { color: colors.muted, fontSize: 11, lineHeight: 17, textAlign: 'center' }, reviewTitle: { color: colors.ink, fontSize: 32, lineHeight: 34, letterSpacing: -1, fontWeight: '900' }, reviewCard: { padding: spacing.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, gap: spacing.sm }, reviewLabel: { color: colors.muted, fontSize: 9, letterSpacing: 0.9, fontWeight: '900' }, reviewValue: { color: colors.ink, fontSize: 16, lineHeight: 22, fontWeight: '700', marginBottom: spacing.sm }, total: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderColor: colors.line, paddingTop: spacing.md }, totalLabel: { color: colors.ink, fontSize: 11, letterSpacing: 1, fontWeight: '900' }, totalPrice: { color: colors.red, fontSize: 24, fontWeight: '900' }, consentRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xs }, policyLinks: { flexDirection: 'row', gap: spacing.md }, policyLink: { color: colors.red, fontSize: 10, fontWeight: '900', letterSpacing: 0.4 }, checkbox: { width: 22, height: 22, borderWidth: 1, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }, checkboxChecked: { backgroundColor: colors.ink }, checkmark: { color: colors.paper, fontSize: 15, fontWeight: '900' }, consentText: { flex: 1, color: colors.ink, fontSize: 13, lineHeight: 19 } });
+const styles = StyleSheet.create({ top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, back: { color: colors.ink, fontSize: 10, letterSpacing: 0.8, fontWeight: '900' }, summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.md }, avatar: { width: 66, height: 66, backgroundColor: colors.line }, summaryText: { gap: 4 }, name: { color: colors.ink, fontSize: 17, fontWeight: '900' }, sessionName: { color: colors.ink, fontSize: 14 }, meta: { color: colors.muted, fontSize: 10, fontWeight: '800', letterSpacing: 0.6 }, description: { color: colors.muted, fontSize: 14, lineHeight: 21 }, label: { color: colors.ink, fontSize: 10, fontWeight: '900', letterSpacing: 0.9 }, days: { flexDirection: 'row', gap: spacing.xs }, day: { borderWidth: 1, borderColor: colors.line, flex: 1, minHeight: 70, justifyContent: 'center', alignItems: 'center', gap: 5 }, dayActive: { backgroundColor: colors.ink, borderColor: colors.ink }, dayDisabled: { opacity: 0.35 }, dayName: { color: colors.muted, fontSize: 9, fontWeight: '800' }, dayNum: { color: colors.ink, fontSize: 18, fontWeight: '900' }, activeText: { color: colors.paper }, times: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }, time: { borderWidth: 1, borderColor: colors.line, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minWidth: 82, alignItems: 'center' }, timeActive: { borderColor: colors.ink, backgroundColor: colors.ink }, timeText: { color: colors.ink, fontWeight: '800' }, note: { color: colors.muted, fontSize: 11, lineHeight: 17, textAlign: 'center' }, reviewTitle: { color: colors.ink, fontSize: 32, lineHeight: 34, letterSpacing: -1, fontWeight: '900' }, reviewCard: { padding: spacing.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, gap: spacing.sm }, reviewLabel: { color: colors.muted, fontSize: 9, letterSpacing: 0.9, fontWeight: '900' }, reviewValue: { color: colors.ink, fontSize: 16, lineHeight: 22, fontWeight: '700', marginBottom: spacing.sm }, total: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderColor: colors.line, paddingTop: spacing.md }, totalLabel: { color: colors.ink, fontSize: 11, letterSpacing: 1, fontWeight: '900' }, totalPrice: { color: colors.red, fontSize: 24, fontWeight: '900' }, safetyNotice: { gap: spacing.xs, padding: spacing.md, borderWidth: 1, borderColor: colors.red, backgroundColor: colors.white }, safetyTitle: { color: colors.red, fontSize: 10, fontWeight: '900', letterSpacing: 1 }, safetyText: { color: colors.ink, fontSize: 15, lineHeight: 21, fontWeight: '900' }, consentRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xs }, parentConsent: { padding: spacing.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white }, policyLinks: { flexDirection: 'row', gap: spacing.md }, policyLink: { color: colors.red, fontSize: 10, fontWeight: '900', letterSpacing: 0.4 }, checkbox: { width: 22, height: 22, borderWidth: 1, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }, checkboxChecked: { backgroundColor: colors.ink }, checkmark: { color: colors.paper, fontSize: 15, fontWeight: '900' }, consentText: { flex: 1, color: colors.ink, fontSize: 13, lineHeight: 19 } });
