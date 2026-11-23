@@ -331,6 +331,42 @@
 .profile :global(.profile-photo > img) {
   filter: none;
 }
+.profile :global(.profile-gallery) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.profile :global(.profile-gallery img) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #111;
+}
+.profile :global(.profile-video) {
+  display: block;
+  width: 100%;
+  max-height: 520px;
+  background: #111;
+}
+.profile :global(.profile-ask-about) {
+  padding: 22px 0;
+  border-top: 1px solid #41413b;
+  border-bottom: 1px solid #41413b;
+}
+.profile :global(.profile-ask-about h2) {
+  margin: 0 0 12px;
+  color: #b8b8ae;
+  font-family: "TTInterphasesProMonoTrialBold", monospace;
+  font-size: 11px;
+  letter-spacing: .08em;
+}
+.profile :global(.profile-ask-about p) {
+  margin: 0;
+  color: #f1f0e9;
+  font-size: 16px;
+  line-height: 1.55;
+}
 .profileBookingCta {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

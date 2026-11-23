@@ -14,7 +14,8 @@ export async function saveAthleteProfile(
     const display_name = field(form, "display_name", 100),
       bio = field(form, "bio", 2000),
       location = field(form, "location", 100),
-      headline = field(form, "headline", 160);
+      headline = field(form, "headline", 160),
+      ask_about = field(form, "ask_about", 1000);
     const achievements = field(form, "achievements", 2000)
       .split("\n")
       .map((s) => s.trim())
@@ -27,7 +28,7 @@ export async function saveAthleteProfile(
       };
     const { data: existing, error: readError } = await client
       .from("athlete_profiles")
-      .select("photo_path,events")
+      .select("photo_path,events,gallery_paths,profile_video_path")
       .eq("athlete_id", user.id)
       .maybeSingle();
     if (readError) return { error: "Your profile could not be loaded." };
@@ -48,10 +49,47 @@ export async function saveAthleteProfile(
       if (
         !["jpg", "png", "webp"].includes(extension || "") ||
         typeof contentType !== "string" ||
-        !["image/jpeg", "image/png", "image/webp"].includes(contentType)
+        !["image/jpeg", "image/png", "image/webp"].includes(contentType) ||
+        Number(photo.metadata?.size) > 10 * 1024 * 1024
       )
         return { error: "Choose a JPG, PNG or WebP photo." };
       photo_path = submittedPhotoPath;
+    }
+    let gallery_paths: string[];
+    try {
+      const raw = form.get("gallery_paths");
+      gallery_paths = typeof raw === "string" ? JSON.parse(raw) : [];
+    } catch {
+      return { error: "Your profile photos could not be read." };
+    }
+    if (
+      !Array.isArray(gallery_paths) ||
+      gallery_paths.length > 5 ||
+      gallery_paths.some((path) => typeof path !== "string") ||
+      new Set(gallery_paths).size !== gallery_paths.length
+    ) return { error: "Choose up to five different profile photos." };
+    for (const path of gallery_paths) {
+      const extension = path.split(".").pop();
+      if (!path.startsWith(`${user.id}/`) || !["jpg", "png", "webp"].includes(extension || ""))
+        return { error: "Choose profile photos uploaded to your account." };
+      const filename = path.slice(user.id.length + 1);
+      const { data: photos, error } = await client.storage.from("athlete-photos").list(user.id, { search: filename });
+      const photo = photos?.find((item) => item.name === filename);
+      if (error || !photo || !["image/jpeg", "image/png", "image/webp"].includes(String(photo.metadata?.mimetype)) || Number(photo.metadata?.size) > 10 * 1024 * 1024)
+        return { error: "Upload valid JPG, PNG or WebP photos under 10 MB." };
+    }
+    const submittedVideoPath = field(form, "profile_video_path", 200);
+    let profile_video_path = submittedVideoPath;
+    if (submittedVideoPath) {
+      const extension = submittedVideoPath.split(".").pop();
+      if (!submittedVideoPath.startsWith(`${user.id}/`) || !["mp4", "mov"].includes(extension || ""))
+        return { error: "Choose a profile video uploaded to your account." };
+      const filename = submittedVideoPath.slice(user.id.length + 1);
+      const { data: videos, error } = await client.storage.from("athlete-profile-videos").list(user.id, { search: filename });
+      const video = videos?.find((item) => item.name === filename);
+      if (error || !video || !["video/mp4", "video/quicktime"].includes(String(video.metadata?.mimetype)) || Number(video.metadata?.size) > 50 * 1024 * 1024)
+        return { error: "Upload an MP4 or MOV video under 50 MB." };
+      profile_video_path = submittedVideoPath;
     }
     const values = {
       display_name,
@@ -61,6 +99,9 @@ export async function saveAthleteProfile(
       events: existing?.events || [],
       achievements,
       photo_path,
+      gallery_paths,
+      profile_video_path,
+      ask_about,
     };
     const query = existing
       ? client.from("athlete_profiles").update(values).eq("athlete_id", user.id)

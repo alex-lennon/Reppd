@@ -51,6 +51,16 @@ export default async function Profile({
               </div>
             )}
           </div>
+          {a.gallery.length > 0 && (
+            <div className="profile-gallery" aria-label={`${a.name} profile photos`}>
+              {a.gallery.map((path, index) => (
+                <img key={path} src={`/athlete-profile-media/${encodeURIComponent(a.id)}/photo?path=${encodeURIComponent(path)}`} alt={`${a.name} profile photo ${index + 1}`} />
+              ))}
+            </div>
+          )}
+          {a.profileVideo && (
+            <video className="profile-video" controls preload="metadata" src={a.profileVideo} aria-label={`${a.name} profile video`} />
+          )}
           {!isDemo && a.consultations.length > 0 && (
             <div className={styles.profileBookingCta}>
               <Link href={`/book/${a.consultations[0].id}`}>BOOK NOW</Link>
@@ -65,6 +75,12 @@ export default async function Profile({
           <section className="profile-about">
             <p>{a.bio}</p>
           </section>
+          {a.askAbout && (
+            <section className="profile-ask-about">
+              <h2>WHAT CAN RUNNERS ASK YOU ABOUT?</h2>
+              <p>{a.askAbout}</p>
+            </section>
+          )}
           <section className="profile-achievements">
             {!!a.achievements.length && (
               <ul>

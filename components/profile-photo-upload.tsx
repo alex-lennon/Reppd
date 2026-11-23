@@ -15,6 +15,10 @@ export function ProfilePhotoUpload({ currentPath }: { currentPath: string }) {
       setMessage("Choose a JPG, PNG or WebP photo.");
       return;
     }
+    if (file.size > 10 * 1024 * 1024) {
+      setMessage("Choose a photo under 10 MB.");
+      return;
+    }
     setUploading(true);
     try {
       const client = createBrowserClient(

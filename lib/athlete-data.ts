@@ -23,7 +23,7 @@ export const listAthletes = cache(async (): Promise<Athlete[]> => {
   const { data, error } = await client
     .from("athlete_profiles")
     .select(
-      "athlete_id,slug,display_name,bio,location,headline,events,achievements,photo_path",
+      "athlete_id,slug,display_name,bio,location,headline,events,achievements,photo_path,gallery_paths,profile_video_path,ask_about",
     )
     .eq("status", "approved")
     .order("display_name");
@@ -53,6 +53,9 @@ export const listAthletes = cache(async (): Promise<Athlete[]> => {
     achievements: p.achievements,
     sport: "running",
     image: `/athlete-photo/${p.athlete_id}`,
+    gallery: p.gallery_paths || [],
+    profileVideo: p.profile_video_path ? `/athlete-profile-media/${p.athlete_id}/video?path=${encodeURIComponent(p.profile_video_path)}` : null,
+    askAbout: p.ask_about || "",
     imagePosition: "center",
     intro: "In their words.",
     bests: [],

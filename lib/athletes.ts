@@ -15,6 +15,9 @@ export type Athlete = {
   events: string[];
   headline: string;
   image: string | null;
+  gallery: string[];
+  profileVideo: string | null;
+  askAbout: string;
   imagePosition: string;
   intro: string;
   bio: string;
@@ -87,6 +90,9 @@ export const athletes: Athlete[] = [
     events: ["5K & 10K", "Cross country"],
     headline: "Big-race experience. Down-to-earth advice.",
     image: "/images/runner-female.jpg",
+    gallery: [],
+    profileVideo: null,
+    askAbout: "Training consistency, race confidence and 5K/10K racing.",
     imagePosition: "68% center",
     intro: "Find your rhythm. Trust your race.",
     bio: "A Yorkshire-based distance runner with a love for muddy cross-country courses and fast track nights. My best running has come from consistency, curiosity and learning to trust the process. I love helping runners make sense of their training and feel more confident on race day.",
@@ -111,6 +117,9 @@ export const athletes: Athlete[] = [
     events: ["Half & marathon", "5K & 10K"],
     headline: "For the long run. And the bigger picture.",
     image: "/images/runner-male.jpg",
+    gallery: [],
+    profileVideo: null,
+    askAbout: "Marathon preparation, pacing strategy and balancing running with life.",
     imagePosition: "50% center",
     intro: "Make the next 26.2 count.",
     bio: "From club training nights to the championship marathon start line, I’ve learnt that a good race begins long before the gun. I’m here to share what experience has taught me about patient progress, pacing and balancing ambitious running with everyday life.",
@@ -139,6 +148,9 @@ export const athletes: Athlete[] = [
     events: ["800m & 1500m", "5K & 10K"],
     headline: "Track speed. A calmer head on the start line.",
     image: null,
+    gallery: [],
+    profileVideo: null,
+    askAbout: "Middle-distance tactics, recovery and stepping up to 5K.",
     imagePosition: "43% center",
     intro: "Small details. A different race.",
     bio: "A middle-distance runner who still gets excited by the sound of the last-lap bell. Years of track racing have taught me how much the little things matter: recovering well, committing to a plan and keeping a cool head when a race changes. Let’s talk about what that could mean for your running.",

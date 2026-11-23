@@ -24,7 +24,7 @@ export async function deleteReppdAccount(userId: string) {
   // videos are nested under user/booking, so walk that folder tree first.
   const { data: buckets, error: bucketListError } = await db.storage.listBuckets();
   if (bucketListError) throw new Error("Account uploads could not be checked for deletion.");
-  for (const bucketName of ["athlete-photos", "runner-clips", "athlete-intros"]) {
+  for (const bucketName of ["athlete-photos", "athlete-profile-videos", "runner-clips", "athlete-intros"]) {
     // Some optional upload buckets may not exist in older deployments yet.
     if (!buckets.some((bucket) => bucket.id === bucketName)) continue;
     const bucket = db.storage.from(bucketName);

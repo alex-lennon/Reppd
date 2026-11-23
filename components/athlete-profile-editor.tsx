@@ -1,6 +1,7 @@
 import { requireAccount } from "@/lib/account";
 import { AccountForm } from "./account-form";
 import { ProfilePhotoUpload } from "./profile-photo-upload";
+import { AthleteProfileGallery, AthleteProfileVideo } from "./athlete-profile-media-upload";
 import {
   saveAthleteProfile,
   setAthleteProfilePublished,
@@ -49,6 +50,10 @@ export async function AthleteProfileEditor() {
               <ProfilePhotoUpload currentPath={p?.photo_path || ""} />
             </label>
             <small>JPG, PNG or WebP</small>
+            <strong>PROFILE GALLERY</strong>
+            <AthleteProfileGallery currentPaths={p?.gallery_paths || []} />
+            <strong>PROFILE VIDEO</strong>
+            <AthleteProfileVideo currentPath={p?.profile_video_path || ""} />
           </aside>
           <div className="athlete-profile-details">
             <label>
@@ -84,6 +89,16 @@ export async function AthleteProfileEditor() {
                 defaultValue={p?.bio || profile.bio}
                 maxLength={2000}
                 rows={6}
+              />
+            </label>
+            <label>
+              What can runners ask you about?
+              <textarea
+                name="ask_about"
+                placeholder="Training, race tactics, balancing running with work…"
+                defaultValue={p?.ask_about || ""}
+                maxLength={1000}
+                rows={3}
               />
             </label>
             <label>
