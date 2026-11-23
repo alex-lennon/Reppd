@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Header, Footer } from "@/components/shell";
 import { WebsiteIntro } from "@/components/website-intro";
-import { accountClient, accountsEnabled } from "@/lib/supabase/server";
 import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.REPPD_SITE_URL || "https://www.reppd.xyz"),
@@ -27,22 +26,11 @@ export const metadata: Metadata = {
       "One-to-one conversations with professional athletes. Find your next step.",
   },
 };
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  let authState: "signed-in" | "signed-out" | "unknown" = "signed-out";
-  if (accountsEnabled()) {
-    authState = "unknown";
-    try {
-      const { data, error } = await (await accountClient()).auth.getUser();
-      if (!error) authState = data.user ? "signed-in" : "signed-out";
-    } catch {
-      // Keep the neutral navigation while authentication is unavailable.
-    }
-  }
-
   return (
     <html lang="en-GB" data-scroll-behavior="smooth">
       <body style={{ backgroundColor: "#000000", color: "#ffffff" }}>
@@ -50,7 +38,7 @@ export default async function RootLayout({
           <a className="skip-link" href="#main">
             Skip to content
           </a>
-          <Header authState={authState} />
+          <Header />
           <main id="main">{children}</main>
           <Footer />
         </WebsiteIntro>

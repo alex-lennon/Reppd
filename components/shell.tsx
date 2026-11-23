@@ -1,19 +1,12 @@
 "use client";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { signOut } from "@/app/auth/actions";
 import { BrandLogo } from "@/components/brand-logo";
 export function Logo() {
   return <BrandLogo className="logo-wordmark" />;
 }
-type AuthState = "signed-in" | "signed-out" | "unknown";
-
-export function Header({ authState }: { authState: AuthState }) {
+export function Header() {
   const path = usePathname();
-  const [accountOpen, setAccountOpen] = useState(false);
-  const signedIn = authState === "signed-in";
   if (
     path.startsWith("/book/") ||
     ["/login", "/signup", "/forgot-password", "/update-password"].some(
@@ -68,50 +61,6 @@ export function Header({ authState }: { authState: AuthState }) {
             Account
           </Link>
         </nav>
-        <div className="account-menu">
-          <button
-            className="profile-toggle"
-            aria-label={
-              accountOpen ? "Close account menu" : "Open account menu"
-            }
-            aria-expanded={accountOpen}
-            aria-controls="account-menu-panel"
-            onClick={() => setAccountOpen(!accountOpen)}
-          >
-            <Image
-              src="/images/account-runner-kenya.png"
-              alt=""
-              width={40}
-              height={40}
-              sizes="40px"
-            />
-          </button>
-          {accountOpen && (
-            <nav
-              className="account-menu-panel"
-              id="account-menu-panel"
-              aria-label="Account"
-            >
-              {signedIn ? (
-                <>
-                  <Link href="/account" onClick={() => setAccountOpen(false)}>
-                    My account
-                  </Link>
-                  <Link href="/settings" onClick={() => setAccountOpen(false)}>
-                    Settings
-                  </Link>
-                  <form action={signOut}>
-                    <button type="submit">Log out</button>
-                  </form>
-                </>
-              ) : (
-                <Link href="/login" onClick={() => setAccountOpen(false)}>
-                  Log in
-                </Link>
-              )}
-            </nav>
-          )}
-        </div>
       </header>
     </>
   );

@@ -55,6 +55,7 @@ export function VideoRoom({ roomUrl, token, bookingId, hasConsented, bothConsent
       frame = window.DailyIframe.createFrame(container.current, { showLeaveButton: true, iframeStyle: { width: "100%", height: "min(70vh, 720px)", border: "0" } });
       frameRef.current = frame;
       const transcript: string[] = [];
+      const speakerLabels = new Map<string, string>();
       let summaryRequest: Promise<boolean> | null = null;
       let joinedAt: number | null = null;
       let leaving = false;
@@ -84,7 +85,11 @@ export function VideoRoom({ roomUrl, token, bookingId, hasConsented, bothConsent
       frame.on("transcription-message", (event) => {
         if (!event || typeof event !== "object") return;
         const item = event as { text?: unknown; participantId?: unknown };
-        if (typeof item.text === "string" && item.text.trim()) transcript.push(`${typeof item.participantId === "string" ? item.participantId : "Participant"}: ${item.text.trim()}`);
+        if (typeof item.text === "string" && item.text.trim()) {
+          const participantId = typeof item.participantId === "string" ? item.participantId : "unknown";
+          if (!speakerLabels.has(participantId)) speakerLabels.set(participantId, `Speaker ${speakerLabels.size + 1}`);
+          transcript.push(`${speakerLabels.get(participantId)}: ${item.text.trim()}`);
+        }
       });
       frame.on("left-meeting", () => {
         if (leaving || disposed) return;
