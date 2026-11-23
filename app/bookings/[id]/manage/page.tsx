@@ -6,6 +6,7 @@ import { money } from "@/lib/athletes";
 import { LocalDateTime } from "@/components/local-time";
 import { AccountForm } from "@/components/account-form";
 import { changeBooking } from "@/app/book/[id]/actions";
+import { RescheduleForm, RescheduleResponse } from "@/components/reschedule-form";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Manage booking" };
@@ -15,7 +16,7 @@ export default async function ManageBookingPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const { data: booking } = await client
     .from("bookings")
-    .select("id,title,starts_at,ends_at,created_at,price_pence,status,payment_status,athlete_id,runner_id,athlete_name,runner_name")
+    .select("id,title,starts_at,ends_at,created_at,price_pence,status,payment_status,athlete_id,runner_id,athlete_name,runner_name,reschedule_starts_at,reschedule_ends_at,reschedule_requested_by,video_room_name")
     .eq("id", id)
     .or(`runner_id.eq.${user.id},athlete_id.eq.${user.id}`)
     .maybeSingle();
@@ -23,6 +24,9 @@ export default async function ManageBookingPage({ params }: { params: Promise<{ 
 
   const isRunner = booking.runner_id === user.id;
   const canCancel = ["requested", "confirmed"].includes(booking.status)
+    && Date.parse(booking.starts_at) > Date.now();
+  const canReschedule = booking.status === "confirmed"
+    && booking.payment_status === "paid"
     && Date.parse(booking.starts_at) > Date.now();
   const refund = isRunner
     ? cancellationRefund({
@@ -62,6 +66,29 @@ export default async function ManageBookingPage({ params }: { params: Promise<{ 
             <p>If you cancel or decline this booking, the runner receives a full refund.</p>
             <p>For a paid runner cancellation, they receive a full refund within one hour of booking or at least 24 hours before the session. Inside 24 hours, up to £10 is paid to you as cancellation compensation, with no REPPD platform commission.</p>
           </>
+        )}
+        {canReschedule && (
+          <div className="manage-booking-reschedule">
+            <h2>Change the session time</h2>
+            {booking.reschedule_requested_by && booking.reschedule_starts_at ? (
+              <>
+                <p>
+                  {booking.reschedule_requested_by === user.id
+                    ? "Your time change request is awaiting the other participant: "
+                    : "A new time has been proposed: "}
+                  <LocalDateTime value={booking.reschedule_starts_at} />
+                </p>
+                {booking.reschedule_requested_by !== user.id && (
+                  <>
+                    <RescheduleResponse bookingId={booking.id} accept />
+                    <RescheduleResponse bookingId={booking.id} accept={false} />
+                  </>
+                )}
+              </>
+            ) : (
+              <RescheduleForm bookingId={booking.id} />
+            )}
+          </div>
         )}
         {canCancel && (
           <AccountForm action={changeBooking} submit="Cancel reservation">
