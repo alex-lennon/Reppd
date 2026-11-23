@@ -36,7 +36,7 @@ export function BrandLogo({ className = "" }: { className?: string }) {
       window.clearInterval(interval);
       setIsFastRotating(false);
       interval = window.setInterval(rotate, 5000);
-    }, 3000);
+    }, 5000);
     return () => {
       window.clearInterval(interval);
       window.clearTimeout(settle);
