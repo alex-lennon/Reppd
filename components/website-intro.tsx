@@ -29,8 +29,8 @@ export function WebsiteIntro({ children }: { children: ReactNode }) {
       return;
     }
 
-    const blackout = window.setTimeout(() => setPhase("black"), 1000);
-    const reveal = window.setTimeout(() => setRevealed(true), 1320);
+    const blackout = window.setTimeout(() => setPhase("black"), 3000);
+    const reveal = window.setTimeout(() => setRevealed(true), 3320);
     return () => {
       window.clearTimeout(blackout);
       window.clearTimeout(reveal);
