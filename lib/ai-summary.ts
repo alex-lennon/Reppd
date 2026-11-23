@@ -1,3 +1,28 @@
+type ResponsesPayload = {
+  status?: string;
+  output_text?: unknown;
+  output?: Array<{
+    type?: string;
+    content?: Array<{ type?: string; text?: unknown }>;
+  }>;
+};
+
+function responseText(data: ResponsesPayload) {
+  if (data.status && data.status !== "completed") {
+    throw new Error(`AI response ended with status ${data.status}.`);
+  }
+  const shortcut = typeof data.output_text === "string" ? data.output_text.trim() : "";
+  if (shortcut) return shortcut;
+  return (data.output ?? [])
+    .filter((item) => item.type === "message")
+    .flatMap((item) => item.content ?? [])
+    .filter((part) => part.type === "output_text" && typeof part.text === "string")
+    .map((part) => (part.text as string).trim())
+    .filter(Boolean)
+    .join("\n")
+    .trim();
+}
+
 export async function summariseTranscript(transcript: string) {
   const key = process.env.OPENAI_API_KEY;
   if (!key) throw new Error("AI summaries are not configured yet.");
@@ -15,8 +40,12 @@ export async function summariseTranscript(transcript: string) {
       input: transcript,
     }),
   });
-  if (!response.ok) throw new Error("AI summary generation failed.");
-  const data = (await response.json()) as { output_text?: string };
-  if (!data.output_text) throw new Error("AI summary was empty.");
-  return data.output_text.trim();
+  if (!response.ok) {
+    console.error("[ai-summary] OpenAI request failed", { status: response.status });
+    throw new Error(`AI summary generation failed (HTTP ${response.status}).`);
+  }
+  const data = (await response.json()) as ResponsesPayload;
+  const notes = responseText(data);
+  if (!notes) throw new Error("AI summary response contained no text.");
+  return notes;
 }

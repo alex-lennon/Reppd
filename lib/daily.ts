@@ -83,9 +83,8 @@ export async function createDailyToken({
         nbf,
         exp,
         eject_at_token_exp: true,
-        auto_start_transcription: false,
         ...(transcriptionEnabled ? {
-          auto_start_transcription: true,
+          // Start transcription from the client only after both people consent.
           permissions: { canAdmin: ["transcription"] },
         } : {}),
         enable_recording_ui: false,
