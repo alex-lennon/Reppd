@@ -8,7 +8,7 @@ declare global {
       createFrame: (element: HTMLElement, options: Record<string, unknown>) => {
         join: (options: Record<string, unknown>) => Promise<void>;
         leave: () => Promise<void>;
-        stopTranscription: () => Promise<unknown>;
+        stopTranscription?: () => Promise<unknown>;
         participants: () => Record<string, { local?: boolean }>;
         on: (event: string, handler: (event?: unknown) => void) => unknown;
       };
@@ -61,13 +61,13 @@ export function VideoRoom({ roomUrl, token, bookingId, hasConsented, bothConsent
       const submitSummary = () => {
         if (summaryRequest) return summaryRequest;
         const transcriptText = transcript.join("\n").trim();
-        summaryRequest = fetch("/api/video/finalize", {
+        summaryRequest = Promise.resolve().then(() => fetch("/api/video/finalize", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(transcriptText.length < 20
             ? { bookingId, transcriptUnavailable: true }
             : { bookingId, transcript: transcriptText }),
-        }).then((response) => response.ok || response.status === 422).catch(() => false);
+        })).then((response) => response.ok || response.status === 422).catch(() => false);
         return summaryRequest;
       };
       frame.on("joined-meeting", () => { joinedAt ??= Date.now(); });
@@ -84,21 +84,34 @@ export function VideoRoom({ roomUrl, token, bookingId, hasConsented, bothConsent
         const isLastParticipant = !Object.values(remaining).some((participant) => !participant.local);
         void (async () => {
           let summaryIssue = false;
-          if (participantsConsented && isLastParticipant) {
-            setFinishingSummary(true);
-            await Promise.race([
-              frame?.stopTranscription().catch(() => {}),
-              new Promise<void>((resolve) => setTimeout(resolve, 5000)),
-            ]);
-            // Daily may emit the final transcript snippet just after stopTranscription resolves.
-            await new Promise<void>((resolve) => setTimeout(resolve, 500));
-            const submitted = await Promise.race([
-              submitSummary(),
-              new Promise<null>((resolve) => setTimeout(() => resolve(null), 15000)),
-            ]);
-            summaryIssue = submitted !== true;
+          try {
+            if (participantsConsented && isLastParticipant) {
+              setFinishingSummary(true);
+              const stopTranscription = Promise.resolve()
+                .then(() => frame?.stopTranscription?.())
+                .then(() => undefined)
+                .catch(() => undefined);
+              await Promise.race([
+                stopTranscription,
+                new Promise<void>((resolve) => setTimeout(resolve, 5000)),
+              ]);
+              // Daily may emit the final transcript snippet just after stopTranscription resolves.
+              await new Promise<void>((resolve) => setTimeout(resolve, 500));
+              const submitted = await Promise.race([
+                submitSummary(),
+                new Promise<null>((resolve) => setTimeout(() => resolve(null), 15000)),
+              ]);
+              summaryIssue = submitted !== true;
+            }
+          } catch {
+            summaryIssue = participantsConsented && isLastParticipant;
+          } finally {
+            if (!disposed) {
+              const summaryUrl = `/calls/${encodeURIComponent(bookingId)}/summary?durationSeconds=${durationSeconds}${summaryIssue ? "&summaryIssue=1" : ""}`;
+              try { router.replace(summaryUrl); }
+              catch { window.location.assign(summaryUrl); }
+            }
           }
-          if (!disposed) router.replace(`/calls/${encodeURIComponent(bookingId)}/summary?durationSeconds=${durationSeconds}${summaryIssue ? "&summaryIssue=1" : ""}`);
         })();
       });
       try {
