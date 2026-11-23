@@ -11,6 +11,7 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="login" options={{ presentation: 'modal' }} />
         <Stack.Screen name="signup" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="complete-profile" options={{ presentation: 'modal' }} />
         <Stack.Screen name="forgot-password" options={{ presentation: 'modal' }} />
         <Stack.Screen name="update-password" options={{ presentation: 'modal' }} />
         <Stack.Screen name="auth/callback" />

@@ -25,22 +25,14 @@ export async function reserveSession(
       price = Number(field(form, "price"));
     const { data: member, error: memberError } = await client
       .from("members")
-      .select("date_of_birth")
+      .select("full_name,date_of_birth")
       .eq("id", user.id)
       .maybeSingle();
     if (memberError || !member)
       return { error: "Your account details could not be loaded. Please refresh and try again." };
-    let birthDate = member.date_of_birth;
-    if (!birthDate) {
-      birthDate = field(form, "birth_date", 10);
-      if (!isValidBirthDate(birthDate))
-        return { error: "Enter a valid birth date. You must be at least 13 to book." };
-      const { error: birthDateError } = await client.rpc("set_my_birth_date", {
-        p_birth_date: birthDate,
-      });
-      if (birthDateError)
-        return { error: "Your birth date could not be saved. Please refresh and try again." };
-    }
+    if (!member.full_name?.trim() || !member.date_of_birth)
+      return { error: "Finish setting up your account with your name and date of birth before booking." };
+    const birthDate = member.date_of_birth;
     if (!isValidBirthDate(birthDate))
       return { error: "Your account birth date is invalid. Please contact REPPD support." };
     const under16 = isUnder16(birthDate);

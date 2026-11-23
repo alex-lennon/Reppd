@@ -41,7 +41,7 @@ export default function AuthCallbackScreen() {
           setError('This email link has expired or was already used. Request a new link and open it on this phone.');
           return;
         }
-        router.replace(next === 'update-password' ? '/update-password' : '/auth-confirmed');
+        router.replace(next === 'update-password' ? '/update-password' : next === 'signup-confirmed' ? '/complete-profile' : '/auth-confirmed');
       } catch {
         setError('We could not connect to confirm this link. Check your connection and request a new one if it has expired.');
       }

@@ -17,8 +17,12 @@ export default function LoginScreen() {
     if (!email.trim() || !password) { setError('Enter your email and password.'); return; }
     setBusy(true); setError('');
     try {
-      const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (authError) { setError('Unable to log in. Check your details and confirm your email address.'); return; }
+      if (authData.user) {
+        const { data: member } = await supabase.from('members').select('full_name,date_of_birth').eq('id', authData.user.id).maybeSingle();
+        if (!member?.full_name?.trim() || !member.date_of_birth) { router.replace('/complete-profile'); return; }
+      }
       router.back();
     } catch {
       setError('We could not connect. Check your connection and try again.');

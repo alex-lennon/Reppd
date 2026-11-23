@@ -4,7 +4,6 @@ import { useActionState, useState } from "react";
 import { authenticate } from "@/app/auth/actions";
 import { BrandLogo } from "@/components/brand-logo";
 import { SocialAuthOptionsWeb } from "@/components/social-auth-options-web";
-import { isValidBirthDate, londonToday } from "@/lib/age";
 export function AuthForm({
   mode,
   enabled = false,
@@ -21,8 +20,6 @@ export function AuthForm({
   const signup = mode === "signup";
   const [show, setShow] = useState(false);
   const [email, setEmail] = useState("");
-  const [birthDate, setBirthDate] = useState("");
-  const birthDateValid = isValidBirthDate(birthDate);
   const [emailLoginOpen, setEmailLoginOpen] = useState(confirmationFailed || passwordUpdated);
   const [state, action, pending] = useActionState(
     authenticate.bind(null, mode),
@@ -74,41 +71,13 @@ export function AuthForm({
               Password updated. You can log in now.
             </p>
           )}
-          <SocialAuthOptionsWeb next={next} signup={signup} birthDate={birthDate} disabled={!enabled || (signup && !birthDateValid)} />
+          <SocialAuthOptionsWeb next={next} signup={signup} disabled={!enabled} />
           <form action={action}>
             <input type="hidden" name="next" value={next} />
             {state.error && (
               <p role="alert" className="form-notice">
                 {state.error}
               </p>
-            )}
-            {signup && (
-              <label>
-                Name
-                <input
-                  name="name"
-                  autoComplete="name"
-                  maxLength={100}
-                  required
-                  disabled={!enabled || pending}
-                />
-              </label>
-            )}
-            {signup && (
-              <label>
-                Date of birth
-                <input
-                  name="birth_date"
-                  type="date"
-                  autoComplete="bday"
-                  max={londonToday()}
-                  value={birthDate}
-                  onChange={(event) => setBirthDate(event.target.value)}
-                  required
-                  disabled={!enabled || pending}
-                />
-                <small>You must be at least 13 to create an account.</small>
-              </label>
             )}
             <label>
               Email

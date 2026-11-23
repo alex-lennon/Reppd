@@ -9,7 +9,6 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth';
 import { openReppdPath } from '@/lib/web';
 import { colors, spacing } from '@/theme';
-import { Field } from '@/components/account/field';
 import { isUnder16, isValidBirthDate } from '@/lib/age';
 
 function londonToday() {
@@ -40,14 +39,16 @@ export default function SessionTimesScreen() {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [minorSupervisionConfirmed, setMinorSupervisionConfirmed] = useState(false);
   const [birthDate, setBirthDate] = useState<string | null>(null);
-  const [birthDateInput, setBirthDateInput] = useState('');
+  const [nameComplete, setNameComplete] = useState(false);
+  const [profileLoaded, setProfileLoaded] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
   const requestAttempt = useRef<{ startsAt: string; key: string } | null>(null);
   const today = useMemo(londonToday, []);
   const dates = useMemo(() => Array.from({ length: 7 }, (_, index) => { const date = new Date(today); date.setUTCDate(today.getUTCDate() + index); return date; }), [today]);
-  const effectiveBirthDate = birthDate || birthDateInput;
+  const effectiveBirthDate = birthDate || '';
   const under16 = isUnder16(effectiveBirthDate);
   const birthDateValid = isValidBirthDate(effectiveBirthDate);
+  const profileComplete = profileLoaded && nameComplete && birthDateValid;
   const load = useCallback(async () => {
     setStatus('loading');
     try {
@@ -60,9 +61,14 @@ export default function SessionTimesScreen() {
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     let active = true;
-    if (!user) { setBirthDate(null); return () => { active = false; }; }
-    void supabase.from('members').select('date_of_birth').eq('id', user.id).maybeSingle().then(({ data, error }) => {
-      if (active && !error) setBirthDate(data?.date_of_birth || null);
+    if (!user) { setBirthDate(null); setNameComplete(false); setProfileLoaded(false); return () => { active = false; }; }
+    setProfileLoaded(false);
+    void supabase.from('members').select('full_name,date_of_birth').eq('id', user.id).maybeSingle().then(({ data, error }) => {
+      if (active) {
+        setBirthDate(!error ? data?.date_of_birth || null : null);
+        setNameComplete(!error && !!data?.full_name?.trim());
+        setProfileLoaded(true);
+      }
     });
     return () => { active = false; };
   }, [user?.id]);
@@ -82,7 +88,7 @@ export default function SessionTimesScreen() {
       router.push('/login');
       return;
     }
-    if (!termsAccepted || !birthDateValid || (under16 && !minorSupervisionConfirmed)) return;
+    if (!termsAccepted || !profileComplete || (under16 && !minorSupervisionConfirmed)) return;
     setBusy(true);
     setBookingError(null);
     try {
@@ -106,7 +112,6 @@ export default function SessionTimesScreen() {
           expectedPricePence: session.price_pence,
           requestKey: requestAttempt.current.key,
           termsAccepted: true,
-          birthDate: birthDate ? undefined : birthDateInput,
           minorSupervisionConfirmed: under16 && minorSupervisionConfirmed,
         }),
       });
@@ -161,7 +166,7 @@ export default function SessionTimesScreen() {
           <View style={styles.total}><Text style={styles.totalLabel}>TOTAL</Text><Text style={styles.totalPrice}>{money(session.price_pence)}</Text></View>
         </View>
         <Notice title="Before you book" body="Calls are not recorded or transcribed. AI notes are currently unavailable." />
-        {!birthDate && <Field label="Date of birth · YYYY-MM-DD" value={birthDateInput} onChangeText={(value) => { setBirthDateInput(value); setMinorSupervisionConfirmed(false); }} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" maxLength={10} />}
+        {user && !profileComplete && <Notice title={profileLoaded ? "Finish setting up your account" : "Checking your account"} body={profileLoaded ? "Add your name and date of birth before booking." : "Checking the account details needed to book."} action={profileLoaded ? <ActionButton title="ADD ACCOUNT DETAILS" onPress={() => router.push(`/complete-profile?next=${encodeURIComponent(`/session/${session.id}`)}`)} secondary /> : undefined} />}
         {under16 && <View style={styles.safetyNotice}><Text style={styles.safetyTitle}>YOU’RE UNDER 16</Text><Text style={styles.safetyText}>A parent must be with you for the entire call.</Text></View>}
         <View style={styles.policyLinks}>
           <Pressable accessibilityRole="link" onPress={() => void openReppdPath('/terms')}><Text style={styles.policyLink}>READ BOOKING TERMS ↗</Text></Pressable>
@@ -177,7 +182,7 @@ export default function SessionTimesScreen() {
         </Pressable>}
         {authLoading ? <Notice title="Checking your account" body="Please wait while we confirm your sign-in." /> : !user ? <Notice title="Sign in to book" body="A REPPD account is required to reserve this session." action={<><ActionButton title="LOG IN" onPress={() => router.push('/login')} /><ActionButton title="CREATE AN ACCOUNT" onPress={() => router.push('/signup')} secondary /></>} /> : null}
         {bookingError && <Notice title="Booking unavailable" body={bookingError} />}
-        <ActionButton title={busy ? 'CREATING YOUR BOOKING…' : 'CONTINUE TO PAYMENT'} onPress={() => void continueToBooking()} busy={busy} disabled={authLoading || !user || !birthDateValid || !termsAccepted || (under16 && !minorSupervisionConfirmed)} />
+        <ActionButton title={busy ? 'CREATING YOUR BOOKING…' : 'CONTINUE TO PAYMENT'} onPress={() => void continueToBooking()} busy={busy} disabled={authLoading || !user || !profileComplete || !termsAccepted || (under16 && !minorSupervisionConfirmed)} />
         <ActionButton title="CHANGE TIME" onPress={() => setStep('choose')} secondary disabled={busy} />
       </>}
     </>}

@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { listAthletes, publicClient } from "@/lib/athlete-data";
 import { accountClient, accountsEnabled } from "@/lib/supabase/server";
 import { ukDate, type Slot } from "@/lib/booking";
@@ -49,10 +49,12 @@ export default async function Book({
   const { data: member } = user
     ? await account!
         .from("members")
-        .select("date_of_birth")
+        .select("full_name,date_of_birth")
         .eq("id", user.id)
         .maybeSingle()
     : { data: null };
+  if (user && (!member?.full_name?.trim() || !member.date_of_birth))
+    redirect(`/complete-profile?next=${encodeURIComponent(`/book/${id}${q.start ? `?start=${encodeURIComponent(q.start)}` : ""}`)}`);
   return (
     <div className="page-wrap booking-page">
       <BookingCalendar

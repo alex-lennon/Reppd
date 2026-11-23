@@ -6,7 +6,6 @@ import { cookies } from "next/headers";
 import { safeReturn } from "@/lib/booking";
 import { requireAccount } from "@/lib/account";
 import { deleteReppdAccount } from "@/lib/account-deletion";
-import { isValidBirthDate } from "@/lib/age";
 
 export type FormResult = { error?: string; message?: string; bookingId?: string };
 export async function authenticate(
@@ -35,11 +34,6 @@ export async function authenticate(
       };
     const client = await accountClient();
     if (mode === "signup") {
-      const name = field(form, "name", 100);
-      const birthDate = field(form, "birth_date", 10);
-      if (!name) return { error: "Enter your name." };
-      if (!isValidBirthDate(birthDate))
-        return { error: "Enter a valid birth date. You must be at least 13 to create an account." };
       const origin = process.env.REPPD_SITE_URL;
       if (!origin) return { error: "Signup is temporarily unavailable." };
       (await cookies()).set("reppd_return", next, {
@@ -47,13 +41,12 @@ export async function authenticate(
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
         path: "/",
-        maxAge: 3600,
+        maxAge: 86400,
       });
       const { data, error } = await client.auth.signUp({
         email,
         password,
         options: {
-          data: { full_name: name, birth_date: birthDate },
           emailRedirectTo: `${origin}/auth/callback`,
         },
       });
@@ -66,7 +59,7 @@ export async function authenticate(
       if (!signedIn)
         return {
           message:
-            "Check your email to confirm your account. If you already have an account, log in.",
+            "Check your email to confirm your account. After confirming, you’ll add your name and date of birth to finish setting up.",
         };
     } else {
       const { error } = await client.auth.signInWithPassword({
@@ -87,7 +80,17 @@ export async function authenticate(
   } catch {
     return { error: "We couldn’t connect. Please try again." };
   }
-  if (signedIn) redirect(next);
+  if (signedIn) {
+    if (mode === "signup") redirect(`/complete-profile?next=${encodeURIComponent(next)}`);
+    const client = await accountClient();
+    const { data: { user } } = await client.auth.getUser();
+    if (user) {
+      const { data: member } = await client.from("members").select("full_name,date_of_birth").eq("id", user.id).maybeSingle();
+      if (!member?.full_name?.trim() || !member.date_of_birth)
+        redirect(`/complete-profile?next=${encodeURIComponent(next)}`);
+    }
+    redirect(next);
+  }
   return {};
 }
 export async function signOut() {

@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { accountClient, accountsEnabled } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import { safeReturn } from "@/lib/booking";
-import { isValidBirthDate } from "@/lib/age";
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const tokenHash = request.nextUrl.searchParams.get("token_hash");
@@ -40,14 +39,17 @@ export async function GET(request: NextRequest) {
           })
         : { error: new Error("Missing authentication code") };
     if (!error) {
-      const pendingBirthDate = store.get("reppd_signup_birth_date")?.value;
-      if (pendingBirthDate && isValidBirthDate(pendingBirthDate)) {
-        const { error: birthDateError } = await client.rpc("set_my_birth_date", {
-          p_birth_date: pendingBirthDate,
-        });
-        store.delete("reppd_signup_birth_date");
-        if (birthDateError)
-          return NextResponse.redirect(new URL("/signup?birthdate=failed", origin));
+      if (!invite && next !== "/update-password") {
+        const { data: { user } } = await client.auth.getUser();
+        if (user) {
+          const { data: member } = await client.from("members").select("full_name,date_of_birth").eq("id", user.id).maybeSingle();
+          if (!member?.full_name?.trim() || !member.date_of_birth) {
+            store.delete("reppd_return");
+            const setupUrl = new URL("/complete-profile", origin);
+            setupUrl.searchParams.set("next", next);
+            return NextResponse.redirect(setupUrl);
+          }
+        }
       }
       store.delete("reppd_return");
       return NextResponse.redirect(new URL(next, origin));
