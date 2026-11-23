@@ -33,7 +33,7 @@ export function CompleteProfileForm({
         ) : (
           <>
             <input name="birth_date" type="date" autoComplete="bday" max={londonToday()} required disabled={pending} />
-            <small>You must be at least 13. We use your date of birth to apply booking-safety requirements; we don’t verify it against ID.</small>
+            <small>You must be at least 13. We use your date of birth to apply booking-safety requirements.</small>
           </>
         )}
       </label>

@@ -66,7 +66,7 @@ export default function CompleteProfileScreen() {
       {error ? <Notice title="Could not save your details" body={error} /> : null}
       <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" returnKeyType="next" maxLength={100} />
       <Field label="Date of birth · YYYY-MM-DD" value={birthDate} onChangeText={setBirthDate} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" returnKeyType="done" maxLength={10} editable={!savedBirthDate} />
-      <Text style={styles.note}>{savedBirthDate ? 'Your date of birth is already saved.' : 'You must be at least 13. We use this to apply booking-safety requirements and don’t verify it against ID.'}</Text>
+      <Text style={styles.note}>{savedBirthDate ? 'Your date of birth is already saved.' : 'You must be at least 13. We use this to apply booking-safety requirements.'}</Text>
       <ActionButton title={busy ? 'SAVING…' : 'SAVE & CONTINUE'} onPress={() => void save()} disabled={!user || !name.trim() || !isValidBirthDate(birthDate)} busy={busy} />
       <View style={styles.links}>
         <Text style={styles.note}>By continuing, you agree to REPPD’s booking terms and acknowledge the privacy notice.</Text>
