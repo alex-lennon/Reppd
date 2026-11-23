@@ -11,7 +11,7 @@ export default function PrivacyPage() {
       <p><strong>Controller:</strong> Alexander Lennon, trading as REPPD. Contact: <a href="mailto:alexlennon1500@gmail.com">alexlennon1500@gmail.com</a>. <strong>Business contact address:</strong> 71 to 75 Shelton Street, London, WC2H 9JQ.</p>
 
       <h2>Information we use</h2>
-      <p>We collect account details such as your name, email address, account role and sign-in identifiers; athlete profile details and photographs you choose to publish; session listings and availability; booking, payment and refund records; messages you send to support; and technical information such as device, browser, security and service logs.</p>
+      <p>We collect account details such as your name, email address, account role and sign-in identifiers; athlete profile details and photographs you choose to publish; session listings and availability; booking, payment and refund records; messages and general feedback you send to REPPD; and technical information such as device, browser, security and service logs.</p>
       <p>Payment card details are handled by Stripe. REPPD receives payment and payout status and related transaction identifiers, not your full card number. When you join a call, Daily processes call connection data. Calls are not audio or video recorded. Optional transcription starts only after both participants agree; Daily and Deepgram process live speech, and OpenAI processes the transcript to produce takeaways. REPPD stores the takeaways associated with the booking, not the raw transcript.</p>
 
       <h2>Why we use it and our legal bases</h2>
@@ -33,7 +33,7 @@ export default function PrivacyPage() {
       <p>Our providers may process information in countries outside the UK or EEA, including the United States. Restricted transfers require a lawful mechanism, such as applicable UK adequacy regulations or the UK International Data Transfer Agreement or UK Addendum to approved contractual clauses, with a transfer assessment and supplementary safeguards where required. Contact us for information about the safeguards applicable to a particular transfer.</p>
 
       <h2>How long we keep information</h2>
-      <p>We keep account and profile information while your account is active. You can request account deletion; some transaction, payment, refund, fraud-prevention and tax records may need to be kept for the period required by law or to resolve disputes. Booking takeaways are kept with the booking unless you request deletion or a legal need requires retention. Security logs are kept only as long as needed to investigate and prevent misuse. We review retention periods and delete or de-identify information when it is no longer needed.</p>
+      <p>We keep account and profile information while your account is active. General feedback is linked to your account and is deleted when the account is deleted. You can request account deletion; some transaction, payment, refund, fraud-prevention and tax records may need to be kept for the period required by law or to resolve disputes. Booking takeaways are kept with the booking unless you request deletion or a legal need requires retention. Security logs are kept only as long as needed to investigate and prevent misuse. We review retention periods and delete or de-identify information when it is no longer needed.</p>
 
       <h2>Your choices and rights</h2>
       <p>Depending on where you live, you may ask to access, correct, delete, restrict or receive a copy of your information, object to certain processing, or withdraw consent. You can also complain to your local data-protection authority. UK users can complain to the Information Commissioner’s Office; EEA users can contact their national supervisory authority. To exercise a right, email <a href="mailto:alexlennon1500@gmail.com">alexlennon1500@gmail.com</a>. We may need proportionate information to verify your identity before responding. UK rights requests are normally free and answered within one month; where the law permits an extension for a complex or multiple request, we will explain it within that month. Some rights have legal exceptions, which we will explain if applicable. You can complain to the ICO at ico.org.uk/make-a-complaint even if you have not complained to us first.</p>
@@ -49,7 +49,7 @@ export default function PrivacyPage() {
 
       <h2>Changes and contact</h2>
       <p>We may update this notice when REPPD’s service or legal requirements change. We will post the current version here and update the date. Questions or requests: <a href="mailto:alexlennon1500@gmail.com">alexlennon1500@gmail.com</a>.</p>
-      <p className="policy-updated">Last updated: 27 October 2026.</p>
+      <p className="policy-updated">Last updated: 23 November 2026.</p>
       <Link href="/terms" className="text-link">Read the terms →</Link>
     </article>
   );

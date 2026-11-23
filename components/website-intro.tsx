@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { BrandLogo } from "@/components/brand-logo";
 import styles from "./website-intro.module.css";
 
 type IntroPhase = "logo" | "black";
@@ -52,7 +53,7 @@ export function WebsiteIntro({ children }: { children: ReactNode }) {
           className={`${styles.siteIntroOverlay} ${phase === "black" ? styles.siteIntroLogoOut : ""}`}
           aria-hidden="true"
         >
-          <img className={styles.siteIntroLogo} src="/images/app-brand/reppd-crt-gold.jpg" alt="" />
+          <BrandLogo className={styles.siteIntroLogo} />
         </div>
       )}
     </>

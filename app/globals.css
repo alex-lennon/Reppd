@@ -2146,6 +2146,7 @@ main {
   opacity: 0;
   transition: opacity 160ms ease;
 }
+.brand-logo.is-fast-rotating .brand-logo-mark { transition: none; }
 .brand-logo-mark.is-active { opacity: 1; }
 .brand-logo.is-glitching { animation: brand-logo-glitch 110ms steps(1, end); }
 @keyframes brand-logo-glitch {
@@ -2891,6 +2892,13 @@ body { background-color: #000; }
 .athlete-account-earnings-grid > div > span { color: rgba(255,255,255,.62); font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 10px; letter-spacing: .08em; }
 .athlete-account-earnings-grid strong { color: #fff; font-size: 24px; }
 .athlete-account-earnings > small { color: rgba(255,255,255,.62); font-size: 12px; }
+.account-feedback-option { width: min(100%, 720px); margin: 24px auto 0; padding: 14px 16px; border: 1px solid rgba(255,255,255,.2); border-radius: 12px; background: rgba(255,255,255,.025); text-align: left; }
+.account-feedback-option > summary { color: rgba(255,255,255,.86); cursor: pointer; font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.account-feedback-option > p { margin: 12px 0; color: rgba(255,255,255,.65); font-size: 12px; line-height: 1.5; }
+.account-feedback-option label { display: grid; gap: 7px; margin: 0; color: rgba(255,255,255,.85); font-size: 12px; font-weight: 700; }
+.account-feedback-option textarea { width: 100%; min-height: 96px; padding: 11px 13px; border: 1px solid rgba(255,255,255,.28); border-radius: 11px; background: rgba(255,255,255,.045); color: #fff; font: inherit; font-size: 13px; resize: vertical; }
+.account-feedback-option textarea:focus { outline: 2px solid rgba(255,255,255,.75); outline-offset: 2px; }
+.account-feedback-option form > fieldset > button { margin-top: 12px; }
 .athlete-account-setup { width: min(100%, 720px); justify-self: center; justify-content: center; }
 .athlete-section-back { position: absolute; top: 40px; left: clamp(18px, 4vw, 58px); display: inline-flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 15px; border: 1px solid rgba(255,255,255,.42); border-radius: 24px; color: #fff; font-family: "TTInterphasesProMonoTrialBold", monospace; font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }
 .athlete-section-back span { font-family: Arial, sans-serif; font-size: 20px; line-height: 1; }

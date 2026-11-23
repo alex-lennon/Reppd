@@ -12,40 +12,40 @@ const marks = [
 export function BrandLogo({ className = "" }: { className?: string }) {
   const [active, setActive] = useState(0);
   const [isGlitching, setIsGlitching] = useState(false);
+  const [isFastRotating, setIsFastRotating] = useState(true);
 
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (reducedMotion.matches) return;
+    if (reducedMotion.matches) {
+      setIsFastRotating(false);
+      return;
+    }
     const timers: number[] = [];
     let interval: number | undefined;
-    const rotate = (fast = false) => {
+    const rotate = () => {
       setIsGlitching(true);
       timers.push(window.setTimeout(() => {
         setActive((current) => (current + 1) % marks.length);
-        timers.push(window.setTimeout(() => setIsGlitching(false), fast ? 65 : 130));
-      }, fast ? 45 : 90));
+        timers.push(window.setTimeout(() => setIsGlitching(false), 130));
+      }, 90));
     };
-    let playedIntro = false;
-    try {
-      playedIntro = sessionStorage.getItem("reppd-logo-intro") === "played";
-      sessionStorage.setItem("reppd-logo-intro", "played");
-    } catch { /* Rotation also works when browser storage is unavailable. */ }
-    if (playedIntro) interval = window.setInterval(() => rotate(), 5000);
-    else {
-      interval = window.setInterval(() => rotate(true), 180);
-      timers.push(window.setTimeout(() => {
-        window.clearInterval(interval);
-        interval = window.setInterval(() => rotate(), 5000);
-      }, 3000));
-    }
+    interval = window.setInterval(() => {
+      setActive((current) => (current + 1) % marks.length);
+    }, 120);
+    const settle = window.setTimeout(() => {
+      window.clearInterval(interval);
+      setIsFastRotating(false);
+      interval = window.setInterval(rotate, 5000);
+    }, 3000);
     return () => {
       window.clearInterval(interval);
+      window.clearTimeout(settle);
       timers.forEach(window.clearTimeout);
     };
   }, []);
 
   return (
-    <span className={`brand-logo${isGlitching ? " is-glitching" : ""} ${className}`} role="img" aria-label="REPPD">
+    <span className={`brand-logo${isFastRotating ? " is-fast-rotating" : ""}${isGlitching ? " is-glitching" : ""} ${className}`} role="img" aria-label="REPPD">
       {marks.map((src, index) => (
         <img
           key={src}

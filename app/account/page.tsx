@@ -3,6 +3,7 @@ import { accountClient, accountsEnabled } from "@/lib/supabase/server";
 import { requireAccount } from "@/lib/account";
 import { OwnerDashboardWeb } from "@/components/owner-dashboard-web";
 import { money } from "@/lib/athletes";
+import { GeneralFeedbackOption } from "@/components/general-feedback-option";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Account" };
@@ -65,6 +66,8 @@ export default async function AccountPage() {
     <OwnerDashboardWeb />
     <div className="app-panel"><p className="app-eyebrow">SIGNUP EMAILS</p><p>View athlete, buyer and pre-launch signup email addresses.</p><Link className="app-button app-button-secondary" href="/admin/emails">View signup email lists ↗</Link></div>
     <div className="app-panel app-owner-security-link"><p className="app-eyebrow">ACCOUNT SECURITY</p><p>Update your email, reset your password, or manage account access.</p><Link className="app-button app-button-secondary" href="/settings#account-security">Account security</Link></div>
+    <Link className="app-button app-button-secondary" href="/admin/feedback">View REPPD feedback</Link>
+    <GeneralFeedbackOption />
   </section>;
 
   return <section className="app-page">
@@ -93,5 +96,6 @@ export default async function AccountPage() {
       <p>{user.email}</p>
       <Link className="app-button" href="/settings">Settings</Link>
     </div>}
+    <GeneralFeedbackOption />
   </section>;
 }
