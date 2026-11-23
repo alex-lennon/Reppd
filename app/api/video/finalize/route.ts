@@ -35,6 +35,7 @@ export async function POST(request: Request) {
       return json({ error: "Both participants must agree before meeting notes can be created." }, 403);
     if (booking.summary_status === "ready") return json({ ready: true });
     if (transcriptUnavailable === true || typeof transcript !== "string" || transcript.trim().length < 20) {
+      console.warn("[video-finalize] transcript unavailable; AI notes skipped");
       if (booking.summary_status === "processing") return json({ processing: true });
       const { error: unavailableError } = await db.from("bookings").update({ summary_status: "failed" })
         .eq("id", bookingId).in("summary_status", ["not_started", "failed"]);
@@ -77,7 +78,8 @@ export async function POST(request: Request) {
       }
       try { await recordAuditEvent({ eventType: "summary_ready", actorId: user.id, bookingId }); } catch { /* Notes remain available if audit logging is temporarily unavailable. */ }
       return json({ ready: true });
-    } catch {
+    } catch (cause) {
+      console.error("[video-finalize] AI notes generation or save failed", cause instanceof Error ? cause.message : "Unknown error");
       await db.from("bookings").update({ summary_status: "failed", summary_transcript: null }).eq("id", bookingId);
       return json({ error: "The AI notes could not be created. You can try again later." }, 503);
     }

@@ -8,6 +8,7 @@ declare global {
       createFrame: (element: HTMLElement, options: Record<string, unknown>) => {
         join: (options: Record<string, unknown>) => Promise<void>;
         leave: () => Promise<void>;
+        startTranscription?: () => Promise<unknown>;
         stopTranscription?: () => Promise<unknown>;
         participants: () => Record<string, { local?: boolean }>;
         on: (event: string, handler: (event?: unknown) => void) => unknown;
@@ -58,6 +59,15 @@ export function VideoRoom({ roomUrl, token, bookingId, hasConsented, bothConsent
       let joinedAt: number | null = null;
       let leaving = false;
       let participantsConsented = bothConsented;
+      let transcriptionStartRequested = false;
+      const startTranscriptionIfReady = () => {
+        if (!participantsConsented || transcriptionStartRequested || !frame?.startTranscription) return;
+        transcriptionStartRequested = true;
+        void Promise.resolve().then(() => frame?.startTranscription?.()).catch(() => {
+          // Another participant may have started transcription at the same time.
+          transcriptionStartRequested = false;
+        });
+      };
       const submitSummary = () => {
         if (summaryRequest) return summaryRequest;
         const transcriptText = transcript.join("\n").trim();
@@ -70,7 +80,7 @@ export function VideoRoom({ roomUrl, token, bookingId, hasConsented, bothConsent
         })).then((response) => response.ok || response.status === 422).catch(() => false);
         return summaryRequest;
       };
-      frame.on("joined-meeting", () => { joinedAt ??= Date.now(); });
+      frame.on("joined-meeting", () => { joinedAt ??= Date.now(); startTranscriptionIfReady(); });
       frame.on("transcription-message", (event) => {
         if (!event || typeof event !== "object") return;
         const item = event as { text?: unknown; participantId?: unknown };
@@ -124,6 +134,7 @@ export function VideoRoom({ roomUrl, token, bookingId, hasConsented, bothConsent
             const response = await fetch(`/api/video/consent?bookingId=${encodeURIComponent(bookingId)}`, { cache: "no-store" });
             const result = await response.json().catch(() => null);
             participantsConsented = response.ok && result?.bothConsented === true;
+            startTranscriptionIfReady();
           } catch {
             // Retry while the call stays open; consent changes must reach the live call.
           }
