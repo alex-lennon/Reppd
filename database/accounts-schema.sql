@@ -7,7 +7,7 @@ revoke all on schema private from public;
 create table public.members (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null default '' check (length(full_name) <= 100),
-  role text not null default 'runner' check (role in ('runner','athlete')),
+  role text not null default 'athlete' check (role in ('runner','athlete')),
   bio text not null default '' check (length(bio) <= 2000),
   date_of_birth date,
   created_at timestamptz not null default now()
@@ -19,8 +19,8 @@ grant update(full_name,bio) on public.members to authenticated;
 create policy own_member_read on public.members for select to authenticated using ((select auth.uid()) = id);
 create policy own_member_update on public.members for update to authenticated using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
 
--- Internal auth trigger: no user identity exists yet at signup. Authorization
--- NEVER comes from raw_user_meta_data. Every public signup is a runner.
+-- Public auth signups start as athlete accounts. The role is a trusted constant,
+-- never taken from raw_user_meta_data.
 create function private.create_member() returns trigger language plpgsql security definer set search_path = '' as $$
 declare
   v_birth_date date;
@@ -35,10 +35,11 @@ begin
       raise exception 'You must be at least 13 to create an account';
     end if;
   end if;
-  insert into public.members(id,full_name,date_of_birth) values (
+  insert into public.members(id,full_name,date_of_birth,role) values (
     new.id,
     left(coalesce(new.raw_user_meta_data->>'full_name',''),100),
-    v_birth_date
+    v_birth_date,
+    'athlete'
   );
   return new;
 end;
