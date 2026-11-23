@@ -113,6 +113,7 @@ export async function saveAthleteProfile(
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/athlete");
     revalidatePath("/athletes");
+    revalidatePath("/[slug]", "page");
     revalidatePath("/");
     return {
       message: "Profile saved.",
@@ -146,6 +147,7 @@ export async function setAthleteProfilePublished(
   revalidatePath("/account");
   revalidatePath("/athletes");
   revalidatePath(`/athletes/${data.slug}`);
+  revalidatePath("/[slug]", "page");
   revalidatePath("/");
   return {
     message: is_published

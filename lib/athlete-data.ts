@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { cache } from "react";
 import type { Athlete } from "./athletes";
 import { previewAthletes } from "./preview-athletes";
+import { uniqueProfileSlug } from "./profile-slug";
 
 // Public reads deliberately use no user session.
 export function publicClient() {
@@ -19,20 +20,21 @@ export const listAthletes = cache(async (): Promise<Athlete[]> => {
   const localPreview =
     process.env.NODE_ENV === "development" ? previewAthletes : [];
   const client = publicClient();
-  if (!client) return localPreview;
+  if (!client) return withPublicProfileSlugs(localPreview);
   const { data, error } = await client
     .from("athlete_profiles")
     .select(
       "athlete_id,slug,display_name,bio,location,headline,events,achievements,photo_path,gallery_paths,profile_video_path,ask_about",
     )
     .eq("status", "approved")
-    .order("display_name");
-  if (error && localPreview.length) return localPreview;
+    .order("display_name")
+    .order("athlete_id");
+  if (error && localPreview.length) return withPublicProfileSlugs(localPreview);
   if (error)
     throw new Error(
       "The athlete directory is temporarily unavailable. Please try again.",
     );
-  if (!data.length) return localPreview;
+  if (!data.length) return withPublicProfileSlugs(localPreview);
   const { data: sessions, error: sessionError } = await client
     .from("session_types")
     .select("id,athlete_id,title,description,minutes,price_pence")
@@ -54,7 +56,9 @@ export const listAthletes = cache(async (): Promise<Athlete[]> => {
     sport: "running",
     image: `/athlete-photo/${p.athlete_id}`,
     gallery: p.gallery_paths || [],
-    profileVideo: p.profile_video_path ? `/athlete-profile-media/${p.athlete_id}/video?path=${encodeURIComponent(p.profile_video_path)}` : null,
+    profileVideo: p.profile_video_path
+      ? `/athlete-profile-media/${p.athlete_id}/video?path=${encodeURIComponent(p.profile_video_path)}`
+      : null,
     askAbout: p.ask_about || "",
     imagePosition: "center",
     intro: "In their words.",
@@ -71,8 +75,21 @@ export const listAthletes = cache(async (): Promise<Athlete[]> => {
         topics: [],
       })),
   }));
-  return [...approvedAthletes, ...localPreview];
+  return withPublicProfileSlugs([...approvedAthletes, ...localPreview]);
 });
+
+function withPublicProfileSlugs(athletes: Athlete[]) {
+  const taken = new Set<string>();
+  return athletes.map((athlete) => {
+    const slug = uniqueProfileSlug(athlete.name, taken) || athlete.slug;
+    taken.add(slug);
+    return { ...athlete, slug, legacySlug: athlete.slug };
+  });
+}
 export async function findAthlete(slug: string) {
-  return (await listAthletes()).find((a) => a.slug === slug);
+  const athletes = await listAthletes();
+  return (
+    athletes.find((a) => a.slug === slug) ||
+    athletes.find((a) => a.legacySlug === slug)
+  );
 }

@@ -9,6 +9,7 @@ export type Consultation = {
 export type Athlete = {
   id: string;
   slug: string;
+  legacySlug?: string;
   name: string;
   location: string;
   sport: "running";

@@ -87,7 +87,7 @@ export function CallSummary({ bookingId, durationSeconds, summaryIssue }: { book
           : <p>AI notes weren’t enabled for this call. Both people need to agree before a transcript can be made.</p>}
       </div>
       <div className="call-summary-actions">
-        {data?.isRunner && <a className="app-button" href={data.athleteSlug ? `/athletes/${encodeURIComponent(data.athleteSlug)}` : "/athletes"}>BOOK {data.athleteName.toUpperCase()} AGAIN</a>}
+        {data?.isRunner && <a className="app-button" href={data.athleteSlug ? `/${encodeURIComponent(data.athleteSlug)}` : "/athletes"}>BOOK {data.athleteName.toUpperCase()} AGAIN</a>}
         <a className="app-button app-button-secondary" href="/bookings">View bookings</a>
       </div>
       <p className="call-summary-thanks">Thank you for choosing REPPD.</p>

@@ -10,7 +10,7 @@ export function AthleteCard({ athlete }: { athlete: Athlete; index?: number }) {
   return (
     <Link
       className="athlete-card"
-      href={`/athletes/${athlete.slug}`}
+      href={`/${athlete.slug}`}
       aria-label={`View ${athlete.name}'s profile`}
     >
       <h3>{athlete.name}</h3>

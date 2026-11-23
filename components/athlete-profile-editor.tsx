@@ -1,12 +1,17 @@
 import { requireAccount } from "@/lib/account";
 import { AccountForm } from "./account-form";
 import { ProfilePhotoUpload } from "./profile-photo-upload";
-import { AthleteProfileGallery, AthleteProfileVideo } from "./athlete-profile-media-upload";
+import {
+  AthleteProfileGallery,
+  AthleteProfileVideo,
+} from "./athlete-profile-media-upload";
 import {
   saveAthleteProfile,
   setAthleteProfilePublished,
 } from "@/app/dashboard/profile-actions";
 import styles from "@/app/dashboard/dashboard.module.css";
+import { uniqueProfileSlug } from "@/lib/profile-slug";
+import { listAthletes } from "@/lib/athlete-data";
 export async function AthleteProfileEditor() {
   const { client, user, profile } = await requireAccount();
   const { data: p, error } = await client
@@ -15,6 +20,11 @@ export async function AthleteProfileEditor() {
     .eq("athlete_id", user.id)
     .maybeSingle();
   if (error) throw new Error("Your athlete profile could not be loaded.");
+  const roster =
+    p?.status === "approved" ? await listAthletes().catch(() => []) : [];
+  const publicSlug =
+    roster.find((athlete) => athlete.id === user.id)?.slug ||
+    uniqueProfileSlug(p?.display_name || profile.full_name || "", new Set());
   return (
     <section className={`${styles.section} athlete-profile-editor`}>
       <header className="athlete-profile-heading">
@@ -29,6 +39,17 @@ export async function AthleteProfileEditor() {
         </span>
       </header>
       <AccountForm action={saveAthleteProfile} submit="Save profile">
+        {p?.display_name &&
+          p.status === "approved" &&
+          p.is_published &&
+          publicSlug.length > 0 && (
+            <p className="athlete-profile-photo-note">
+              Your profile link:{" "}
+              <a href={`/${publicSlug}`}>reppd.xyz/{publicSlug}</a>. It updates
+              when you save a new public name; a number is added if the name is
+              already in use.
+            </p>
+          )}
         <div className="athlete-profile-fields">
           <aside className="athlete-profile-photo-card">
             {p?.photo_path ? (

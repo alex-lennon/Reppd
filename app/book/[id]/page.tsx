@@ -61,7 +61,7 @@ export default async function Book({
         minutes={session.minutes}
         athleteName={athlete.name}
         athleteImage={athlete.image}
-        profileHref={`/athletes/${athlete.slug}`}
+        profileHref={`/${athlete.slug}`}
       />
     </div>
   );
