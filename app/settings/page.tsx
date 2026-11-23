@@ -14,7 +14,7 @@ export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   if (!accountsEnabled()) redirect("/login");
-  const { client, user, profile } = await requireAccount({ allowSmsSetup: true });
+  const { client, user, profile } = await requireAccount();
 
   const { data: owner } = await client
     .from("site_admins")

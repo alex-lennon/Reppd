@@ -4,9 +4,6 @@ import { requireAccount } from "@/lib/account";
 import { OwnerDashboardWeb } from "@/components/owner-dashboard-web";
 import { money } from "@/lib/athletes";
 import { GeneralFeedbackOption } from "@/components/general-feedback-option";
-import { AccountForm } from "@/components/account-form";
-import { saveAthleteBookingSmsSettings } from "@/app/account/actions";
-import { bookingSmsConfigured } from "@/lib/booking-sms";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Account" };
@@ -42,7 +39,7 @@ export default async function AccountPage() {
     return <section className="app-page"><div className="app-panel"><p className="app-eyebrow">ACCOUNT</p><h1>Your REPPD, in one place.</h1><p>Sign in to keep track of your sessions and account.</p><div className="app-actions"><Link className="app-button" href="/login?next=%2Faccount">Log in</Link><Link className="app-button" href="/signup?next=%2Faccount">Create an account</Link></div></div></section>;
   }
 
-  const { client, user, profile } = await requireAccount({ allowSmsSetup: true });
+  const { client, user, profile } = await requireAccount();
   const [{ data: athlete }, { data: owner }, { data: paidBookings }] = await Promise.all([
     profile.role === "athlete"
       ? client.from("athlete_profiles").select("display_name,photo_path,updated_at").eq("athlete_id", user.id).maybeSingle()
@@ -52,9 +49,6 @@ export default async function AccountPage() {
       ? client.from("bookings").select("price_pence,starts_at").eq("athlete_id", user.id).eq("payment_status", "paid")
       : Promise.resolve({ data: null }),
   ]);
-  const { data: smsSettings } = profile.role === "athlete"
-    ? await client.from("members").select("booking_sms_phone,booking_sms_enabled").eq("id", user.id).maybeSingle()
-    : { data: null };
   const allTimeEarnings = (paidBookings ?? []).reduce(
     (total, booking) => total + booking.price_pence - Math.round(booking.price_pence * 0.2),
     0,
@@ -97,25 +91,6 @@ export default async function AccountPage() {
       </div>
       </div>
       <Link className="app-button app-button-secondary athlete-account-setup" href="/settings">Athlete setup</Link>
-      <section className="app-panel athlete-booking-sms">
-        <div>
-          <p className="app-eyebrow">BOOKING TEXT ALERTS</p>
-          <h2>Don’t miss a new booking.</h2>
-          <p>Enter your mobile number and agree to receive one text when each new booking is confirmed and paid. Booking emails will continue as usual.</p>
-        </div>
-        {!bookingSmsConfigured() && <p role="status">Text delivery is being connected. You can save your preference now; texts will start once REPPD’s SMS service is active.</p>}
-        <AccountForm action={saveAthleteBookingSmsSettings} submit="Save text alerts">
-          <label>
-            Mobile number in international format
-            <input name="booking_sms_phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="+447700900123" defaultValue={smsSettings?.booking_sms_phone || ""} maxLength={40} />
-          </label>
-          <label className="athlete-booking-sms-opt-in">
-            <input type="checkbox" name="booking_sms_enabled" defaultChecked={smsSettings?.booking_sms_enabled === true} required />
-            Text me when a new booking is confirmed and paid
-          </label>
-          <small>We’ll use this number only for booking alerts. Text alerts are required for athlete accounts.</small>
-        </AccountForm>
-      </section>
     </> : <div className="app-panel">
       {owner && <><p className="app-eyebrow">OWNER TOOLS</p><Link className="app-button" href="/admin">Manage REPPD ↗</Link></>}
       <p>{user.email}</p>
