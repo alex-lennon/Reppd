@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -77,10 +78,13 @@ export function Header({ authState }: { authState: AuthState }) {
             aria-controls="account-menu-panel"
             onClick={() => setAccountOpen(!accountOpen)}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="8" r="5" />
-              <path d="M20 21a8 8 0 0 0-16 0" />
-            </svg>
+            <Image
+              src="/images/account-runner-kenya.png"
+              alt=""
+              width={40}
+              height={40}
+              sizes="40px"
+            />
           </button>
           {accountOpen && (
             <nav
