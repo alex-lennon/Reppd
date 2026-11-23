@@ -1794,10 +1794,13 @@ main {
   background: #f5f5f5;
   color: #d2d2d2;
   cursor: pointer;
+  overflow: hidden;
 }
-.profile-toggle svg {
-  width: 30px;
-  height: 30px;
+.profile-toggle img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .profile-avatar-head,
 .profile-avatar-shoulders {
@@ -2463,7 +2466,6 @@ main {
   color: #fff;
 }
 .profile-toggle:hover { background: rgba(255,255,255,.1); }
-.profile-toggle svg { width: 21px; height: 21px; }
 .account-menu-panel {
   top: calc(100% + 9px);
   right: 0;
