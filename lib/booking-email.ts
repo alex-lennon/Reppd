@@ -216,6 +216,7 @@ export async function sendBookingConfirmationEmails(
     preview: `Your session with ${booking.athlete_name} is confirmed.`,
     title: "Your booking is confirmed.",
     greeting: `Hi ${booking.runner_name}, your session with ${booking.athlete_name} is confirmed.`,
+    paragraphs: [],
     details: details("Athlete", booking.athlete_name),
     actions: commonActions,
   });
