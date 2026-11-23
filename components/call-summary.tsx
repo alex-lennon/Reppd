@@ -16,6 +16,14 @@ function elapsed(seconds: number) {
   return minutes ? `${minutes} min${minutes === 1 ? "" : "s"}${remainder ? ` ${remainder} sec` : ""}` : `${remainder} sec`;
 }
 
+function readableSpeakerLabels(summary: string) {
+  const labels = new Map<string, string>();
+  return summary.replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, (id) => {
+    if (!labels.has(id)) labels.set(id, `Speaker ${labels.size + 1}`);
+    return labels.get(id) || "Speaker";
+  });
+}
+
 export function CallSummary({ bookingId, durationSeconds, summaryIssue }: { bookingId: string; durationSeconds: number; summaryIssue: boolean }) {
   const router = useRouter();
   const [data, setData] = useState<SummaryData | null>(null);
@@ -54,6 +62,7 @@ export function CallSummary({ bookingId, durationSeconds, summaryIssue }: { book
   }, [bookingId]);
 
   const ready = data?.summaryStatus === "ready" && data.summary;
+  const visibleSummary = data?.summary ? readableSpeakerLabels(data.summary) : "";
   const notesPending = data?.bothConsented && !ready && data?.summaryStatus !== "failed";
   const handoffFailed = !ready && data?.summaryStatus === "not_started" && (summaryIssue || stalled);
   return <section className="app-page app-call-summary-page">
@@ -69,7 +78,7 @@ export function CallSummary({ bookingId, durationSeconds, summaryIssue }: { book
       {durationSeconds > 0 && <p className="call-summary-duration"><strong>TIME TOGETHER</strong><span>{elapsed(durationSeconds)}</span></p>}
       <div className="call-summary-notes">
         <h3>MAIN TAKEAWAYS</h3>
-        {ready ? <p className="call-summary-copy">{data.summary}</p>
+        {ready ? <p className="call-summary-copy">{visibleSummary}</p>
           : !data && !error ? <p role="status">Loading your meeting notes…</p>
           : data?.summaryStatus === "failed" ? <p role="status">We couldn’t create the AI notes for this call. Your session details are still available in Bookings.</p>
           : handoffFailed ? <p role="alert">We couldn’t receive the call transcript, so AI notes weren’t started and no summary email was sent. Please contact REPPD support.</p>
