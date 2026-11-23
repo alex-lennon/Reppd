@@ -42,7 +42,7 @@ export default async function AccountPage() {
     return <section className="app-page"><div className="app-panel"><p className="app-eyebrow">ACCOUNT</p><h1>Your REPPD, in one place.</h1><p>Sign in to keep track of your sessions and account.</p><div className="app-actions"><Link className="app-button" href="/login?next=%2Faccount">Log in</Link><Link className="app-button" href="/signup?next=%2Faccount">Create an account</Link></div></div></section>;
   }
 
-  const { client, user, profile } = await requireAccount();
+  const { client, user, profile } = await requireAccount({ allowSmsSetup: true });
   const [{ data: athlete }, { data: owner }, { data: paidBookings }] = await Promise.all([
     profile.role === "athlete"
       ? client.from("athlete_profiles").select("display_name,photo_path,updated_at").eq("athlete_id", user.id).maybeSingle()
@@ -101,7 +101,7 @@ export default async function AccountPage() {
         <div>
           <p className="app-eyebrow">BOOKING TEXT ALERTS</p>
           <h2>Don’t miss a new booking.</h2>
-          <p>Opt in to one text when a new booking is confirmed and paid. Booking emails will continue as usual.</p>
+          <p>Enter your mobile number and agree to receive one text when each new booking is confirmed and paid. Booking emails will continue as usual.</p>
         </div>
         {!bookingSmsConfigured() && <p role="status">Text delivery is being connected. You can save your preference now; texts will start once REPPD’s SMS service is active.</p>}
         <AccountForm action={saveAthleteBookingSmsSettings} submit="Save text alerts">
@@ -110,10 +110,10 @@ export default async function AccountPage() {
             <input name="booking_sms_phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="+447700900123" defaultValue={smsSettings?.booking_sms_phone || ""} maxLength={40} />
           </label>
           <label className="athlete-booking-sms-opt-in">
-            <input type="checkbox" name="booking_sms_enabled" defaultChecked={smsSettings?.booking_sms_enabled === true} />
+            <input type="checkbox" name="booking_sms_enabled" defaultChecked={smsSettings?.booking_sms_enabled === true} required />
             Text me when a new booking is confirmed and paid
           </label>
-          <small>We’ll use this number only for booking alerts. Turn this off here whenever you like.</small>
+          <small>We’ll use this number only for booking alerts. Text alerts are required for athlete accounts.</small>
         </AccountForm>
       </section>
     </> : <div className="app-panel">

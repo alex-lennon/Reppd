@@ -99,7 +99,7 @@ export async function deleteAccount(
   _state: FormResult,
   form: FormData,
 ): Promise<FormResult> {
-  const { client, user } = await requireAccount();
+  const { client, user } = await requireAccount({ allowSmsSetup: true });
   if (form.get("confirm") !== "delete")
     return { error: "Confirm account deletion to continue." };
 
@@ -213,8 +213,8 @@ export async function finishAthleteSignup(
     const { error } = await client.auth.updateUser({ password });
     if (error)
       return { error: "Your account couldn’t be completed. Please try again." };
-    const { profile } = await requireAccount();
-    if (profile.role === "athlete") destination = "/dashboard/athlete/profile";
+    const { profile } = await requireAccount({ allowSmsSetup: true });
+    if (profile.role === "athlete") destination = "/account?setup=booking-texts";
   } catch {
     return { error: "We couldn’t connect. Please try again." };
   }

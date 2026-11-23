@@ -115,7 +115,7 @@ export async function changeAccountEmail(
   form: FormData,
 ): Promise<FormResult> {
   try {
-    const { client, user } = await requireAccount();
+    const { client, user } = await requireAccount({ allowSmsSetup: true });
     const email = field(form, "email", 254).toLowerCase();
     if (
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
