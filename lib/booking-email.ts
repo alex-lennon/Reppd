@@ -30,13 +30,19 @@ function emailFrom() {
   return process.env.REPPD_EMAIL_FROM || "REPPD <noreply@auth.reppd.xyz>";
 }
 
-async function sendEmail(to: string, subject: string, html: string, text?: string) {
+type EmailAttachment = { filename: string; content: Buffer; contentType: string };
+
+async function sendEmail(to: string, subject: string, html: string, text?: string, attachments: EmailAttachment[] = []) {
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: emailFrom(), to: [to], subject, html, ...(text ? { text } : {}) }),
+    body: JSON.stringify({
+      from: emailFrom(), to: [to], subject, html,
+      ...(text ? { text } : {}),
+      ...(attachments.length ? { attachments: attachments.map(({ filename, content, contentType }) => ({ filename, content: content.toString("base64"), content_type: contentType })) } : {}),
+    }),
   });
   return response.ok;
 }
@@ -69,35 +75,116 @@ function brandedEmail({ preview, title, greeting, paragraphs, details = [], pref
   return { html, text };
 }
 
-function sendBrandedEmail(to: string, subject: string, content: BrandedEmail) {
+function sendBrandedEmail(to: string, subject: string, content: BrandedEmail, attachments: EmailAttachment[] = []) {
   const message = brandedEmail(content);
-  return sendEmail(to, subject, message.html, message.text);
+  return sendEmail(to, subject, message.html, message.text, attachments);
+}
+
+function makeCallSummaryPdf(title: string, athleteName: string, runnerName: string, summary: string) {
+  const clean = (value: string) => value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7e\n]/g, " ");
+  const wrap = (value: string, width: number) => {
+    const result: string[] = [];
+    for (const paragraph of clean(value).split(/\r?\n/)) {
+      if (!paragraph.trim()) { result.push(""); continue; }
+      let line = "";
+      for (const word of paragraph.trim().split(/\s+/)) {
+        if (word.length > width) {
+          if (line) { result.push(line); line = ""; }
+          for (let index = 0; index < word.length; index += width) result.push(word.slice(index, index + width));
+        } else if (!line) line = word;
+        else if (`${line} ${word}`.length <= width) line += ` ${word}`;
+        else { result.push(line); line = word; }
+      }
+      if (line) result.push(line);
+    }
+    return result;
+  };
+  const lines = [
+    { text: "REPPD", size: 21, leading: 28 },
+    { text: "CALL SUMMARY", size: 10, leading: 19 },
+    { text: "", size: 10, leading: 12 },
+    ...wrap(`Session: ${title}`, 86).map((text) => ({ text, size: 11, leading: 16 })),
+    ...wrap(`Athlete: ${athleteName}`, 86).map((text) => ({ text, size: 11, leading: 16 })),
+    ...wrap(`Runner: ${runnerName}`, 86).map((text) => ({ text, size: 11, leading: 16 })),
+    { text: "", size: 10, leading: 8 },
+    { text: "AI NOTES", size: 11, leading: 18 },
+    ...wrap(summary, 86).map((text) => ({ text, size: 11, leading: 15 })),
+  ];
+  const linesPerPage = 46;
+  const pages: typeof lines[] = [];
+  for (let index = 0; index < lines.length; index += linesPerPage) pages.push(lines.slice(index, index + linesPerPage));
+  const escapePdf = (value: string) => value.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+  const objects: Buffer[] = [];
+  const addObject = (body: Buffer | string) => { objects.push(Buffer.isBuffer(body) ? body : Buffer.from(body, "ascii")); return objects.length; };
+  addObject("<< /Type /Catalog /Pages 2 0 R >>");
+  addObject(""); // Filled with the page tree after page objects are assigned.
+  addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+  const pageIds: number[] = [];
+  const pageContents: { pageId: number; contentId: number; content: Buffer }[] = [];
+  for (const [pageIndex, pageLines] of pages.entries()) {
+    const pageId = objects.length + 1;
+    const contentId = pageId + 1;
+    pageIds.push(pageId);
+    let y = 748;
+    const text = pageLines.map((line) => {
+      const operation = `BT /F1 ${line.size} Tf 54 ${y} Td (${escapePdf(line.text)}) Tj ET\n`;
+      y -= line.leading;
+      return operation;
+    }).join("");
+    const pageNumber = `BT /F1 9 Tf 520 30 Td (Page ${pageIndex + 1} of ${pages.length}) Tj ET\n`;
+    const content = Buffer.from(`0 0 0 rg 0 0 612 792 re f\n1 1 1 rg\n${text}${pageNumber}`, "ascii");
+    pageContents.push({ pageId, contentId, content });
+    addObject("");
+    addObject("");
+  }
+  objects[1] = Buffer.from(`<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`, "ascii");
+  for (const { pageId, contentId, content } of pageContents) {
+    objects[pageId - 1] = Buffer.from(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${contentId} 0 R >>`, "ascii");
+    objects[contentId - 1] = Buffer.concat([Buffer.from(`<< /Length ${content.length} >>\nstream\n`, "ascii"), content, Buffer.from("endstream", "ascii")]);
+  }
+  const chunks: Buffer[] = [Buffer.from("%PDF-1.4\n%âãÏÓ\n", "latin1")];
+  const offsets = [0];
+  for (const [index, object] of objects.entries()) {
+    offsets.push(chunks.reduce((length, chunk) => length + chunk.length, 0));
+    chunks.push(Buffer.from(`${index + 1} 0 obj\n`, "ascii"), object, Buffer.from("\nendobj\n", "ascii"));
+  }
+  const xrefOffset = chunks.reduce((length, chunk) => length + chunk.length, 0);
+  chunks.push(Buffer.from(`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.slice(1).map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`, "ascii"));
+  return Buffer.concat(chunks);
 }
 
 export async function sendCallSummaryEmail({
   to,
+  recipientName,
   runnerName,
   athleteName,
+  recipientIsAthlete,
   title,
   summary,
 }: {
   to: string;
+  recipientName: string;
   runnerName: string;
   athleteName: string;
+  recipientIsAthlete: boolean;
   title: string;
   summary: string;
 }) {
+  const pdf = makeCallSummaryPdf(title, athleteName, runnerName, summary);
   return sendBrandedEmail(
     to,
     `Your REPPD call notes — ${athleteName}`,
     {
       preview: `Your notes from your call with ${athleteName} are ready.`,
       title: "Your call notes.",
-      greeting: `Hi ${runnerName},`,
-      paragraphs: [`Thanks for speaking with ${athleteName} on REPPD. Here are the AI meeting notes for ${title}.`],
+      greeting: `Hi ${recipientName},`,
+      paragraphs: [recipientIsAthlete
+        ? `Here are the AI meeting notes from your REPPD session with ${runnerName} for ${title}.`
+        : `Thanks for speaking with ${athleteName} on REPPD. Here are the AI meeting notes for ${title}.`],
       preformatted: summary,
       actions: [{ label: "OPEN YOUR BOOKINGS", href: `${siteUrl()}/bookings` }],
     },
+    [{ filename: "REPPD-Call-Summary.pdf", content: pdf, contentType: "application/pdf" }],
   );
 }
 
@@ -129,7 +216,6 @@ export async function sendBookingConfirmationEmails(
     preview: `Your session with ${booking.athlete_name} is confirmed.`,
     title: "Your booking is confirmed.",
     greeting: `Hi ${booking.runner_name}, your session with ${booking.athlete_name} is confirmed.`,
-    paragraphs: ["Your athlete can cancel or decline the booking. If that happens, you will receive a full refund."],
     details: details("Athlete", booking.athlete_name),
     actions: commonActions,
   });

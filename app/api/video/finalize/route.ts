@@ -43,18 +43,29 @@ export async function POST(request: Request) {
       const { error: saveError } = await db.from("bookings").update({ summary_notes: notes, summary_status: "ready", summary_generated_at: new Date().toISOString(), summary_transcript: null }).eq("id", bookingId);
       if (saveError) throw new Error("Could not save AI notes.");
       try {
-        const { data: runner } = await db.auth.admin.getUserById(booking.runner_id);
-        if (runner.user?.email) {
-          await sendCallSummaryEmail({
-            to: runner.user.email,
-            runnerName: booking.runner_name || "there",
-            athleteName: booking.athlete_name || "your REPPD athlete",
-            title: booking.title || "your REPPD session",
-            summary: notes,
-          });
-        }
+        const recipients = await Promise.all([
+          db.auth.admin.getUserById(booking.runner_id),
+          db.auth.admin.getUserById(booking.athlete_id),
+        ]);
+        const emailTargets = [
+          { email: recipients[0].data.user?.email, name: booking.runner_name || "there", isAthlete: false },
+          { email: recipients[1].data.user?.email, name: booking.athlete_name || "there", isAthlete: true },
+        ];
+        await Promise.allSettled(
+          emailTargets
+            .filter((target): target is { email: string; name: string; isAthlete: boolean } => Boolean(target.email))
+            .map((target) => sendCallSummaryEmail({
+              to: target.email,
+              recipientName: target.name,
+              runnerName: booking.runner_name || "the runner",
+              athleteName: booking.athlete_name || "your REPPD athlete",
+              recipientIsAthlete: target.isAthlete,
+              title: booking.title || "your REPPD session",
+              summary: notes,
+            })),
+        );
       } catch {
-        // Keep the notes available in REPPD even if email delivery is unavailable.
+        // Keep saved notes available in REPPD if recipient lookup is unavailable.
       }
       try { await recordAuditEvent({ eventType: "summary_ready", actorId: user.id, bookingId }); } catch { /* Notes remain available if audit logging is temporarily unavailable. */ }
       return json({ ready: true });

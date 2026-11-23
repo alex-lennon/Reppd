@@ -193,14 +193,13 @@ export async function BookingList({
               roomReady={!!b.video_room_url}
             />
           )}
-          {b.summary_notes && (
-            <div>
-              <strong>AI summary</strong>
-              <p style={{ whiteSpace: "pre-wrap" }}>{b.summary_notes}</p>
-            </div>
+          {b.summary_status === "ready" && b.summary_notes && (
+            <a className="app-button app-button-secondary" href={`/calls/${encodeURIComponent(b.id)}/summary`}>
+              View summary
+            </a>
           )}
           {!b.summary_notes && b.summary_status === "processing" && (
-            <p role="status">AI notes are currently paused while REPPD updates its call-consent process.</p>
+            <p role="status">AI notes are being prepared and will be emailed to both participants when they’re ready.</p>
           )}
           {!b.summary_notes && b.summary_status === "failed" && (
             <p role="alert">

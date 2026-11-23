@@ -56,22 +56,21 @@ export function CallSummary({ bookingId, durationSeconds }: { bookingId: string;
     <div className="app-panel call-summary-panel">
       <p className="app-eyebrow">MEETING STATS</p>
       <h2>{data?.title || "Your REPPD call"}</h2>
-      <p className="call-summary-duration"><strong>TIME TOGETHER</strong><span>{elapsed(durationSeconds)}</span></p>
+      {durationSeconds > 0 && <p className="call-summary-duration"><strong>TIME TOGETHER</strong><span>{elapsed(durationSeconds)}</span></p>}
       <div className="call-summary-notes">
         <h3>MAIN TAKEAWAYS</h3>
         {ready ? <p className="call-summary-copy">{data.summary}</p>
           : !data && !error ? <p role="status">Loading your meeting notes…</p>
           : data?.summaryStatus === "failed" ? <p role="status">We couldn’t create the AI notes for this call. Your session details are still available in Bookings.</p>
-          : notesPending ? <p role="status">Your AI notes are being prepared. They’ll appear here once everyone has left the call.</p>
+          : notesPending ? <p role="status">Once they’re ready, your AI notes will be emailed to both you and {data.isRunner ? data.athleteName : "the runner who booked this session"} using the email addresses on your REPPD accounts.</p>
           : error ? <p role="status">{error}</p>
           : <p>AI notes weren’t enabled for this call. Both people need to agree before a transcript can be made.</p>}
       </div>
-      {data?.isRunner && (ready || notesPending) && <p className="call-summary-email">A copy of your AI notes will also be sent to your REPPD account email once they’re ready.</p>}
       <div className="call-summary-actions">
         {data?.isRunner && <a className="app-button" href={data.athleteSlug ? `/athletes/${encodeURIComponent(data.athleteSlug)}` : "/athletes"}>BOOK {data.athleteName.toUpperCase()} AGAIN</a>}
         <a className="app-button app-button-secondary" href="/bookings">View bookings</a>
       </div>
-      <p className="call-summary-thanks">Thanks for choosing REPPD. Keep building your running journey.</p>
+      <p className="call-summary-thanks">Thank you for choosing REPPD.</p>
     </div>
   </section>;
 }
