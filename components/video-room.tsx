@@ -45,6 +45,7 @@ export function VideoRoom({ roomUrl, token, bookingId, hasConsented, bothConsent
   useEffect(() => {
     let frame: ReturnType<NonNullable<Window["DailyIframe"]>["createFrame"]> | undefined;
     let disposed = false;
+    let consentPollTimer: ReturnType<typeof setTimeout> | undefined;
     const start = async () => {
       if (!container.current || !window.DailyIframe) return;
       setError("");
@@ -57,7 +58,6 @@ export function VideoRoom({ roomUrl, token, bookingId, hasConsented, bothConsent
       let joinedAt: number | null = null;
       let leaving = false;
       let participantsConsented = bothConsented;
-      let consentPollTimer: ReturnType<typeof setTimeout> | undefined;
       const submitSummary = () => {
         if (summaryRequest) return summaryRequest;
         const transcriptText = transcript.join("\n").trim();
