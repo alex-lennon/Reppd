@@ -100,7 +100,6 @@ export default async function AccountPage() {
       <section className="app-panel athlete-booking-sms" id="booking-text-alerts">
         <div>
           <h2>Get a text when a booking is confirmed.</h2>
-          <p>Text alerts are optional. We’ll send one text for each new booking that’s confirmed and paid. Booking emails will continue as usual.</p>
         </div>
         {!bookingSmsConfigured() && <p role="status">Text alerts are not active yet. You can save your choice now; alerts will start after REPPD’s SMS service is deployed.</p>}
         <AccountForm action={saveAthleteBookingSmsSettings} submit="Save text alert preference">
