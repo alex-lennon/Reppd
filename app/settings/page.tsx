@@ -7,6 +7,8 @@ import { AccountForm } from "@/components/account-form";
 import { DeleteAccountForm } from "@/components/delete-account-form";
 import { requireAccount } from "@/lib/account";
 import { accountsEnabled } from "@/lib/supabase/server";
+import { saveAthleteBookingSmsSettings } from "@/app/account/actions";
+import { bookingSmsConfigured } from "@/lib/booking-sms";
 import styles from "./settings.module.css";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +23,13 @@ export default async function SettingsPage() {
     .select("user_id")
     .eq("user_id", user.id)
     .maybeSingle();
+  const { data: smsSettings } = profile.role === "athlete"
+    ? await client
+        .from("members")
+        .select("booking_sms_phone,booking_sms_enabled")
+        .eq("id", user.id)
+        .maybeSingle()
+    : { data: null };
   const showRunnerProfile = profile.role === "runner" && !owner;
   const runnerProfileResult = showRunnerProfile
     ? await client
@@ -156,6 +165,47 @@ export default async function SettingsPage() {
             </Link>
           ))}
         </nav>
+      )}
+
+      {profile.role === "athlete" && (
+        <section className="app-panel athlete-booking-sms" id="booking-text-alerts">
+          <div>
+            <h2>Get a text when a booking is confirmed.</h2>
+          </div>
+          {!bookingSmsConfigured() && (
+            <p role="status">
+              Text alerts are not active yet. You can save your choice now; alerts will start after REPPD’s SMS service is deployed.
+            </p>
+          )}
+          <AccountForm action={saveAthleteBookingSmsSettings} submit="Save text alert preference">
+            <label>
+              UK mobile number
+              <input
+                name="booking_sms_phone"
+                type="tel"
+                autoComplete="tel"
+                inputMode="tel"
+                placeholder="+447700900123"
+                defaultValue={smsSettings?.booking_sms_phone || ""}
+                maxLength={40}
+              />
+            </label>
+            <label className="athlete-booking-sms-toggle">
+              <span>Opt out</span>
+              <input
+                type="checkbox"
+                role="switch"
+                aria-label="Booking text alerts"
+                name="booking_sms_enabled"
+                defaultChecked={smsSettings?.booking_sms_enabled === true}
+              />
+              <span>Opt in</span>
+            </label>
+            <small>
+              We’ll use your number only for booking alerts. REPPD texts can’t receive replies. To stop them, switch off booking text alerts here at any time. Standard message rates may apply.
+            </small>
+          </AccountForm>
+        </section>
       )}
 
       {showRunnerProfile && runnerProfileError && (

@@ -27,6 +27,7 @@ export async function saveAthleteBookingSmsSettings(
     }).eq("id", user.id);
     if (error) return { error: "Your text alert settings could not be saved." };
     revalidatePath("/account");
+    revalidatePath("/settings");
     return {
       message: enabled
         ? "Booking text alerts are on. You can turn them off here at any time."
