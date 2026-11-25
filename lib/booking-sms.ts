@@ -70,7 +70,7 @@ export async function sendAthleteBookingSms(booking: AthleteBookingSms) {
   const message = new URLSearchParams({
     To: member.booking_sms_phone,
     MessagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID!,
-    Body: `REPPD: New booking confirmed with ${runnerName} for ${sessionTitle}, ${ukLabel(booking.starts_at)}. View bookings: ${process.env.REPPD_SITE_URL || "https://www.reppd.xyz"}/bookings`,
+    Body: `REPPD: New booking confirmed with ${runnerName} for ${sessionTitle}, ${ukLabel(booking.starts_at)}. View: ${process.env.REPPD_SITE_URL || "https://www.reppd.xyz"}/bookings. To stop texts, switch off booking text alerts in your account: ${process.env.REPPD_SITE_URL || "https://www.reppd.xyz"}/account#booking-text-alerts`,
   });
 
   let errorCode: string | null = null;
