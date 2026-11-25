@@ -107,9 +107,10 @@ export default async function AccountPage() {
             UK mobile number
             <input name="booking_sms_phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="+447700900123" defaultValue={smsSettings?.booking_sms_phone || ""} maxLength={40} />
           </label>
-          <label className="athlete-booking-sms-opt-in">
-            <input type="checkbox" name="booking_sms_enabled" defaultChecked={smsSettings?.booking_sms_enabled === true} />
-            <span>I agree to receive booking alert texts from REPPD at this number. I can turn them off here at any time.</span>
+          <label className="athlete-booking-sms-toggle">
+            <span>Opt out</span>
+            <input type="checkbox" role="switch" aria-label="Booking text alerts" name="booking_sms_enabled" defaultChecked={smsSettings?.booking_sms_enabled === true} />
+            <span>Opt in</span>
           </label>
           <small>We’ll use your number only for booking alerts. REPPD texts can’t receive replies. To stop them, sign in and switch off booking text alerts here at any time. Standard message rates may apply.</small>
         </AccountForm>

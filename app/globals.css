@@ -2529,8 +2529,13 @@ main {
 .athlete-booking-sms fieldset { display: grid; gap: 14px; min-width: 0; padding: 0; border: 0; }
 .athlete-booking-sms label { display: grid; gap: 8px; color: rgba(255,255,255,.8); font-size: 13px; }
 .athlete-booking-sms input[type="tel"] { width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.36); border-radius: 13px; background: rgba(255,255,255,.06); color: #fff; font: inherit; }
-.athlete-booking-sms .athlete-booking-sms-opt-in { display: flex; align-items: flex-start; gap: 10px; }
-.athlete-booking-sms-opt-in input { width: 18px; height: 18px; flex: 0 0 auto; accent-color: #fff; }
+.athlete-booking-sms .athlete-booking-sms-toggle { display: flex; align-items: center; gap: 12px; width: fit-content; cursor: pointer; }
+.athlete-booking-sms-toggle input[role="switch"] { appearance: none; position: relative; width: 52px; height: 30px; flex: 0 0 auto; margin: 0; border: 1px solid rgba(255,255,255,.56); border-radius: 999px; background: #333; cursor: pointer; transition: background .18s ease; }
+.athlete-booking-sms-toggle input[role="switch"]::before { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .18s ease; }
+.athlete-booking-sms-toggle input[role="switch"]:checked { background: #fff; }
+.athlete-booking-sms-toggle input[role="switch"]:checked::before { background: #111; transform: translateX(22px); }
+.athlete-booking-sms-toggle input[role="switch"]:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.athlete-booking-sms-toggle input[role="switch"]:disabled { opacity: .65; cursor: wait; }
 .athlete-booking-sms small { color: rgba(255,255,255,.6); line-height: 1.5; }
 .app-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .app-button {
