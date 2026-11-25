@@ -99,7 +99,6 @@ export default async function AccountPage() {
       <Link className="app-button app-button-secondary athlete-account-setup" href="/settings">Athlete setup</Link>
       <section className="app-panel athlete-booking-sms" id="booking-text-alerts">
         <div>
-          <p className="app-eyebrow">BOOKING TEXT ALERTS</p>
           <h2>Get a text when a booking is confirmed.</h2>
           <p>Text alerts are optional. We’ll send one text for each new booking that’s confirmed and paid. Booking emails will continue as usual.</p>
         </div>
