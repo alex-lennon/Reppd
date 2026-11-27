@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 export default function robots(): MetadataRoute.Robots {
   const base = process.env.REPPD_SITE_URL || "https://www.reppd.xyz";
   return {
-    rules: [{ userAgent: "*", disallow: "/" }],
+    rules: [{ userAgent: "*", allow: "/" }],
     sitemap: base + "/sitemap.xml",
   };
 }

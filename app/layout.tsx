@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   },
   description:
     "One-to-one conversations with professional athletes. Find your next step.",
-  robots: { index: false, follow: false },
+  robots: { index: true, follow: true },
   openGraph: {
     title: "REPPD",
     description:
