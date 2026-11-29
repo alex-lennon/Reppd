@@ -80,6 +80,18 @@ function sendBrandedEmail(to: string, subject: string, content: BrandedEmail, at
   return sendEmail(to, subject, message.html, message.text, attachments);
 }
 
+export async function sendWeeklyTrainingPlanEmail(to:string, runnerName:string, planTitle:string, weekNumber:number, sessions:{day:string;period:string;title:string;details:string}[]) {
+  const plan = sessions.map(s => `${s.day} · ${s.period}: ${s.title}${s.details ? `\\n${s.details}` : ""}`).join("\\n\\n") || "No workouts have been added for this week yet.";
+  return sendBrandedEmail(to, `Your REPPD training plan — Week ${weekNumber}`, {
+    preview: `Your upcoming training week for ${planTitle} is ready.`,
+    title: `Your training plan. Week ${weekNumber}.`,
+    greeting: `Hi ${runnerName},`,
+    paragraphs: [`Here is your upcoming week for ${planTitle}.`],
+    preformatted: plan,
+    actions: [{ label: "OPEN YOUR REPPD ACCOUNT", href: `${siteUrl()}/account` }],
+  });
+}
+
 function makeCallSummaryPdf(title: string, athleteName: string, runnerName: string, summary: string) {
   const clean = (value: string) => value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7e\n]/g, " ");
   const wrap = (value: string, width: number) => {

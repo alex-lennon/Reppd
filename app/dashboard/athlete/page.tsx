@@ -14,6 +14,7 @@ const sections = [
   ["Days off", "Block dates when you are unavailable.", "days-off"],
   ["Payouts", "Review earnings and manage Stripe payouts.", "payouts"],
   ["Bookings", "Review sessions booked with you.", "bookings"],
+  ["Training plans", "Build plans and review runner check-ins.", "plans"],
 ] as const;
 
 export default async function AthleteDashboard() {

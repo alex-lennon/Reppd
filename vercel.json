@@ -1,3 +1,12 @@
 {
-  "crons": [{ "path": "/api/maintenance/expire-bookings", "schedule": "0 3 * * *" }]
+  "crons": [
+    {
+      "path": "/api/maintenance/expire-bookings",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/maintenance/weekly-training-plans",
+      "schedule": "0 * * * *"
+    }
+  ]
 }
