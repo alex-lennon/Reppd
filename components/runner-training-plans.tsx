@@ -5,14 +5,14 @@ type Plan = { id:string; title:string; duration_weeks:number; support_days:numbe
 type Session = { id:string; plan_id:string; week_number:number; day_of_week:number; time_of_day:string; title:string; details:string; status:string; runner_note:string; actual_distance_km:number|null; actual_duration_minutes:number|null; actual_pace:string; coach_reply:string };
 const weekdays=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 
-export function RunnerTrainingPlans({plans,sessions}:{plans:Plan[];sessions:Session[]}) {
+export function RunnerTrainingPlans({plans,sessions,approvedWeeks}:{plans:Plan[];sessions:Session[];approvedWeeks:{plan_id:string;week_number:number}[]}) {
   if(!plans.length)return null;
   return <section className="runner-training-plans">
     <div className="app-page-heading"><p className="app-eyebrow">YOUR COACHING</p><h2>Training plans</h2></div>
     {plans.map(plan=><article className="app-panel" key={plan.id}>
       <p className="app-eyebrow">{plan.duration_weeks} WEEK PLAN · {plan.support_days} DAYS SUPPORT</p><h3>{plan.title}</h3>
       {plan.coach_notes&&<div className="runner-plan-general-note"><strong>Note from your coach</strong><p>{plan.coach_notes}</p></div>}
-      {sessions.filter(s=>s.plan_id===plan.id).map(session=><div className="runner-plan-session" key={session.id}>
+      {sessions.filter(s=>s.plan_id===plan.id&&approvedWeeks.some(w=>w.plan_id===plan.id&&w.week_number===s.week_number)).map(session=><div className="runner-plan-session" key={session.id}>
         <p className="app-eyebrow">WEEK {session.week_number} · {weekdays[session.day_of_week]} · {session.time_of_day}</p><h4>{session.title}</h4>
         {session.details&&<p>{session.details}</p>}{session.coach_reply&&<p><strong>Coach reply:</strong> {session.coach_reply}</p>}
         <p>Status: {session.status==="planned"?"Not checked in":session.status}</p>

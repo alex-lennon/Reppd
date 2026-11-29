@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAccount } from "@/lib/account";
 import { adminClient } from "@/lib/supabase/admin";
+import { sendWeeklyTrainingPlanEmail } from "@/lib/booking-email";
 import type { FormResult } from "@/app/auth/actions";
 
 export async function saveTrainingOffer(_: FormResult, form: FormData): Promise<FormResult> {
@@ -11,10 +12,14 @@ export async function saveTrainingOffer(_: FormResult, form: FormData): Promise<
   const support = Number(form.get("support_days"));
   const monthlyRaw = form.get("monthly_price_pence");
   const monthly = monthlyRaw === "" ? null : Number(monthlyRaw);
+  const extraCallRaw = String(form.get("additional_checkin_call_price_pence") ?? "");
+  const extraCall = extraCallRaw === "" ? null : Number(extraCallRaw);
   if (!Number.isInteger(price) || price < 1 || price > 999999) return { error: "Enter a valid one-off price in pence." };
   if (!Number.isInteger(support) || support < 1 || support > 365) return { error: "Support can be 1 to 365 days." };
   if (monthly !== null && (!Number.isInteger(monthly) || monthly < 1 || monthly > 999999)) return { error: "Enter a valid monthly price, or leave it blank." };
-  const { error } = await client.from("training_plan_offers").upsert({ athlete_id: user.id, one_time_price_pence: price, support_days: support, monthly_price_pence: monthly }, { onConflict: "athlete_id" });
+  if (extraCall !== null && (!Number.isInteger(extraCall) || extraCall < 1 || extraCall > 999999)) return { error: "Enter a valid extra 30-minute check-in price, or leave it blank." };
+  if (monthly === null && extraCall !== null) return { error: "Set a monthly coaching price before offering extra check-in calls." };
+  const { error } = await client.from("training_plan_offers").upsert({ athlete_id: user.id, one_time_price_pence: price, support_days: support, monthly_price_pence: monthly, additional_checkin_call_price_pence: extraCall }, { onConflict: "athlete_id" });
   if (error) return { error: "The coaching offer could not be saved. Apply the training plan database update first." };
   revalidatePath("/dashboard/athlete/plans");
   return { message: "Coaching offer saved." };
@@ -53,14 +58,35 @@ export async function savePlan(_: FormResult, form: FormData): Promise<FormResul
   return { message: mode === "template" ? "Saved to your reusable plans." : "Saved as a runner-specific draft." };
 }
 
-export async function markPlanReady(form: FormData): Promise<void> {
+export async function approvePlanWeek(_: FormResult, form: FormData): Promise<FormResult> {
   const { client, user, profile } = await requireAccount();
-  if (profile.role !== "athlete") return;
+  if (profile.role !== "athlete") return { error: "Coach access is required." };
   const id = String(form.get("plan_id") ?? "");
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return;
-  await client.from("training_plans").update({ status: "active" }).eq("id", id).eq("coach_id", user.id).eq("status", "draft");
+  const week = Number(form.get("week_number"));
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !Number.isInteger(week) || week < 1 || week > 52) return { error: "Invalid training plan week." };
+  const { data: plan } = await client.from("training_plans").select("id,title,duration_weeks,starts_on,runner_id,status").eq("id", id).eq("coach_id", user.id).in("status", ["draft", "active"]).maybeSingle();
+  if (!plan || !plan.runner_id || week > plan.duration_weeks) return { error: "This runner plan could not be found." };
+  const admin = adminClient();
+  const { data: previous } = await admin.from("training_plan_email_sends").select("id").eq("plan_id", id).eq("week_number", week).maybeSingle();
+  if (previous) return { error: "This week has already been emailed." };
+  const [{ data: runner }, { data: sessions }] = await Promise.all([
+    admin.auth.admin.getUserById(plan.runner_id),
+    client.from("training_plan_sessions").select("day_of_week,time_of_day,title,details").eq("plan_id", id).eq("week_number", week).order("day_of_week").order("time_of_day"),
+  ]);
+  if (!runner?.user?.email) return { error: "The runner does not have an email address on their account." };
+  if (!sessions?.length) return { error: "Add at least one workout to this week before approving it." };
+  const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const sent = await sendWeeklyTrainingPlanEmail(runner.user.email, runner.user.user_metadata?.full_name || "runner", plan.title, week, sessions.map(s => ({ day: weekdays[s.day_of_week], period: s.time_of_day, title: s.title, details: s.details })));
+  if (!sent) return { error: "The email could not be sent. The plan is still waiting for approval; try again." };
+  const { error: logError } = await admin.from("training_plan_email_sends").insert({ plan_id: id, week_number: week, sent_by: user.id });
+  if (logError) return { error: "The email was sent, but Reppd could not record it. Contact support before sending again." };
+  if (plan.status === "draft") {
+    const { error } = await client.from("training_plans").update({ status: "active" }).eq("id", id).eq("coach_id", user.id).eq("status", "draft");
+    if (error) return { error: "The email was sent, but the plan could not be published. Contact support." };
+  }
   revalidatePath("/dashboard/athlete/plans");
   revalidatePath("/dashboard");
+  return { message: `Week ${week} approved and emailed to the runner.` };
 }
 
 export async function updateRunnerCheckin(_: FormResult, form: FormData): Promise<FormResult> {
@@ -114,17 +140,3 @@ export async function saveGeneralCoachNote(_: FormResult, form: FormData): Promi
   return { message: "General note saved for the runner." };
 }
 
-export async function saveWeeklyPlanEmail(_: FormResult, form: FormData): Promise<FormResult> {
-  const { client, user, profile } = await requireAccount();
-  if (profile.role !== "athlete") return { error: "Coach access is required." };
-  const id = String(form.get("plan_id") ?? "");
-  const enabled = form.get("weekly_email_enabled") === "on";
-  const day = Number(form.get("weekly_email_day_of_week"));
-  const hour = Number(form.get("weekly_email_hour"));
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: "Invalid plan." };
-  if (enabled && (!Number.isInteger(day) || day < 0 || day > 6 || !Number.isInteger(hour) || hour < 0 || hour > 23)) return { error: "Choose a day and hour for the weekly email." };
-  const { data, error } = await client.from("training_plans").update({ weekly_email_enabled: enabled, weekly_email_day_of_week: enabled ? day : null, weekly_email_hour: enabled ? hour : null }).eq("id", id).eq("coach_id", user.id).eq("status", "active").select("id").single();
-  if (error || !data) return { error: "Weekly email settings could not be saved." };
-  revalidatePath("/dashboard/athlete/plans");
-  return { message: enabled ? "Weekly plan email scheduled." : "Weekly plan email turned off." };
-}

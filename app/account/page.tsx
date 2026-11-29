@@ -57,6 +57,9 @@ export default async function AccountPage() {
   const { data: runnerSessions } = planIds.length
     ? await client.from("training_plan_sessions").select("id,plan_id,week_number,day_of_week,time_of_day,title,details,status,runner_note,actual_distance_km,actual_duration_minutes,actual_pace,coach_reply").in("plan_id",planIds).order("week_number").order("day_of_week")
     : { data: [] };
+  const { data: runnerApprovedWeeks } = planIds.length
+    ? await client.from("training_plan_email_sends").select("plan_id,week_number").in("plan_id",planIds)
+    : { data: [] };
   const allTimeEarnings = (paidBookings ?? []).reduce(
     (total, booking) => total + booking.price_pence - Math.round(booking.price_pence * 0.2),
     0,
@@ -104,7 +107,7 @@ export default async function AccountPage() {
       <p>{user.email}</p>
       <Link className="app-button" href="/settings">Settings</Link>
     </div>}
-    {profile.role === "runner" && <RunnerTrainingPlans plans={runnerPlans ?? []} sessions={runnerSessions ?? []} />}
+    {profile.role === "runner" && <RunnerTrainingPlans plans={runnerPlans ?? []} sessions={runnerSessions ?? []} approvedWeeks={runnerApprovedWeeks ?? []} />}
     <GeneralFeedbackOption />
   </section>;
 }

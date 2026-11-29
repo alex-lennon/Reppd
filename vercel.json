@@ -1,12 +1,5 @@
 {
   "crons": [
-    {
-      "path": "/api/maintenance/expire-bookings",
-      "schedule": "0 3 * * *"
-    },
-    {
-      "path": "/api/maintenance/weekly-training-plans",
-      "schedule": "0 * * * *"
-    }
+    { "path": "/api/maintenance/expire-bookings", "schedule": "0 3 * * *" }
   ]
 }
