@@ -8,7 +8,6 @@ const weekdays=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","S
 export function RunnerTrainingPlans({plans,sessions,approvedWeeks}:{plans:Plan[];sessions:Session[];approvedWeeks:{plan_id:string;week_number:number}[]}) {
   if(!plans.length)return null;
   return <section className="runner-training-plans">
-    <div className="app-page-heading"><p className="app-eyebrow">YOUR COACHING</p><h2>Training plans</h2></div>
     {plans.map(plan=><article className="app-panel" key={plan.id}>
       <p className="app-eyebrow">{plan.duration_weeks} WEEK PLAN · {plan.support_days} DAYS SUPPORT</p><h3>{plan.title}</h3>
       {plan.coach_notes&&<div className="runner-plan-general-note"><strong>Note from your coach</strong><p>{plan.coach_notes}</p></div>}
