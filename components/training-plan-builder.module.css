@@ -1,0 +1,18 @@
+.wrap { grid-column:1/-1; background:var(--brand-white); color:var(--brand-blue); padding:30px; }
+.intro { max-width:780px; margin-bottom:28px; }
+.intro h2 { margin:6px 0 8px; font-size:38px; }
+.intro p { font-size:14px; }
+.controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:24px; }
+.controls label { display:grid; gap:7px; font-size:13px; }
+.controls label span { font-size:11px; opacity:.7; }
+.controls input,.controls select,.slot input,.slot textarea { width:100%; padding:10px; border:1px solid #a8acb1; background:white; color:#142943; font:inherit; }
+.weekNav { display:flex; justify-content:space-between; align-items:center; margin:20px 0; padding:12px 0; border-top:1px solid #d3d6da; border-bottom:1px solid #d3d6da; }
+.calendar { display:grid; grid-template-columns:repeat(7,minmax(145px,1fr)); gap:8px; overflow-x:auto; padding-bottom:10px; }
+.day { background:#f1f3f5; padding:12px; min-width:145px; }
+.day h3 { margin:0 0 12px; font-size:16px; }
+.slot { display:grid; gap:7px; border-top:1px solid #d1d5da; padding:10px 0; }
+.slot b { font-size:12px; }
+.slot textarea { min-height:74px; resize:vertical; }
+.slot button { color:#17466f; background:none; border:0; padding:4px 0; text-align:left; cursor:pointer; font:inherit; font-size:12px; }
+@media(max-width:800px) { .controls { grid-template-columns:1fr 1fr; } }
+@media(max-width:560px) { .wrap { padding:20px; } .controls { grid-template-columns:1fr; } }
