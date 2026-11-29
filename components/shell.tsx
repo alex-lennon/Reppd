@@ -55,6 +55,12 @@ export function Header() {
             Calls
           </Link>
           <Link
+            aria-current={path.startsWith("/training-plans") || path.startsWith("/dashboard/athlete/plans") ? "page" : undefined}
+            href="/training-plans"
+          >
+            Training plans
+          </Link>
+          <Link
             aria-current={accountActive ? "page" : undefined}
             href="/account"
           >
