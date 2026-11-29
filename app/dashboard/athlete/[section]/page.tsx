@@ -158,27 +158,17 @@ export default async function AthleteSectionPage({
                   </span>
                   <details>
                     <summary>Manage hours</summary>
-                    {interval.slots.map((slot) => (
-                      <div className={styles.availabilityWindow} key={slot.id}>
-                        <span>{formatAvailabilityTime(slot.start_time)}–{formatAvailabilityTime(slot.end_time)}</span>
-                        <details>
-                          <summary>Edit</summary>
-                          <AccountForm action={addAvailability} submit="Save availability">
-                            <input type="hidden" name="id" value={slot.id} />
-                            <AvailabilitySlotPicker
-                              multipleDays={false}
-                              defaultValues={[{ day: slot.day_of_week, hours: slotsInWindow(slot.start_time, slot.end_time) }]}
-                              existingWindows={data ?? []}
-                              excludeWindowId={slot.id}
-                            />
-                          </AccountForm>
-                        </details>
-                        <AccountForm action={removeItem} submit="Remove">
-                          <input type="hidden" name="id" value={slot.id} />
-                          <input type="hidden" name="kind" value="availability" />
-                        </AccountForm>
-                      </div>
-                    ))}
+                    <div className={styles.availabilityWindow}>
+                      <span>
+                        {formatAvailabilityTime(interval.start_time)}–{formatAvailabilityTime(interval.end_time)}
+                      </span>
+                      <AccountForm action={removeItem} submit="Remove block">
+                        {interval.slots.map((slot) => (
+                          <input type="hidden" name="id" value={slot.id} key={slot.id} />
+                        ))}
+                        <input type="hidden" name="kind" value="availability" />
+                      </AccountForm>
+                    </div>
                   </details>
                 </div>
               ))}
