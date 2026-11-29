@@ -16,7 +16,7 @@ export default async function TrainingPlansPage() {
     client.from("training_plan_email_sends").select("plan_id,week_number").in("plan_id", ids),
   ]) : [{ data: [] }, { data: [] }];
   return <section className="app-page">
-    <div className="app-page-heading"><p className="app-eyebrow">YOUR COACHING</p><h1>Training plans</h1><p>Your coach’s approved weeks, check-ins and notes.</p></div>
+    <div className="app-page-heading"><h1>Training plans</h1></div>
     {error ? <div className="app-panel"><p>Your training plans could not be loaded. Please refresh or contact your coach.</p></div> : plans?.length ? <RunnerTrainingPlans plans={plans} sessions={sessions ?? []} approvedWeeks={approvedWeeks ?? []}/> : <div className="app-panel"><h2>No training plan yet</h2><p>When a coach creates and approves your plan, it will appear here.</p></div>}
   </section>;
 }

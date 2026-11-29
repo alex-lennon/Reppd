@@ -3313,3 +3313,9 @@ body { background-color: #000; }
   .auth-welcome-actions .google-mark { font-size: 15px; }
   .auth-welcome-actions .apple-mark { font-size: 14px; }
 }
+
+/* Keep all website copy and control text centered. */
+body,
+body * {
+  text-align: center !important;
+}
