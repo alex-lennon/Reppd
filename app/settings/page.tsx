@@ -155,6 +155,11 @@ export default async function SettingsPage() {
               "Review your recent sessions.",
               "/dashboard/athlete/bookings",
             ],
+            [
+              "Training plans",
+              "Set plan length, start dates, weekly sessions and coaching prices.",
+              "/dashboard/athlete/plans/setup",
+            ],
           ].map(([title, detail, href]) => (
             <Link className="app-settings-row" key={title} href={href}>
               <span>

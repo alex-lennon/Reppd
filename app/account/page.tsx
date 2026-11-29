@@ -4,7 +4,6 @@ import { requireAccount } from "@/lib/account";
 import { OwnerDashboardWeb } from "@/components/owner-dashboard-web";
 import { money } from "@/lib/athletes";
 import { GeneralFeedbackOption } from "@/components/general-feedback-option";
-import { RunnerTrainingPlans } from "@/components/runner-training-plans";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Account" };
@@ -50,16 +49,6 @@ export default async function AccountPage() {
       ? client.from("bookings").select("price_pence,starts_at").eq("athlete_id", user.id).eq("payment_status", "paid")
       : Promise.resolve({ data: null }),
   ]);
-  const { data: runnerPlans } = profile.role === "runner"
-    ? await client.from("training_plans").select("id,title,duration_weeks,support_days,coach_notes").eq("runner_id",user.id).eq("status","active").order("created_at",{ascending:false})
-    : { data: [] };
-  const planIds = (runnerPlans ?? []).map((plan) => plan.id);
-  const { data: runnerSessions } = planIds.length
-    ? await client.from("training_plan_sessions").select("id,plan_id,week_number,day_of_week,time_of_day,title,details,status,runner_note,actual_distance_km,actual_duration_minutes,actual_pace,coach_reply").in("plan_id",planIds).order("week_number").order("day_of_week")
-    : { data: [] };
-  const { data: runnerApprovedWeeks } = planIds.length
-    ? await client.from("training_plan_email_sends").select("plan_id,week_number").in("plan_id",planIds)
-    : { data: [] };
   const allTimeEarnings = (paidBookings ?? []).reduce(
     (total, booking) => total + booking.price_pence - Math.round(booking.price_pence * 0.2),
     0,
@@ -107,7 +96,6 @@ export default async function AccountPage() {
       <p>{user.email}</p>
       <Link className="app-button" href="/settings">Settings</Link>
     </div>}
-    {profile.role === "runner" && <RunnerTrainingPlans plans={runnerPlans ?? []} sessions={runnerSessions ?? []} approvedWeeks={runnerApprovedWeeks ?? []} />}
     <GeneralFeedbackOption />
   </section>;
 }
