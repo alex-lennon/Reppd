@@ -17,7 +17,7 @@ export default async function PlansPage() {
     client.from("bookings").select("runner_id,runner_name").eq("athlete_id",user.id).not("runner_id","is",null)
   ]);
   const runners=[...new Map((bookings??[]).filter(b=>b.runner_id).map(b=>[b.runner_id!,{id:b.runner_id!,name:b.runner_name||"Runner"}])).values()];
-  let templates:{id:string;title:string;duration_weeks:number;sessions:never[]}[]=[];
+  let templates:{id:string;title:string;duration_weeks:number;sessions:{week_number:number;day_of_week:number;time_of_day:"AM"|"PM";title:string;details:string}[]}[]=[];
   const {data:sentWeeks}=await client.from("training_plan_email_sends").select("plan_id,week_number").in("plan_id",(plans??[]).map(p=>p.id));
   if(plans?.length){ const {data:rows}=await client.from("training_plan_sessions").select("plan_id,week_number,day_of_week,time_of_day,title,details").in("plan_id",plans.filter(p=>p.status==="template").map(p=>p.id)); templates=plans.filter(p=>p.status==="template").map(p=>({id:p.id,title:p.title,duration_weeks:p.duration_weeks,sessions:(rows??[]).filter(s=>s.plan_id===p.id).map(({plan_id:_,...s})=>s)})); }
   const activeSections=await Promise.all((plans??[]).filter(p=>p.status==="active").map(async plan=>({plan,sessions:(await client.from("training_plan_sessions").select("id,week_number,day_of_week,time_of_day,title,status,runner_note,actual_distance_km,actual_duration_minutes,actual_pace,coach_reply").eq("plan_id",plan.id).order("week_number").order("day_of_week")).data??[]})));
