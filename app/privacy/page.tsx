@@ -7,7 +7,7 @@ export default function PrivacyPage() {
     <article className="policy-page page-wrap">
       <p className="eyebrow">REPPD · PRIVACY</p>
       <h1>Privacy notice.</h1>
-      <p className="policy-lede">This notice explains how REPPD handles personal information when you browse the site, create an account, book or host a session, or contact us. It applies to users in the UK, European Economic Area and United States.</p>
+      <p className="policy-lede">This notice explains how REPPD handles personal information when you browse the site, create an account, book or host a session, or contact us. It describes REPPD’s service for users in the United Kingdom.</p>
       <p><strong>Controller:</strong> Alexander Lennon, trading as REPPD. Contact: <a href="mailto:alexlennon1500@gmail.com">alexlennon1500@gmail.com</a>. <strong>Business contact address:</strong> 71 to 75 Shelton Street, London, WC2H 9JQ.</p>
 
       <h2>Information we use</h2>
@@ -30,14 +30,13 @@ export default function PrivacyPage() {
       <h2>Profile information and sensitive information</h2>
       <p>Athlete profiles are public. Running goals, preparation notes and clips supplied for a booking may be shared with the athlete providing that session. Do not include another person’s information without permission. Avoid sharing medical records, diagnoses or other sensitive personal information: REPPD is not a healthcare service. Consent to optional transcription is not a request to disclose health information. Contact us if sensitive information has been included by mistake.</p>
       <h2>International processing</h2>
-      <p>Our providers may process information in countries outside the UK or EEA, including the United States. Restricted transfers require a lawful mechanism, such as applicable UK adequacy regulations or the UK International Data Transfer Agreement or UK Addendum to approved contractual clauses, with a transfer assessment and supplementary safeguards where required. Contact us for information about the safeguards applicable to a particular transfer.</p>
+      <p>Our providers may process information in countries outside the United Kingdom, including the United States. Restricted transfers require a lawful mechanism, such as applicable UK adequacy regulations or the UK International Data Transfer Agreement or UK Addendum to approved contractual clauses, with a transfer assessment and supplementary safeguards where required. Contact us for information about the safeguards applicable to a particular transfer.</p>
 
       <h2>How long we keep information</h2>
       <p>We keep account and profile information while your account is active. General feedback is linked to your account and is deleted when the account is deleted. You can request account deletion; some transaction, payment, refund, fraud-prevention and tax records may need to be kept for the period required by law or to resolve disputes. Booking takeaways are kept with the booking unless you request deletion or a legal need requires retention. Security logs are kept only as long as needed to investigate and prevent misuse. We review retention periods and delete or de-identify information when it is no longer needed.</p>
 
       <h2>Your choices and rights</h2>
-      <p>Depending on where you live, you may ask to access, correct, delete, restrict or receive a copy of your information, object to certain processing, or withdraw consent. You can also complain to your local data-protection authority. UK users can complain to the Information Commissioner’s Office; EEA users can contact their national supervisory authority. To exercise a right, email <a href="mailto:alexlennon1500@gmail.com">alexlennon1500@gmail.com</a>. We may need proportionate information to verify your identity before responding. UK rights requests are normally free and answered within one month; where the law permits an extension for a complex or multiple request, we will explain it within that month. Some rights have legal exceptions, which we will explain if applicable. You can complain to the ICO at ico.org.uk/make-a-complaint even if you have not complained to us first.</p>
-      <p>Where applicable U.S. state privacy laws provide additional rights, including access, correction, deletion and opt-out rights. REPPD does not sell personal information or share it for cross-context behavioral advertising. We will not discriminate against you for exercising a privacy right.</p>
+      <p>Under UK data-protection law, you may ask to access, correct, delete, restrict or receive a copy of your information, object to certain processing, or withdraw consent. You can complain to the Information Commissioner’s Office. To exercise a right, email <a href="mailto:alexlennon1500@gmail.com">alexlennon1500@gmail.com</a>. We may need proportionate information to verify your identity before responding. UK rights requests are normally free and answered within one month; where the law permits an extension for a complex or multiple request, we will explain it within that month. Some rights have legal exceptions, which we will explain if applicable. You can complain to the ICO at ico.org.uk/make-a-complaint even if you have not complained to us first.</p>
 
       <h2>Information you need to provide</h2>
       <p>Account identifiers and the details needed to arrange and pay for a session are required to deliver that service. If you do not provide them, we cannot create the account or complete the booking. Optional profile details, preparation material and transcription consent are voluntary.</p>
@@ -49,7 +48,7 @@ export default function PrivacyPage() {
 
       <h2>Changes and contact</h2>
       <p>We may update this notice when REPPD’s service or legal requirements change. We will post the current version here and update the date. Questions or requests: <a href="mailto:alexlennon1500@gmail.com">alexlennon1500@gmail.com</a>.</p>
-      <p className="policy-updated">Last updated: 23 November 2026.</p>
+      <p className="policy-updated">Last updated: 29 November 2026.</p>
       <Link href="/terms" className="text-link">Read the terms →</Link>
     </article>
   );
