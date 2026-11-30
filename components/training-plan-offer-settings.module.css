@@ -1,0 +1,40 @@
+.form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.card,
+.subscription {
+  margin: 0;
+}
+
+.subscription,
+.addButton,
+.saveButton {
+  grid-column: 1 / -1;
+}
+
+.addButton,
+.saveButton {
+  justify-self: center;
+}
+
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .subscription,
+  .addButton,
+  .saveButton {
+    grid-column: auto;
+  }
+}

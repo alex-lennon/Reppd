@@ -1,10 +1,8 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { requireAccount } from "@/lib/account";
-import { AccountForm } from "@/components/account-form";
-import { saveTrainingOffer } from "../actions";
+import { TrainingPlanOfferSettings } from "@/components/training-plan-offer-settings";
 import styles from "../../../dashboard.module.css";
-import setupStyles from "./setup.module.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Training plan setup" };
@@ -12,26 +10,28 @@ export const metadata = { title: "Training plan setup" };
 export default async function TrainingPlanSetupPage() {
   const { client, user, profile } = await requireAccount();
   if (profile.role !== "athlete") redirect("/dashboard");
-  const { data: offer } = await client
-    .from("training_plan_offers")
-    .select("default_duration_weeks,one_time_price_pence,monthly_price_pence")
-    .eq("athlete_id", user.id)
-    .maybeSingle();
+  const [{ data: offer }, { data: products, error }] = await Promise.all([
+    client.from("training_plan_offers").select("default_duration_weeks,one_time_price_pence,monthly_price_pence").eq("athlete_id", user.id).maybeSingle(),
+    client.from("training_plan_products").select("name,duration_weeks,price_pence,sort_order").eq("athlete_id", user.id).order("sort_order"),
+  ]);
+  const initialOptions = products?.length
+    ? products.map(product => ({
+        name: product.name,
+        durationWeeks: product.duration_weeks,
+        pricePounds: (product.price_pence / 100).toFixed(2),
+      }))
+    : [{
+        name: "Training plan",
+        durationWeeks: offer?.default_duration_weeks ?? 10,
+        pricePounds: offer?.one_time_price_pence == null ? "" : (offer.one_time_price_pence / 100).toFixed(2),
+      }];
 
   return <div className={styles.page}>
     <header><div><p>ATHLETE SETUP</p><h1>Training plan setup</h1></div><Link href="/dashboard/athlete/plans" className="button light">Back</Link></header>
-    <div className={setupStyles.form}>
-    <AccountForm action={saveTrainingOffer} submit="Save settings">
-      <section className="app-panel">
-        <h2>Training plan</h2>
-        <label>Plan length (weeks)<input type="number" name="default_duration_weeks" min="1" max="52" step="1" defaultValue={offer?.default_duration_weeks ?? 10} required/></label>
-        <label>Price (£)<input type="number" name="one_time_price_pounds" min="0.01" max="9999.99" step="0.01" defaultValue={offer?.one_time_price_pence == null ? "" : (offer.one_time_price_pence / 100).toFixed(2)} required/></label>
-      </section>
-      <section className="app-panel">
-        <h2>Coaching subscription</h2>
-        <label>Monthly price (£)<input type="number" name="monthly_price_pounds" min="0.01" max="9999.99" step="0.01" defaultValue={offer?.monthly_price_pence == null ? "" : (offer.monthly_price_pence / 100).toFixed(2)} placeholder="Optional"/></label>
-      </section>
-    </AccountForm>
-    </div>
+    {error && <p role="alert">Training plan options could not be loaded.</p>}
+    <TrainingPlanOfferSettings
+      initialOptions={initialOptions}
+      initialMonthlyPricePounds={offer?.monthly_price_pence == null ? "" : (offer.monthly_price_pence / 100).toFixed(2)}
+    />
   </div>;
 }

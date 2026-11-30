@@ -8,33 +8,53 @@ import type { FormResult } from "@/app/auth/actions";
 export async function saveTrainingOffer(_: FormResult, form: FormData): Promise<FormResult> {
   const { client, user, profile } = await requireAccount();
   if (profile.role !== "athlete") return { error: "Coach access is required." };
-  const durationWeeks = Number(form.get("default_duration_weeks"));
-  const priceRaw = String(form.get("one_time_price_pounds") ?? "").trim();
-  const monthlyRaw = String(form.get("monthly_price_pounds") ?? "").trim();
-  const toPence = (value: string): number => {
-    if (!/^\d+(?:\.\d{1,2})?$/.test(value)) return Number.NaN;
-    const [pounds, fraction = ""] = value.split(".");
+
+  let submitted: unknown;
+  try {
+    submitted = JSON.parse(String(form.get("plan_options") ?? "[]"));
+  } catch {
+    return { error: "Check the training plan options and try again." };
+  }
+  if (!Array.isArray(submitted) || submitted.length < 1 || submitted.length > 12)
+    return { error: "Add between 1 and 12 training plans." };
+
+  const toPence = (value: unknown): number => {
+    const raw = String(value ?? "").trim();
+    if (!/^\d+(?:\.\d{1,2})?$/.test(raw)) return Number.NaN;
+    const [pounds, fraction = ""] = raw.split(".");
     return Number(pounds) * 100 + Number((fraction + "00").slice(0, 2));
   };
-  const price = toPence(priceRaw);
+  const plans: { name: string; duration_weeks: number; price_pence: number }[] = [];
+  for (const option of submitted) {
+    if (!option || typeof option !== "object")
+      return { error: "Check each training plan and try again." };
+    const item = option as Record<string, unknown>;
+    const name = String(item.name ?? "").trim();
+    const duration = Number(item.duration_weeks);
+    const price = toPence(item.price_pounds);
+    if (!name || name.length > 80)
+      return { error: "Give each plan a name of up to 80 characters." };
+    if (!Number.isInteger(duration) || duration < 1 || duration > 52)
+      return { error: "Plan length must be from 1 to 52 weeks." };
+    if (!Number.isInteger(price) || price < 1 || price > 999999)
+      return { error: "Enter a valid price in pounds for each plan." };
+    plans.push({ name, duration_weeks: duration, price_pence: price });
+  }
+
+  const monthlyRaw = String(form.get("monthly_price_pounds") ?? "").trim();
   const monthly = monthlyRaw === "" ? null : toPence(monthlyRaw);
-  if (!Number.isInteger(durationWeeks) || durationWeeks < 1 || durationWeeks > 52) return { error: "Choose a plan length from 1 to 52 weeks." };
-  if (!Number.isInteger(price) || price < 1 || price > 999999) return { error: "Enter a valid plan price in pounds." };
-  if (monthly !== null && (!Number.isInteger(monthly) || monthly < 1 || monthly > 999999)) return { error: "Enter a valid monthly price in pounds, or leave it blank." };
-  const { data: existing } = await client.from("training_plan_offers").select("support_days,additional_checkin_call_price_pence").eq("athlete_id", user.id).maybeSingle();
-  const { error } = await client.from("training_plan_offers").upsert({
-    athlete_id: user.id,
-    default_duration_weeks: durationWeeks,
-    one_time_price_pence: price,
-    support_days: existing?.support_days ?? 28,
-    monthly_price_pence: monthly,
-    additional_checkin_call_price_pence: existing?.additional_checkin_call_price_pence ?? null,
-  }, { onConflict: "athlete_id" });
-  if (error) return { error: "The coaching settings could not be saved." };
-  revalidatePath("/dashboard/athlete/plans");
+  if (monthly !== null && (!Number.isInteger(monthly) || monthly < 1 || monthly > 999999))
+    return { error: "Enter a valid monthly price in pounds, or leave it blank." };
+
+  const { error } = await client.rpc("save_training_plan_setup", {
+    p_plan_options: plans,
+    p_monthly_price_pence: monthly,
+  });
+  if (error) return { error: "The training plan settings could not be saved." };
   revalidatePath("/dashboard/athlete/plans/setup");
+  revalidatePath("/dashboard/athlete/plans");
   revalidatePath("/training-plans");
-  return { message: "Settings saved." };
+  return { message: "Training plan options saved." };
 }
 export async function savePlan(_: FormResult, form: FormData): Promise<FormResult> {
   const { client, user, profile } = await requireAccount();
