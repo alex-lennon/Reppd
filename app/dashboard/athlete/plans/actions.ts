@@ -8,23 +8,34 @@ import type { FormResult } from "@/app/auth/actions";
 export async function saveTrainingOffer(_: FormResult, form: FormData): Promise<FormResult> {
   const { client, user, profile } = await requireAccount();
   if (profile.role !== "athlete") return { error: "Coach access is required." };
-  const price = Number(form.get("one_time_price_pence"));
-  const support = Number(form.get("support_days"));
-  const monthlyRaw = form.get("monthly_price_pence");
-  const monthly = monthlyRaw === "" ? null : Number(monthlyRaw);
-  const extraCallRaw = String(form.get("additional_checkin_call_price_pence") ?? "");
-  const extraCall = extraCallRaw === "" ? null : Number(extraCallRaw);
-  if (!Number.isInteger(price) || price < 1 || price > 999999) return { error: "Enter a valid one-off price in pence." };
-  if (!Number.isInteger(support) || support < 1 || support > 365) return { error: "Support can be 1 to 365 days." };
-  if (monthly !== null && (!Number.isInteger(monthly) || monthly < 1 || monthly > 999999)) return { error: "Enter a valid monthly price, or leave it blank." };
-  if (extraCall !== null && (!Number.isInteger(extraCall) || extraCall < 1 || extraCall > 999999)) return { error: "Enter a valid extra 30-minute check-in price, or leave it blank." };
-  if (monthly === null && extraCall !== null) return { error: "Set a monthly coaching price before offering extra check-in calls." };
-  const { error } = await client.from("training_plan_offers").upsert({ athlete_id: user.id, one_time_price_pence: price, support_days: support, monthly_price_pence: monthly, additional_checkin_call_price_pence: extraCall }, { onConflict: "athlete_id" });
-  if (error) return { error: "The coaching offer could not be saved. Apply the training plan database update first." };
+  const durationWeeks = Number(form.get("default_duration_weeks"));
+  const priceRaw = String(form.get("one_time_price_pounds") ?? "").trim();
+  const monthlyRaw = String(form.get("monthly_price_pounds") ?? "").trim();
+  const toPence = (value: string): number => {
+    if (!/^\d+(?:\.\d{1,2})?$/.test(value)) return Number.NaN;
+    const [pounds, fraction = ""] = value.split(".");
+    return Number(pounds) * 100 + Number((fraction + "00").slice(0, 2));
+  };
+  const price = toPence(priceRaw);
+  const monthly = monthlyRaw === "" ? null : toPence(monthlyRaw);
+  if (!Number.isInteger(durationWeeks) || durationWeeks < 1 || durationWeeks > 52) return { error: "Choose a plan length from 1 to 52 weeks." };
+  if (!Number.isInteger(price) || price < 1 || price > 999999) return { error: "Enter a valid plan price in pounds." };
+  if (monthly !== null && (!Number.isInteger(monthly) || monthly < 1 || monthly > 999999)) return { error: "Enter a valid monthly price in pounds, or leave it blank." };
+  const { data: existing } = await client.from("training_plan_offers").select("support_days,additional_checkin_call_price_pence").eq("athlete_id", user.id).maybeSingle();
+  const { error } = await client.from("training_plan_offers").upsert({
+    athlete_id: user.id,
+    default_duration_weeks: durationWeeks,
+    one_time_price_pence: price,
+    support_days: existing?.support_days ?? 28,
+    monthly_price_pence: monthly,
+    additional_checkin_call_price_pence: existing?.additional_checkin_call_price_pence ?? null,
+  }, { onConflict: "athlete_id" });
+  if (error) return { error: "The coaching settings could not be saved." };
   revalidatePath("/dashboard/athlete/plans");
-  return { message: "Coaching offer saved." };
+  revalidatePath("/dashboard/athlete/plans/setup");
+  revalidatePath("/training-plans");
+  return { message: "Settings saved." };
 }
-
 export async function savePlan(_: FormResult, form: FormData): Promise<FormResult> {
   const { client, user, profile } = await requireAccount();
   if (profile.role !== "athlete") return { error: "Coach access is required." };

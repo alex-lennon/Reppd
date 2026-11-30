@@ -4,6 +4,7 @@ create table public.training_plan_offers (
   id uuid primary key default gen_random_uuid(),
   athlete_id uuid not null references public.members(id) on delete cascade,
   one_time_price_pence integer not null check (one_time_price_pence between 1 and 999999),
+  default_duration_weeks integer not null default 10 check (default_duration_weeks between 1 and 52),
   support_days integer not null check (support_days between 1 and 365),
   monthly_price_pence integer check (monthly_price_pence between 1 and 999999),
   updated_at timestamptz not null default now(),
