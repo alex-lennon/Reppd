@@ -1,0 +1,28 @@
+.form :global(fieldset) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.form :global(fieldset > .app-panel) {
+  margin: 0;
+}
+
+.form :global(fieldset > button) {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+@media (max-width: 640px) {
+  .form :global(fieldset) {
+    grid-template-columns: 1fr;
+  }
+
+  .form :global(fieldset > button) {
+    grid-column: auto;
+  }
+}

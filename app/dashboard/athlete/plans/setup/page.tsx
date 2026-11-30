@@ -4,6 +4,7 @@ import { requireAccount } from "@/lib/account";
 import { AccountForm } from "@/components/account-form";
 import { saveTrainingOffer } from "../actions";
 import styles from "../../../dashboard.module.css";
+import setupStyles from "./setup.module.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Training plan setup" };
@@ -19,6 +20,7 @@ export default async function TrainingPlanSetupPage() {
 
   return <div className={styles.page}>
     <header><div><p>ATHLETE SETUP</p><h1>Training plan setup</h1></div><Link href="/dashboard/athlete/plans" className="button light">Back</Link></header>
+    <div className={setupStyles.form}>
     <AccountForm action={saveTrainingOffer} submit="Save settings">
       <section className="app-panel">
         <h2>Training plan</h2>
@@ -30,5 +32,6 @@ export default async function TrainingPlanSetupPage() {
         <label>Monthly price (£)<input type="number" name="monthly_price_pounds" min="0.01" max="9999.99" step="0.01" defaultValue={offer?.monthly_price_pence == null ? "" : (offer.monthly_price_pence / 100).toFixed(2)} placeholder="Optional"/></label>
       </section>
     </AccountForm>
+    </div>
   </div>;
 }
