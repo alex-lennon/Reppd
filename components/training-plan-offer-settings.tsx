@@ -40,66 +40,71 @@ export function TrainingPlanOfferSettings({
 
   return <form action={formAction} className={styles.form}>
     <fieldset disabled={pending}>
-      <div className={styles.grid}>
-        {options.map((option, index) => (
-          <section className={`app-panel ${styles.card}`} key={option.key}>
-            <h2>{option.name || "Training plan"}</h2>
-            <label>
-              Plan name
-              <input
-                name={`plan_name_${index}`}
-                value={option.name}
-                onChange={event => updateOption(index, "name", event.target.value)}
-                maxLength={80}
-                required
-              />
-            </label>
-            <label>
-              Plan length (weeks)
-              <input
-                type="number"
-                min="1"
-                max="52"
-                step="1"
-                value={option.durationWeeks}
-                onChange={event => updateOption(index, "durationWeeks", Number(event.target.value))}
-                required
-              />
-            </label>
-            <label>
-              Price (£)
-              <input
-                type="number"
-                min="0.01"
-                max="9999.99"
-                step="0.01"
-                value={option.pricePounds}
-                onChange={event => updateOption(index, "pricePounds", event.target.value)}
-                required
-              />
-            </label>
-            {options.length > 1 && (
-              <button
-                type="button"
-                className="button light"
-                onClick={() => setOptions(current => current.filter((_, i) => i !== index))}
-                aria-label={`Remove ${option.name || "training plan"}`}
-              >
-                Remove plan
-              </button>
-            )}
-          </section>
-        ))}
-        <button
-          type="button"
-          className={`button light ${styles.addButton}`}
-          onClick={() => setOptions(current => [
-            ...current,
-            { key: crypto.randomUUID(), name: "", durationWeeks: 10, pricePounds: "" },
-          ])}
-        >
-          + Add training plan
-        </button>
+      <div className={styles.layout}>
+        <section className={`app-panel ${styles.plansPanel}`}>
+          <h2>Training plans</h2>
+          <div className={styles.options}>
+            {options.map((option, index) => (
+              <div className={styles.option} key={option.key}>
+                <h3>{option.name || "Training plan"}</h3>
+                <label>
+                  Plan name
+                  <input
+                    name={`plan_name_${index}`}
+                    value={option.name}
+                    onChange={event => updateOption(index, "name", event.target.value)}
+                    maxLength={80}
+                    required
+                  />
+                </label>
+                <label>
+                  Plan length (weeks)
+                  <input
+                    type="number"
+                    min="1"
+                    max="52"
+                    step="1"
+                    value={option.durationWeeks}
+                    onChange={event => updateOption(index, "durationWeeks", Number(event.target.value))}
+                    required
+                  />
+                </label>
+                <label>
+                  Price (£)
+                  <input
+                    type="number"
+                    min="0.01"
+                    max="9999.99"
+                    step="0.01"
+                    value={option.pricePounds}
+                    onChange={event => updateOption(index, "pricePounds", event.target.value)}
+                    required
+                  />
+                </label>
+                {options.length > 1 && (
+                  <button
+                    type="button"
+                    className={styles.removeButton}
+                    onClick={() => setOptions(current => current.filter((_, i) => i !== index))}
+                    aria-label={`Remove ${option.name || "training plan"}`}
+                  >
+                    Remove plan
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            className={styles.actionButton}
+            onClick={() => setOptions(current => [
+              ...current,
+              { key: crypto.randomUUID(), name: "", durationWeeks: 10, pricePounds: "" },
+            ])}
+          >
+            + Add training plan
+          </button>
+        </section>
         <section className={`app-panel ${styles.subscription}`}>
           <h2>Coaching subscription</h2>
           <label>
@@ -117,7 +122,7 @@ export function TrainingPlanOfferSettings({
           </label>
         </section>
         <input type="hidden" name="plan_options" value={payload}/>
-        <button className={`button dark ${styles.saveButton}`} type="submit">
+        <button className={styles.actionButton} type="submit">
           {pending ? "Saving…" : "Save settings"}
         </button>
       </div>
