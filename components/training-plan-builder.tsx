@@ -8,9 +8,9 @@ type Template = { id:string; title:string; duration_weeks:number; sessions:Sessi
 type Runner = { id:string; name:string };
 const days = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 function nextMonday(){const d=new Date();d.setDate(d.getDate()+((8-d.getDay())%7||7));return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
-export function TrainingPlanBuilder({ savePlan, templates, runners }: { savePlan:(state:FormResult,data:FormData)=>Promise<FormResult>; templates:Template[]; runners:Runner[] }) {
+export function TrainingPlanBuilder({ savePlan, templates, runners, defaultWeeks = 10 }: { savePlan:(state:FormResult,data:FormData)=>Promise<FormResult>; templates:Template[]; runners:Runner[]; defaultWeeks?: number }) {
   const [state, action, pending] = useActionState(savePlan, {});
-  const [week,setWeek]=useState(1); const [weeks,setWeeks]=useState(10); const [title,setTitle]=useState(""); const [runner,setRunner]=useState(""); const [supportDays,setSupportDays]=useState(28); const [startsOn,setStartsOn]=useState(nextMonday); const [sessions,setSessions]=useState<Session[]>([]);
+  const [week,setWeek]=useState(1); const [weeks,setWeeks]=useState(defaultWeeks); const [title,setTitle]=useState(""); const [runner,setRunner]=useState(""); const [supportDays,setSupportDays]=useState(28); const [startsOn,setStartsOn]=useState(nextMonday); const [sessions,setSessions]=useState<Session[]>([]);
   const payload=useMemo(()=>JSON.stringify(sessions),[sessions]);
   function addSlot(day:number,time:"AM"|"PM") { if(sessions.some(s=>s.week_number===week&&s.day_of_week===day&&s.time_of_day===time)) return; setSessions(prev=>[...prev,{week_number:week,day_of_week:day,time_of_day:time,title:"",details:""}]); }
   function edit(index:number,key:"title"|"details",value:string) { setSessions(prev=>prev.map((s,i)=>i===index?{...s,[key]:value}:s)); }
