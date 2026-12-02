@@ -25,6 +25,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/with-expo-modules-jsi-deriveddata",
       [
         "expo-splash-screen",
         {

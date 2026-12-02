@@ -49,6 +49,14 @@ export async function createDailyRoom(bookingId: string, endsAt: string) {
   }
 }
 
+export async function updateDailyRoomExpiry(roomName: string, endsAt: string) {
+  const exp = Math.floor(new Date(endsAt).getTime() / 1000) + 60 * 60;
+  await daily<DailyRoom>(`/rooms/${roomName}`, {
+    method: "POST",
+    body: JSON.stringify({ properties: { exp } }),
+  });
+}
+
 export async function createDailyToken({
   roomName,
   userName,

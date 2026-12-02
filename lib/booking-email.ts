@@ -34,6 +34,22 @@ async function sendEmail(to: string, subject: string, html: string) {
   return response.ok;
 }
 
+export async function sendWeeklyTrainingPlanEmail(to:string, runnerName:string, planTitle:string, weekNumber:number, sessions:{day:string;period:string;title:string;details:string}[]) {
+  const rows=sessions.map(s=>`<li><strong>${escapeHtml(s.day)} · ${escapeHtml(s.period)}:</strong> ${escapeHtml(s.title)}${s.details?`<br>${escapeHtml(s.details)}`:""}</li>`).join("");
+  return sendEmail(to,`Your REPPD training plan — Week ${weekNumber}`,`<p>Hi ${escapeHtml(runnerName)},</p><p>Here’s your upcoming week for <strong>${escapeHtml(planTitle)}</strong>.</p><ol>${rows||"<li>No sessions have been added for this week yet.</li>"}</ol><p><a href="${siteUrl()}/dashboard">Open your REPPD dashboard →</a></p><p>Thanks,<br>REPPD</p>`);
+}
+
+function escapeHtml(value: string) {
+  const entities: Record<string, string> = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  };
+  return value.replace(/[&<>"']/g, (char) => entities[char]);
+}
+
 export async function sendBookingConfirmationEmails(
   booking: BookingEmail,
   buyerEmail: string,
@@ -104,6 +120,32 @@ export async function sendBookingCancellationEmails(
     `<p>Hi ${booking.athlete_name},</p><p>The REPPD reservation with ${booking.runner_name} has been ${action} by the ${initiatedBy}.</p>${details}<p>${refund}</p><p><a href="${siteUrl()}/dashboard">Open your REPPD account →</a></p><p>Thanks,<br>REPPD</p>`,
   );
   return (await Promise.all([buyer, athlete])).every(Boolean);
+}
+
+export async function sendRescheduleEmail(
+  to: string,
+  recipientName: string,
+  otherName: string,
+  title: string,
+  startsAt: string,
+  kind: "request" | "accepted" | "declined",
+) {
+  const safeTitle = escapeHtml(title);
+  const safeRecipient = escapeHtml(recipientName);
+  const safeOther = escapeHtml(otherName);
+  const subject = kind === "request"
+    ? `REPPD time change requested — ${safeTitle}`
+    : `REPPD time change ${kind} — ${safeTitle}`;
+  const message = kind === "request"
+    ? `${safeOther} has asked to move your session to the time below. Your current booking remains in place until you respond.`
+    : kind === "accepted"
+      ? `Your session time has been changed as requested by ${safeOther}.`
+      : `${safeOther} declined the proposed time. Your original booking is still in place.`;
+  return sendEmail(
+    to,
+    subject,
+    `<p>Hi ${safeRecipient},</p><p>${message}</p><p><strong>Session:</strong> ${safeTitle}<br><strong>Proposed time:</strong> ${ukLabel(startsAt)} (UK time)</p><p><a href="${siteUrl()}/dashboard">Open your REPPD account →</a></p><p>Thanks,<br>REPPD</p>`,
+  );
 }
 
 export async function sendBookingExpiredEmails(

@@ -32,8 +32,23 @@ export default async function AthleteSectionPage({ params }: { params: Promise<{
   } else if (section === "availability") {
     const { data, error } = await client.from("weekly_availability").select("id,day_of_week,start_time,end_time").eq("athlete_id", user.id).order("day_of_week").order("start_time");
     if (error) throw new Error("Could not load your availability.");
+    const availabilityOptions = (data ?? []).reduce<{
+      day_of_week: number;
+      start_time: string;
+      end_time: string;
+      ids: string[];
+    }[]>((groups, window) => {
+      const previous = groups.at(-1);
+      if (previous && previous.day_of_week === window.day_of_week && previous.end_time === window.start_time) {
+        previous.end_time = window.end_time;
+        previous.ids.push(window.id);
+      } else {
+        groups.push({ day_of_week: window.day_of_week, start_time: window.start_time, end_time: window.end_time, ids: [window.id] });
+      }
+      return groups;
+    }, []);
     content = <section className={styles.section}><h2>Weekly availability</h2><p>All times are UK time (Europe/London). These are recurring windows, not confirmed bookings.</p>
-      {data?.length === 0 && <p>No availability added yet.</p>}{data?.map((slot) => <div className={styles.row} key={slot.id}><strong>{days[slot.day_of_week]}</strong><p>{slot.start_time.slice(0,5)}–{slot.end_time.slice(0,5)}</p><details><summary>Edit time window</summary><AccountForm action={addAvailability} submit="Save availability"><input type="hidden" name="id" value={slot.id}/><label>Day<select name="day" defaultValue={slot.day_of_week}>{days.map((day,index)=><option value={index} key={day}>{day}</option>)}</select></label><label>From<input type="time" name="start" defaultValue={slot.start_time.slice(0,5)} required/></label><label>To<input type="time" name="end" defaultValue={slot.end_time.slice(0,5)} required/></label></AccountForm></details><AccountForm action={removeItem} submit="Remove"><input type="hidden" name="id" value={slot.id}/><input type="hidden" name="kind" value="availability"/></AccountForm></div>)}
+      {data?.length === 0 && <p>No availability added yet.</p>}{availabilityOptions.map((slot) => <div className={styles.row} key={slot.ids[0]}><strong>{days[slot.day_of_week]}</strong><p>{slot.start_time.slice(0,5)}–{slot.end_time.slice(0,5)}</p>{slot.ids.length === 1 && <details><summary>Edit time window</summary><AccountForm action={addAvailability} submit="Save availability"><input type="hidden" name="id" value={slot.ids[0]}/><label>Day<select name="day" defaultValue={slot.day_of_week}>{days.map((day,index)=><option value={index} key={day}>{day}</option>)}</select></label><label>From<input type="time" name="start" defaultValue={slot.start_time.slice(0,5)} required/></label><label>To<input type="time" name="end" defaultValue={slot.end_time.slice(0,5)} required/></label></AccountForm></details>}<AccountForm action={removeItem} submit="Remove">{slot.ids.map((id)=><input type="hidden" name="id" value={id} key={id}/>)}<input type="hidden" name="kind" value="availability"/></AccountForm></div>)}
       <h3>Add a time window</h3><AccountForm action={addAvailability} submit="Add availability"><label>Day<select name="day">{days.map((day,index)=><option value={index} key={day}>{day}</option>)}</select></label><label>From<input type="time" name="start" required/></label><label>To<input type="time" name="end" required/></label></AccountForm></section>;
   } else if (section === "days-off") {
     const { data, error } = await client.from("unavailable_dates").select("id,day").eq("athlete_id", user.id).gte("day", new Date().toISOString().slice(0,10)).order("day");

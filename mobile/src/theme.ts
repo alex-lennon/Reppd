@@ -1,11 +1,11 @@
 export const colors = {
-  ink: '#11110F',
-  paper: '#F1F0E9',
-  red: '#DF4938',
-  lime: '#DDEA9B',
-  muted: '#77786E',
-  line: '#D1D0C6',
-  white: '#FFFFFF',
+  ink: '#FFFFFF',
+  paper: '#000000',
+  red: '#B84258',
+  lime: '#D6EC46',
+  muted: '#AAAAAA',
+  line: '#565656',
+  white: '#111111',
   danger: '#B72F24',
 } as const;
 

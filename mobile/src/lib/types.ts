@@ -16,6 +16,9 @@ export type Athlete = {
   bio: string;
   events: string[];
   achievements: string[];
+  intro: string;
+  bests: { event: string; time: string }[];
+  specialties: string[];
   image: string | null;
   sessions: SessionType[];
 };

@@ -27,6 +27,9 @@ export async function listAthletes(): Promise<Athlete[]> {
     bio: profile.bio,
     events: profile.events || [],
     achievements: profile.achievements || [],
+    intro: 'In their words.',
+    bests: [],
+    specialties: profile.events || [],
     image: profile.photo_path ? athletePhotoUrl(profile.athlete_id) : null,
     sessions: (sessions || []).filter((session) => session.athlete_id === profile.athlete_id) as SessionType[],
   } satisfies Athlete));
@@ -50,14 +53,14 @@ export async function getSession(id: string): Promise<{ athlete: Athlete; sessio
   if (!profile) return null;
   const session = { id: data.id, athlete_id: data.athlete_id, title: data.title, description: data.description, minutes: data.minutes, price_pence: data.price_pence };
   return {
-    athlete: { id: profile.athlete_id, slug: profile.slug, name: profile.display_name, location: profile.location, headline: profile.headline, bio: profile.bio, events: profile.events || [], achievements: profile.achievements || [], image: profile.photo_path ? athletePhotoUrl(profile.athlete_id) : null, sessions: [session] },
+    athlete: { id: profile.athlete_id, slug: profile.slug, name: profile.display_name, location: profile.location, headline: profile.headline, bio: profile.bio, events: profile.events || [], achievements: profile.achievements || [], intro: 'In their words.', bests: [], specialties: profile.events || [], image: profile.photo_path ? athletePhotoUrl(profile.athlete_id) : null, sessions: [session] },
     session,
   };
 }
 
 export async function listAvailableSlots(sessionId: string, from: string): Promise<Slot[]> {
   if (!hasSupabaseConfig) throw new Error('Add the Supabase URL and publishable key in mobile/.env.local.');
-  const { data, error } = await publicSupabase.rpc('available_slots', { p_session: sessionId, p_from: from, p_days: 6 });
+  const { data, error } = await publicSupabase.rpc('available_slots', { p_session: sessionId, p_from: from, p_days: 28 });
   if (error) throw new Error('Availability could not be loaded. Try another week.');
   return (data || []) as Slot[];
 }

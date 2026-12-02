@@ -1,15 +1,18 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing } from '@/theme';
 
-export function AppScreen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+const brandMark = 'https://www.reppd.xyz/images/app-brand/reppd-camo-wordmark.jpg';
+
+export function AppScreen({ children, scroll = true, scrollRef }: { children: ReactNode; scroll?: boolean; scrollRef?: RefObject<any> }) {
   const content = <View style={styles.content}>{children}</View>;
-  return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>{scroll ? <ScrollView contentContainerStyle={styles.scroll}>{content}</ScrollView> : content}</SafeAreaView>;
+  return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>{scroll ? <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll}>{content}</ScrollView> : content}</SafeAreaView>;
 }
 
 export function Wordmark({ inverse = false }: { inverse?: boolean }) {
-  return <Text style={[styles.wordmark, inverse && styles.wordmarkInverse]}>REPPD<Text style={styles.wordmarkDot}>.</Text></Text>;
+  return <Image accessibilityLabel="REPPD" source={{ uri: brandMark }} contentFit="contain" style={[styles.wordmark, inverse && styles.wordmarkInverse]} />;
 }
 
 export function Eyebrow({ children }: { children: ReactNode }) {
@@ -34,8 +37,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
   scroll: { flexGrow: 1 },
   content: { width: '100%', maxWidth: 760, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xxl, gap: spacing.lg },
-  wordmark: { fontSize: 21, lineHeight: 25, fontWeight: '900', color: colors.ink, letterSpacing: -1.2 },
-  wordmarkInverse: { color: colors.paper },
+  wordmark: { width: 142, height: 56 },
+  wordmarkInverse: { opacity: 0.9 },
   wordmarkDot: { color: colors.red },
   eyebrow: { color: colors.muted, fontSize: 11, letterSpacing: 1.2, fontWeight: '800', textTransform: 'uppercase' },
   button: { backgroundColor: colors.red, minHeight: 52, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.lg, borderWidth: 1, borderColor: colors.red },

@@ -126,17 +126,19 @@ export async function removeItem(
   if (kind !== "session" && kind !== "availability" && kind !== "day-off")
     return { error: "Invalid item type." };
   const table = kind === "session" ? "session_types" : kind === "availability" ? "weekly_availability" : "unavailable_dates";
-  const id = form.get("id");
-  if (typeof id !== "string" || !/^[0-9a-f-]{36}$/.test(id))
+  const ids = form.getAll("id");
+  if (
+    ids.length === 0 ||
+    ids.some((id) => typeof id !== "string" || !/^[0-9a-f-]{36}$/.test(id))
+  )
     return { error: "Invalid item." };
   const { data, error } = await client
     .from(table)
     .delete()
-    .eq("id", id)
+    .in("id", ids as string[])
     .eq("athlete_id", user.id)
-    .select("id")
-    .single();
-  if (error || !data)
+    .select("id");
+  if (error || !data?.length)
     return {
       error:
         "Couldn’t remove this item. Sessions with reservation history must be kept.",

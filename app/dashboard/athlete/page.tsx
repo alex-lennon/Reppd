@@ -10,6 +10,7 @@ export const metadata = { title: "Athlete workspace" };
 
 const sections = [
   ["Sessions", "Set your call options and prices.", "sessions"],
+  ["Training plans", "Create and manage personalised coaching plans.", "plans"],
   ["Availability", "Choose recurring bookable times.", "availability"],
   ["Days off", "Block dates when you are unavailable.", "days-off"],
   ["Payouts", "Review earnings and manage Stripe payouts.", "payouts"],

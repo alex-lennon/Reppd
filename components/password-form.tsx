@@ -21,26 +21,12 @@ export function PasswordForm({
   );
 
   return (
-    <div className="auth-page">
-      <aside className="auth-brand">
-        <h2>REPPD.</h2>
-        <div className="auth-brand-visual" aria-hidden="true">
-          <span>REPPD / 001</span>
-          <strong>
-            BOOK
-            <br />
-            BETTER
-            <br />
-            ADVICE.
-          </strong>
-          <small>ATHLETE-LED / ONE-TO-ONE</small>
-        </div>
-      </aside>
-      <section className="auth-content">
+    <div className="auth-page password-page">
+      <section className="auth-content password-content">
         <Link href="/login" className="auth-back">
           ← Back to login
         </Link>
-        <div className="auth-form-wrap">
+        <div className="auth-form-wrap password-form-wrap">
           <h1>
             {updating ? "Choose a new password." : "Reset your password."}
           </h1>

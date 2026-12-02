@@ -9,6 +9,7 @@ import { stripeClient } from "@/lib/stripe";
 import { paymentStatusMessage } from "@/lib/payment-status";
 import { LocalDateTime } from "./local-time";
 import { cancellationRefund } from "@/lib/refund-policy";
+import { RescheduleForm, RescheduleResponse } from "@/components/reschedule-form";
 import {
   ensureBookingConfirmationEmail,
   ensureBookingVideoRoom,
@@ -118,7 +119,7 @@ export async function BookingList({
           ? "Paid, confirmed video sessions will appear here."
           : perspective === "athlete"
           ? "Manage confirmed sessions booked with you."
-          : "Review the sessions you have booked with athletes. Need to change something? Email alexlennon1500@gmail.com."}
+          : "Review your sessions, request a different time, or manage a cancellation."}
       </p>
       {!visibleBookings.length && (
         <p>
@@ -180,6 +181,22 @@ export async function BookingList({
           {b.status === "confirmed" && (
             <a href={`/bookings/${b.id}/calendar`}>Download calendar event ↗</a>
           )}
+          {b.status === "confirmed" && b.reschedule_requested_by && b.reschedule_starts_at && (
+            <section aria-label="Time change request">
+              <p>
+                {b.reschedule_requested_by === user.id
+                  ? "Time change request awaiting the other participant: "
+                  : "Time change requested. Proposed time: "}
+                <LocalDateTime value={b.reschedule_starts_at} />
+              </p>
+              {b.reschedule_requested_by !== user.id && new Date(b.starts_at) > new Date() && (
+                <>
+                  <RescheduleResponse bookingId={b.id} accept />
+                  <RescheduleResponse bookingId={b.id} accept={false} />
+                </>
+              )}
+            </section>
+          )}
           {perspective === "runner" &&
             b.status === "confirmed" &&
             new Date(b.starts_at) < new Date() && (
@@ -216,6 +233,9 @@ export async function BookingList({
                   <input type="hidden" name="id" value={b.id} />
                   <input type="hidden" name="status" value="cancelled" />
                 </AccountForm>
+                {b.status === "confirmed" && b.payment_status === "paid" && !b.reschedule_requested_by && (
+                  <RescheduleForm bookingId={b.id} />
+                )}
                 {perspective === "athlete" && b.status === "requested" && (
                   <>
                     <AccountForm action={changeBooking} submit="Confirm time">

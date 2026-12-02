@@ -1,12 +1,15 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
 import { AuthProvider } from '@/providers/auth';
 import { colors } from '@/theme';
 
 export default function RootLayout() {
+  const [fontsLoaded] = useFonts({ ReppdMono: require('@/assets/fonts/tt-interphases-pro-mono-bold.ttf') });
+  if (!fontsLoaded) return null;
   return (
     <AuthProvider>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="login" options={{ presentation: 'modal' }} />

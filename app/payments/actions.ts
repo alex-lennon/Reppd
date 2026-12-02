@@ -10,6 +10,8 @@ import type { FormResult } from "@/app/auth/actions";
 import { recordAuditEvent } from "@/lib/audit";
 import { cancellationRefund } from "@/lib/refund-policy";
 import { notifyBookingCancellation } from "@/lib/booking-notifications";
+import { notifyReschedule } from "@/lib/booking-notifications";
+import { updateDailyRoomExpiry } from "@/lib/daily";
 
 function siteUrl() {
   return process.env.REPPD_SITE_URL || "http://127.0.0.1:3000";
@@ -269,4 +271,80 @@ export async function cancelPaidBooking(
       message: `${action} ${refundDecision.percentage === 100 ? "The payment was fully refunded." : "50% of the payment was refunded."}`,
     };
   return { message: `${action} The refund is in progress. We’ll update its status here.` };
+}
+
+export async function requestBookingReschedule(
+  _: FormResult,
+  form: FormData,
+): Promise<FormResult> {
+  const { client, user } = await requireAccount();
+  const bookingId = String(form.get("id") || "");
+  const startsAt = String(form.get("starts_at") || "");
+  if (!/^[0-9a-f-]{36}$/i.test(bookingId) || !Number.isFinite(Date.parse(startsAt)))
+    return { error: "Choose a valid date and time." };
+  const { data: booking } = await client.from("bookings")
+    .select("id,title,starts_at,ends_at,runner_id,athlete_id,athlete_name,runner_name,price_pence,payment_status,status,reschedule_requested_by")
+    .eq("id", bookingId).maybeSingle();
+  if (!booking || ![booking.runner_id, booking.athlete_id].includes(user.id))
+    return { error: "This booking could not be loaded." };
+  const { error } = await client.rpc("request_booking_reschedule", {
+    p_booking: bookingId,
+    p_start: startsAt,
+  });
+  if (error) return { error: error.message.includes("unavailable") || error.message.includes("Choose another")
+    ? "That time is not available. Choose a time in the athlete’s availability and try again."
+    : error.message.includes("awaiting")
+      ? "A time change is already awaiting a response."
+      : "We couldn’t request that time change. Refresh the page and try again." };
+  const otherId = user.id === booking.runner_id ? booking.athlete_id : booking.runner_id;
+  try { await notifyReschedule(booking, otherId, user.id, startsAt, "request"); } catch {
+    // The request remains available in the dashboard if email delivery is down.
+  }
+  revalidatePath("/dashboard");
+  return { message: "Time change requested. Your current booking stays in place until the other participant responds." };
+}
+
+export async function respondBookingReschedule(
+  _: FormResult,
+  form: FormData,
+): Promise<FormResult> {
+  const { client, user } = await requireAccount();
+  const bookingId = String(form.get("id") || "");
+  const accept = form.get("accept") === "yes";
+  if (!/^[0-9a-f-]{36}$/i.test(bookingId)) return { error: "This booking could not be loaded." };
+  const { data: booking } = await client.from("bookings")
+    .select("id,title,starts_at,ends_at,runner_id,athlete_id,athlete_name,runner_name,price_pence,payment_status,status,reschedule_starts_at,reschedule_ends_at,reschedule_requested_by,video_room_name")
+    .eq("id", bookingId).maybeSingle();
+  if (!booking || !booking.reschedule_starts_at || !booking.reschedule_ends_at
+    || booking.reschedule_requested_by === user.id)
+    return { error: "There is no time change awaiting your response." };
+  if (accept && booking.video_room_name) {
+    try {
+      await updateDailyRoomExpiry(booking.video_room_name, booking.reschedule_ends_at);
+    } catch {
+      return { error: "The video call could not be updated for that time. The booking has not changed; please try again or contact REPPD support." };
+    }
+  }
+  const { error } = await client.rpc("respond_booking_reschedule", {
+    p_booking: bookingId,
+    p_accept: accept,
+  });
+  if (error) return { error: error.code === "23P01"
+    ? "That time has just been taken. The booking time is unchanged; ask for another time."
+    : "We couldn’t update this booking. Refresh the page and try again." };
+  const requesterId = booking.reschedule_requested_by;
+  const responderId = user.id;
+  const outcome = accept ? "accepted" : "declined";
+  try {
+    await Promise.all([
+      notifyReschedule(booking, requesterId, responderId, booking.reschedule_starts_at, outcome),
+      ...(accept ? [notifyReschedule(booking, responderId, requesterId, booking.reschedule_starts_at, outcome)] : []),
+    ]);
+  } catch {
+    // The updated booking remains visible in the dashboard if email delivery is down.
+  }
+  revalidatePath("/dashboard");
+  return { message: accept
+    ? "Time change accepted. The booking and calendar now use the new time; the payment is unchanged."
+    : "Time change declined. The original booking is still in place." };
 }

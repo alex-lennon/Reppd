@@ -1218,6 +1218,20 @@ select:focus-visible {
 .auth-content {
   padding: 35px 12% 65px;
 }
+.password-page {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100svh;
+}
+.password-content {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  border-left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(28px, 8vw, 96px) clamp(24px, 7vw, 90px);
+}
 .auth-back {
   font-size: 0.8rem;
   color: #6d715f;
@@ -1225,6 +1239,10 @@ select:focus-visible {
 .auth-form-wrap {
   max-width: 430px;
   margin: 60px auto 0;
+}
+.password-form-wrap {
+  width: min(100%, 560px);
+  margin: clamp(36px, 8vh, 88px) auto 0;
 }
 .auth-form-wrap h1 {
   font-size: 3.8rem;

@@ -1,5 +1,5 @@
 import { adminClient } from "@/lib/supabase/admin";
-import { sendBookingCancellationEmails, sendBookingExpiredEmails, sendPaymentIssueEmail, sendRefundUpdateEmail } from "@/lib/booking-email";
+import { sendBookingCancellationEmails, sendBookingExpiredEmails, sendPaymentIssueEmail, sendRefundUpdateEmail, sendRescheduleEmail } from "@/lib/booking-email";
 
 type BookingNotification = {
   id: string; title: string; starts_at: string; ends_at: string; price_pence: number;
@@ -22,6 +22,24 @@ export async function notifyBookingCancellation(booking: BookingNotification, st
   const sent = await sendBookingCancellationEmails(booking, emails.buyerEmail, emails.athleteEmail, status, initiatedBy); if (!sent) return false;
   await adminClient().from("bookings").update({ cancellation_email_sent_at: new Date().toISOString() }).eq("id", booking.id).is("cancellation_email_sent_at", null);
   return true;
+}
+
+export async function notifyReschedule(
+  booking: BookingNotification,
+  recipientId: string,
+  otherId: string,
+  startsAt: string,
+  kind: "request" | "accepted" | "declined",
+) {
+  const db = adminClient();
+  const [{ data: recipient }, { data: other }] = await Promise.all([
+    db.auth.admin.getUserById(recipientId),
+    db.auth.admin.getUserById(otherId),
+  ]);
+  if (!recipient.user?.email || !other.user?.email) return false;
+  const recipientName = recipientId === booking.runner_id ? booking.runner_name : booking.athlete_name;
+  const otherName = otherId === booking.runner_id ? booking.runner_name : booking.athlete_name;
+  return sendRescheduleEmail(recipient.user.email, recipientName, otherName, booking.title, startsAt, kind);
 }
 
 export async function notifyBookingExpired(booking: BookingNotification) {
