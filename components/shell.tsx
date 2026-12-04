@@ -87,7 +87,7 @@ export function Footer() {
         <span>
           <Link href="/privacy">Privacy</Link> ·{" "}
           <Link href="/terms">Terms</Link> · <Link href="/safety">Safety</Link>{" "}
-          · Secure Stripe payments
+          · <Link href="/support">Help</Link> · Secure Stripe payments
         </span>
       </div>
     </footer>

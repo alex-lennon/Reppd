@@ -89,7 +89,7 @@ export function BookingCalendar({
         </div>
         <div className="calendar-days" role="group" aria-label="Available dates">
           {days.map((d) => (
-            <button key={d} disabled={!slots.some((s) => ukDate(s.starts_at) === d)} aria-pressed={day === d} aria-label={new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(d + "T12:00Z"))} onClick={() => { const firstTime = slots.find((s) => ukDate(s.starts_at) === d)?.starts_at || ""; setDay(d); setSelected(firstTime); }}>
+            <button key={d} disabled={!slots.some((s) => ukDate(s.starts_at) === d)} aria-pressed={day === d} aria-label={new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(d + "T12:00Z"))} onClick={() => { if (d !== day) { setDay(d); setSelected(""); } }}>
               <small>{new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(new Date(d + "T12:00Z")).toUpperCase()}</small>
               <strong>{d.slice(8)}</strong>
             </button>
@@ -97,8 +97,8 @@ export function BookingCalendar({
         </div>
       </section>
       <section className="booking-times-panel">
-        {selected && <><div className="booking-section-kicker">AVAILABLE TIMES · {new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(day + "T12:00Z")).toUpperCase()}</div><h2>AVAILABLE TIMES</h2></>}
-        {!slots.length ? <div className="booking-empty-notice"><strong>NO TIMES AVAILABLE</strong><p>Try another week or athlete.</p></div> : !selected ? (
+        {day && <><div className="booking-section-kicker">AVAILABLE TIMES · {new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(day + "T12:00Z")).toUpperCase()}</div><h2>AVAILABLE TIMES</h2></>}
+        {!slots.length ? <div className="booking-empty-notice"><strong>NO TIMES AVAILABLE</strong><p>Try another week or athlete.</p></div> : !day ? (
           <div className="booking-empty-notice"><strong>CHOOSE A DAY</strong><p>Available days are highlighted.</p></div>
         ) : todaySlots.length ? (
           <div className="time-slots" role="group" aria-label="Available times">

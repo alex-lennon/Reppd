@@ -35,7 +35,9 @@ export default async function RequestTrainingPage({ params, searchParams }: {
         <p>Work with your coach on a personalised plan. See your workouts, log sessions and get feedback in Training Plans.</p>
         <p>Agree how often you’ll get feedback and check-ins with your coach before you commit.</p>
       </>}
-      <p>Request training. No payment is taken here.</p>
+      <p>No payment is taken when you send a request.</p>
+      <h2>What happens next?</h2>
+      <p>Your coach can accept or decline. Check their response in <Link href="/training-plans">Training Plans</Link>. You can cancel a request while it’s pending.</p>
       {pending ? <><p>Awaiting coach response</p><Link className="button dark" href="/training-plans#training-requests">View request</Link></> : user ? <AccountForm action={requestTrainingPlan} submit="Send request">
         <input type="hidden" name="athlete_slug" value={athlete.slug} />
         <input type="hidden" name="offer_key" value={offer.key} />

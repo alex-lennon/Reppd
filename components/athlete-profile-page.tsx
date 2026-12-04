@@ -9,6 +9,8 @@ export async function AthleteProfilePage({ slug }: { slug: string }) {
   const a = await findAthlete(slug);
   if (!a) notFound();
   const isDemo = a.id.startsWith("homepage-demo-");
+  const consultation = a.consultations[0];
+  const featuredAchievement = a.achievements.find((achievement) => achievement.trim());
   const offers = isDemo ? [] : await getTrainingOffers(a.id);
   return (
     <div className={`profile-page page-wrap ${styles.profile}`}>
@@ -20,6 +22,9 @@ export async function AthleteProfilePage({ slug }: { slug: string }) {
           <div className="profile-title">
             <h1>{a.name}.</h1>
             {a.headline.trim().toLowerCase() !== a.sport && <p>{a.headline}</p>}
+            {featuredAchievement && featuredAchievement.trim() !== a.headline.trim() && (
+              <p>{featuredAchievement}</p>
+            )}
           </div>
           <div className="profile-photo">
             {a.image ? (
@@ -58,10 +63,12 @@ export async function AthleteProfilePage({ slug }: { slug: string }) {
               aria-label={`${a.name} profile video`}
             />
           )}
-          {!isDemo && a.consultations.length > 0 && (
+          {!isDemo && consultation && (
             <div className={styles.profileBookingCta}>
-              <Link href={`/book/${a.consultations[0].id}`}>BOOK NOW</Link>
-              <span>{money(a.consultations[0].pricePence)}</span>
+              <Link href={`/book/${consultation.id}`}>
+                BOOK A {consultation.minutes}-MINUTE 1:1 CALL
+              </Link>
+              <span>{money(consultation.pricePence)}</span>
             </div>
           )}
           {offers.length > 0 && (
