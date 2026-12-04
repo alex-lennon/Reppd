@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import type { FormResult } from "@/app/auth/actions";
 import { requireAccount } from "@/lib/account";
@@ -38,10 +39,10 @@ export async function requestTrainingPlan(_: FormResult, form: FormData): Promis
     price_pence: offer.pricePence,
     runner_note: note,
   });
-  if (error?.code === "23505") return { error: "You already have a pending request for this offer." };
+  if (error?.code === "23505") redirect("/training-plans#training-requests");
   if (error) return { error: "Your request could not be saved. Please try again." };
   refreshPlans();
-  return { message: "Request sent. Check Training Plans for the athlete’s response. You haven’t been charged." };
+  redirect("/training-plans?request=sent#training-requests");
 }
 
 export async function respondToTrainingRequest(_: FormResult, form: FormData): Promise<FormResult> {

@@ -19,7 +19,12 @@ export default async function RequestTrainingPage({ params, searchParams }: {
   if (!athlete) notFound();
   const offer = (await getTrainingOffers(athlete.id)).find(item => item.key === offerKey);
   if (!offer) notFound();
-  const user = accountsEnabled() ? (await (await accountClient()).auth.getUser()).data.user : null;
+  const client = accountsEnabled() ? await accountClient() : null;
+  const user = client ? (await client.auth.getUser()).data.user : null;
+  const { data: pending } = client && user
+    ? await client.from("training_plan_requests").select("id").eq("runner_id", user.id)
+      .eq("athlete_id", athlete.id).eq("offer_key", offer.key).eq("status", "pending").maybeSingle()
+    : { data: null };
   const back = `/${encodeURIComponent(athlete.slug)}/training?${new URLSearchParams({ offer: offer.key })}`;
   const login = `/login?next=${encodeURIComponent(back)}`;
   return <section className="app-page">
@@ -27,7 +32,7 @@ export default async function RequestTrainingPage({ params, searchParams }: {
     <div className="app-panel">
       <p>{athlete.name} · {offer.weeks === null ? `${money(offer.pricePence)} / month` : `${offer.weeks} weeks · ${money(offer.pricePence)}`}</p>
       <p>Request training. No payment is taken here.</p>
-      {user ? <AccountForm action={requestTrainingPlan} submit="Send request">
+      {pending ? <><p>Awaiting coach response</p><Link className="button dark" href="/training-plans#training-requests">View request</Link></> : user ? <AccountForm action={requestTrainingPlan} submit="Send request">
         <input type="hidden" name="athlete_slug" value={athlete.slug} />
         <input type="hidden" name="offer_key" value={offer.key} />
         <label>What are you training for? <textarea name="runner_note" maxLength={500} rows={3} placeholder="Optional" /></label>

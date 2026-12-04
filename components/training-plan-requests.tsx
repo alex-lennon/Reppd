@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AccountForm } from "@/components/account-form";
 import { respondToTrainingRequest } from "@/app/training-plans/request-actions";
 import { money } from "@/lib/athletes";
@@ -20,7 +21,7 @@ const statusLabel: Record<string, string> = {
 
 export function TrainingPlanRequests({ requests, view }: { requests: Request[]; view: "runner" | "athlete" }) {
   if (!requests.length) return null;
-  return <section className={styles.panel} aria-label="Training requests">
+  return <section id="training-requests" className={styles.panel} aria-label="Training requests">
     <h2>Training requests</h2>
     <div className={styles.list}>
       {requests.map(request => <article className={styles.card} key={request.id}>
@@ -28,9 +29,9 @@ export function TrainingPlanRequests({ requests, view }: { requests: Request[]; 
         <p>{view === "runner" ? request.athlete_name : request.runner_name} · {request.duration_weeks
           ? `${request.duration_weeks} weeks · ${money(request.price_pence)}`
           : `${money(request.price_pence)} / month`}</p>
-        <p>{statusLabel[request.status] ?? "Unknown"}</p>
+        <p>{view === "runner" && request.status === "pending" ? "Awaiting coach response" : statusLabel[request.status] ?? "Unknown"}</p>
         {request.runner_note && <p className={styles.note}>{request.runner_note}</p>}
-        {view === "athlete" && request.status === "accepted" && <p>Choose this runner in the plan builder below.</p>}
+        {view === "athlete" && request.status === "accepted" && <Link className="button dark" href={`/dashboard/athlete/plans?request=${request.id}#plan-builder`}>Create plan</Link>}
         {request.status === "pending" && <div className={styles.actions}>
           {(view === "runner" ? [["cancelled", "Cancel request"]] : [["accepted", "Accept"], ["declined", "Decline"]])
             .map(([decision, label]) => <AccountForm key={decision} action={respondToTrainingRequest} submit={label}>

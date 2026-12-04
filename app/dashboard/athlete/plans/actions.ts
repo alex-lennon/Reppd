@@ -1,4 +1,6 @@
 "use server";
+import { redirect } from "next/navigation";
+import { uuidPattern } from "@/lib/training-offers";
 import { revalidatePath } from "next/cache";
 import { requireAccount } from "@/lib/account";
 import { adminClient } from "@/lib/supabase/admin";
@@ -65,16 +67,32 @@ export async function savePlan(_: FormResult, form: FormData): Promise<FormResul
   const startsOn = String(form.get("starts_on") ?? "");
   const supportDays = Number(form.get("support_days"));
   const mode = form.get("save_mode");
+  const draftId = String(form.get("draft_id") ?? "");
+  const revision = String(form.get("revision") ?? "");
   const sessionsJson = String(form.get("sessions") ?? "[]");
   if (title.length < 1 || title.length > 120) return { error: "Add a plan name (up to 120 characters)." };
   if (!Number.isInteger(weeks) || weeks < 1 || weeks > 52) return { error: "Choose a duration from 1 to 52 weeks." };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || Number.isNaN(Date.parse(`${startsOn}T00:00:00Z`))) return { error: "Choose a start date." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || Number.isNaN(Date.parse(`${startsOn}T00:00:00Z`)) || !new Date(`${startsOn}T00:00:00Z`).toISOString().startsWith(startsOn)) return { error: "Choose a start date." };
   if (new Date(`${startsOn}T00:00:00Z`).getUTCDay() !== 1) return { error: "Choose a Monday as the plan start date." };
   if (mode !== "template" && mode !== "draft") return { error: "Choose whether to save a reusable plan or a runner draft." };
-  if (mode === "draft" && !/^[0-9a-f-]{36}$/i.test(runnerId)) return { error: "Enter the runner’s account ID to create their plan." };
+  if (mode === "draft" && !uuidPattern.test(runnerId)) return { error: "Enter the runner’s account ID to create their plan." };
+  if (mode === "draft" && (!Number.isInteger(supportDays) || supportDays < 0 || supportDays > 365)) return { error: "Choose a support period from 0 to 365 days." };
   let sessions: { week_number: number; day_of_week: number; time_of_day: "AM"|"PM"; title: string; details: string }[];
   try { sessions = JSON.parse(sessionsJson); } catch { return { error: "The weekly plan data could not be read." }; }
-  if (!Array.isArray(sessions) || sessions.length > 728 || sessions.some(s => !Number.isInteger(s.week_number) || s.week_number < 1 || s.week_number > weeks || !Number.isInteger(s.day_of_week) || s.day_of_week < 0 || s.day_of_week > 6 || !["AM","PM"].includes(s.time_of_day) || typeof s.title !== "string" || s.title.length > 120 || typeof s.details !== "string" || s.details.length > 2000)) return { error: "One or more sessions are invalid." };
+  if (!Array.isArray(sessions) || sessions.length > 728 || sessions.some(s => !s || !Number.isInteger(s.week_number) || s.week_number < 1 || s.week_number > weeks || !Number.isInteger(s.day_of_week) || s.day_of_week < 0 || s.day_of_week > 6 || !["AM","PM"].includes(s.time_of_day) || typeof s.title !== "string" || s.title.length > 120 || typeof s.details !== "string" || s.details.length > 2000)) return { error: "One or more sessions are invalid." };
+  const workouts = sessions.filter(s => s.title.trim());
+  if (draftId) {
+    if (mode !== "draft" || !uuidPattern.test(draftId) || !/^\d{1,9}$/.test(revision))
+      return { error: "This draft could not be edited." };
+    const { data: updated, error } = await client.rpc("edit_training_plan_draft", {
+      p_coach_id: user.id, p_plan_id: draftId, p_runner_id: runnerId, p_revision: Number(revision),
+      p_title: title, p_weeks: weeks, p_starts_on: startsOn, p_support_days: supportDays, p_sessions: workouts,
+    });
+    if (error) return { error: "The draft could not be updated. No workouts were changed." };
+    if (updated !== true) return { error: "This draft changed or was approved. Open it again before editing." };
+    revalidatePath("/dashboard/athlete/plans");
+    redirect("/dashboard/athlete/plans?saved=draft#runner-drafts");
+  }
   if (mode === "draft") {
     const [{ data: booking }, { data: request }] = await Promise.all([
       client.from("bookings").select("id").eq("athlete_id", user.id).eq("runner_id", runnerId).limit(1).maybeSingle(),
@@ -86,8 +104,8 @@ export async function savePlan(_: FormResult, form: FormData): Promise<FormResul
   }
   const { data: plan, error } = await client.from("training_plans").insert({ coach_id: user.id, runner_id: mode === "draft" ? runnerId : null, title, duration_weeks: weeks, starts_on: startsOn, support_days: mode === "draft" ? supportDays : 0, status: mode === "draft" ? "draft" : "template" }).select("id").single();
   if (error || !plan) return { error: "Could not save the plan. Apply the training plan database update first." };
-  if (sessions.length) {
-    const { error: sessionsError } = await client.from("training_plan_sessions").insert(sessions.filter(s => s.title.trim()).map(s => ({ ...s, plan_id: plan.id })));
+  if (workouts.length) {
+    const { error: sessionsError } = await client.from("training_plan_sessions").insert(workouts.map(s => ({ ...s, plan_id: plan.id })));
     if (sessionsError) { await adminClient().from("training_plans").delete().eq("id", plan.id).eq("coach_id", user.id); return { error: "Could not save the plan sessions." }; }
   }
   revalidatePath("/dashboard/athlete/plans");
@@ -100,25 +118,60 @@ export async function approvePlanWeek(_: FormResult, form: FormData): Promise<Fo
   const id = String(form.get("plan_id") ?? "");
   const week = Number(form.get("week_number"));
   if (!/^[0-9a-f-]{36}$/i.test(id) || !Number.isInteger(week) || week < 1 || week > 52) return { error: "Invalid training plan week." };
-  const { data: plan } = await client.from("training_plans").select("id,title,duration_weeks,starts_on,runner_id,status").eq("id", id).eq("coach_id", user.id).in("status", ["draft", "active"]).maybeSingle();
-  if (!plan || !plan.runner_id || week > plan.duration_weeks) return { error: "This runner plan could not be found." };
+  const selectPlan = "id,title,duration_weeks,starts_on,runner_id,status";
+  const { data: originalPlan } = await client.from("training_plans").select(selectPlan).eq("id", id).eq("coach_id", user.id).in("status", ["draft", "active"]).maybeSingle();
+  if (!originalPlan || !originalPlan.runner_id || week > originalPlan.duration_weeks) return { error: "This runner plan could not be found." };
   const admin = adminClient();
-  const { data: previous } = await admin.from("training_plan_email_sends").select("id").eq("plan_id", id).eq("week_number", week).maybeSingle();
+  const { data: previous, error: previousError } = await admin.from("training_plan_email_sends").select("id").eq("plan_id", id).eq("week_number", week).maybeSingle();
+  if (previousError) return { error: "Could not check if this week was already emailed." };
   if (previous) return { error: "This week has already been emailed." };
+  let plan = originalPlan;
+  let draftApproval: string | null = null;
+  if (plan.status === "draft") {
+    if (week !== 1) return { error: "Approve week one before sending later weeks." };
+    draftApproval = new Date().toISOString();
+    // Lock the unpublished draft before loading its current workouts for the email.
+    const { data: claimed } = await admin.from("training_plans")
+      .update({ draft_approval_started_at: draftApproval }).eq("id", id).eq("coach_id", user.id)
+      .eq("status", "draft").is("draft_approval_started_at", null).select(selectPlan).maybeSingle();
+    if (!claimed || !claimed.runner_id) return { error: "This draft is already being approved or is no longer editable." };
+    plan = claimed;
+  }
+  async function unlockUnsentDraft() {
+    if (draftApproval) {
+      const { error } = await admin.from("training_plans").update({ draft_approval_started_at: null })
+        .eq("id", id).eq("coach_id", user.id).eq("status", "draft").eq("draft_approval_started_at", draftApproval);
+      return !error;
+    }
+    return true;
+  }
   const [{ data: runner }, { data: sessions }] = await Promise.all([
-    admin.auth.admin.getUserById(plan.runner_id),
+    admin.auth.admin.getUserById(plan.runner_id!),
     client.from("training_plan_sessions").select("day_of_week,time_of_day,title,details").eq("plan_id", id).eq("week_number", week).order("day_of_week").order("time_of_day"),
   ]);
-  if (!runner?.user?.email) return { error: "The runner does not have an email address on their account." };
-  if (!sessions?.length) return { error: "Add at least one workout to this week before approving it." };
+  if (!runner?.user?.email || !sessions?.length) {
+    const unlocked = await unlockUnsentDraft();
+    if (!unlocked) return { error: "Approval could not start and this draft could not be unlocked. Contact support." };
+    return { error: !runner?.user?.email ? "The runner does not have an email address on their account." : "Add at least one workout to this week before approving it." };
+  }
   const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-  const sent = await sendWeeklyTrainingPlanEmail(runner.user.email, runner.user.user_metadata?.full_name || "runner", plan.title, week, sessions.map(s => ({ day: weekdays[s.day_of_week], period: s.time_of_day, title: s.title, details: s.details })));
-  if (!sent) return { error: "The email could not be sent. The plan is still waiting for approval; try again." };
+  let sent: boolean;
+  try {
+    sent = await sendWeeklyTrainingPlanEmail(runner.user.email, runner.user.user_metadata?.full_name || "runner", plan.title, week, sessions.map(s => ({ day: weekdays[s.day_of_week], period: s.time_of_day, title: s.title, details: s.details })), !!draftApproval);
+  } catch (error) {
+    if (!draftApproval) throw error;
+    // The provider may have accepted the request. Keep the draft locked rather than risk another email.
+    return { error: "Email delivery could not be confirmed. Contact support before sending it again." };
+  }
+  if (!sent) {
+    const unlocked = await unlockUnsentDraft();
+    return { error: unlocked ? "The email could not be sent. The plan is still waiting for approval; try again." : "The email could not be sent, and the draft could not be unlocked. Contact support." };
+  }
   const { error: logError } = await admin.from("training_plan_email_sends").insert({ plan_id: id, week_number: week, sent_by: user.id });
   if (logError) return { error: "The email was sent, but Reppd could not record it. Contact support before sending again." };
   if (plan.status === "draft") {
-    const { error } = await client.from("training_plans").update({ status: "active" }).eq("id", id).eq("coach_id", user.id).eq("status", "draft");
-    if (error) return { error: "The email was sent, but the plan could not be published. Contact support." };
+    const { error, data } = await admin.from("training_plans").update({ status: "active", draft_approval_started_at: null }).eq("id", id).eq("coach_id", user.id).eq("status", "draft").eq("draft_approval_started_at", draftApproval).select("id").maybeSingle();
+    if (error || !data) return { error: "The email was sent, but the plan could not be published. Contact support." };
   }
   revalidatePath("/dashboard/athlete/plans");
   revalidatePath("/dashboard");

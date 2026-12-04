@@ -32,7 +32,7 @@ function emailFrom() {
 
 type EmailAttachment = { filename: string; content: Buffer; contentType: string };
 
-async function sendEmail(to: string, subject: string, html: string, text?: string, attachments: EmailAttachment[] = []) {
+async function sendEmail(to: string, subject: string, html: string, text?: string, attachments: EmailAttachment[] = [], requireCertainOutcome = false) {
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
   const response = await fetch("https://api.resend.com/emails", {
@@ -44,6 +44,10 @@ async function sendEmail(to: string, subject: string, html: string, text?: strin
       ...(attachments.length ? { attachments: attachments.map(({ filename, content, contentType }) => ({ filename, content: content.toString("base64"), content_type: contentType })) } : {}),
     }),
   });
+  if (requireCertainOutcome && !response.ok &&
+    (response.status >= 500 || [408, 409, 425].includes(response.status))) {
+    throw new Error("Email delivery outcome is uncertain");
+  }
   return response.ok;
 }
 
@@ -75,12 +79,12 @@ function brandedEmail({ preview, title, greeting, paragraphs, details = [], pref
   return { html, text };
 }
 
-function sendBrandedEmail(to: string, subject: string, content: BrandedEmail, attachments: EmailAttachment[] = []) {
+function sendBrandedEmail(to: string, subject: string, content: BrandedEmail, attachments: EmailAttachment[] = [], requireCertainOutcome = false) {
   const message = brandedEmail(content);
-  return sendEmail(to, subject, message.html, message.text, attachments);
+  return sendEmail(to, subject, message.html, message.text, attachments, requireCertainOutcome);
 }
 
-export async function sendWeeklyTrainingPlanEmail(to:string, runnerName:string, planTitle:string, weekNumber:number, sessions:{day:string;period:string;title:string;details:string}[]) {
+export async function sendWeeklyTrainingPlanEmail(to:string, runnerName:string, planTitle:string, weekNumber:number, sessions:{day:string;period:string;title:string;details:string}[], requireCertainOutcome = false) {
   const plan = sessions.map(s => `${s.day} · ${s.period}: ${s.title}${s.details ? `\\n${s.details}` : ""}`).join("\\n\\n") || "No workouts have been added for this week yet.";
   return sendBrandedEmail(to, `Your REPPD training plan — Week ${weekNumber}`, {
     preview: `Your upcoming training week for ${planTitle} is ready.`,
@@ -89,7 +93,7 @@ export async function sendWeeklyTrainingPlanEmail(to:string, runnerName:string, 
     paragraphs: [`Here is your upcoming week for ${planTitle}.`],
     preformatted: plan,
     actions: [{ label: "OPEN YOUR REPPD ACCOUNT", href: `${siteUrl()}/account` }],
-  });
+  }, [], requireCertainOutcome);
 }
 
 function makeCallSummaryPdf(title: string, athleteName: string, runnerName: string, summary: string) {

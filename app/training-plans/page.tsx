@@ -7,7 +7,8 @@ import { RunnerTrainingPlans } from "@/components/runner-training-plans";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Training plans" };
 
-export default async function TrainingPlansPage() {
+export default async function TrainingPlansPage({ searchParams }: { searchParams: Promise<{ request?: string }> }) {
+  const { request } = await searchParams;
   const { client, user, profile } = await requireAccount();
   if (profile.role === "athlete") redirect("/dashboard/athlete/plans");
   if (profile.role !== "runner") redirect("/dashboard");
@@ -24,6 +25,8 @@ export default async function TrainingPlansPage() {
   return <section className="app-page">
     <div className="app-page-heading"><h1>Training plans</h1></div>
     {error ? <div className="app-panel"><p>Your training plans could not be loaded. Please refresh or contact your coach.</p></div> : plans?.length ? <RunnerTrainingPlans plans={plans} sessions={sessions ?? []} approvedWeeks={approvedWeeks ?? []}/> : <div className="app-panel"><h2>No training plan yet</h2><Link className="button dark" href="/">Browse athletes</Link></div>}
+    {request === "sent" && requests?.some(item => item.status === "pending") &&
+      <p role="status">Request sent. You haven’t been charged.</p>}
     <TrainingPlanRequests requests={requests ?? []} view="runner" />
   </section>;
 }
