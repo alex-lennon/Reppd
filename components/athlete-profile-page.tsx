@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { findAthlete } from "@/lib/athlete-data";
+import { getTrainingOffers } from "@/lib/training-offers";
 import { money } from "@/lib/athletes";
 import styles from "@/app/editorial.module.css";
 
@@ -8,6 +9,7 @@ export async function AthleteProfilePage({ slug }: { slug: string }) {
   const a = await findAthlete(slug);
   if (!a) notFound();
   const isDemo = a.id.startsWith("homepage-demo-");
+  const offers = isDemo ? [] : await getTrainingOffers(a.id);
   return (
     <div className={`profile-page page-wrap ${styles.profile}`}>
       <div className="profile-breadcrumb">
@@ -61,6 +63,19 @@ export async function AthleteProfilePage({ slug }: { slug: string }) {
               <Link href={`/book/${a.consultations[0].id}`}>BOOK NOW</Link>
               <span>{money(a.consultations[0].pricePence)}</span>
             </div>
+          )}
+          {offers.length > 0 && (
+            <section className="profile-ask-about">
+              <h2>TRAINING PLANS &amp; COACHING</h2>
+              {offers.map(offer => (
+                <div className={styles.profileBookingCta} key={offer.key}>
+                  <Link href={`/${encodeURIComponent(a.slug)}/training?${new URLSearchParams({ offer: offer.key })}`}>
+                    {offer.name}{offer.weeks !== null && ` · ${offer.weeks} wk`}
+                  </Link>
+                  <span>{money(offer.pricePence)}{offer.weeks === null && " / mo"}</span>
+                </div>
+              ))}
+            </section>
           )}
           {isDemo && (
             <p className="profile-demo-note">

@@ -1,0 +1,42 @@
+.panel {
+  background: #000;
+  color: #fff;
+  padding: clamp(0.85rem, 3vw, 1.75rem);
+  border: 1px solid #fff;
+  border-radius: 0.75rem;
+  margin-block: 1rem;
+  text-align: center;
+}
+.panel h2 {
+  margin: 0 0 1rem;
+}
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.8rem;
+}
+.card {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #666;
+  border-radius: 0.5rem;
+  background: #000;
+}
+.card h3, .card p {
+  margin: 0 0 0.45rem;
+  overflow-wrap: anywhere;
+}
+.note {
+  white-space: pre-wrap;
+}
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.actions fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}

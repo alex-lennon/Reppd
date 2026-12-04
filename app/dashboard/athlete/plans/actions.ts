@@ -76,8 +76,13 @@ export async function savePlan(_: FormResult, form: FormData): Promise<FormResul
   try { sessions = JSON.parse(sessionsJson); } catch { return { error: "The weekly plan data could not be read." }; }
   if (!Array.isArray(sessions) || sessions.length > 728 || sessions.some(s => !Number.isInteger(s.week_number) || s.week_number < 1 || s.week_number > weeks || !Number.isInteger(s.day_of_week) || s.day_of_week < 0 || s.day_of_week > 6 || !["AM","PM"].includes(s.time_of_day) || typeof s.title !== "string" || s.title.length > 120 || typeof s.details !== "string" || s.details.length > 2000)) return { error: "One or more sessions are invalid." };
   if (mode === "draft") {
-    const { data: runner } = await client.from("members").select("id,role").eq("id", runnerId).maybeSingle();
-    if (!runner || runner.role !== "runner") return { error: "That runner account could not be found." };
+    const [{ data: booking }, { data: request }] = await Promise.all([
+      client.from("bookings").select("id").eq("athlete_id", user.id).eq("runner_id", runnerId).limit(1).maybeSingle(),
+      client.from("training_plan_requests").select("id").eq("athlete_id", user.id).eq("runner_id", runnerId).eq("status", "accepted").limit(1).maybeSingle(),
+    ]);
+    if (!booking && !request) return { error: "Choose a runner who booked you or whose training request you accepted." };
+    const { data: runner } = await adminClient().from("members").select("role").eq("id", runnerId).maybeSingle();
+    if (runner?.role !== "runner") return { error: "That runner account could not be found." };
   }
   const { data: plan, error } = await client.from("training_plans").insert({ coach_id: user.id, runner_id: mode === "draft" ? runnerId : null, title, duration_weeks: weeks, starts_on: startsOn, support_days: mode === "draft" ? supportDays : 0, status: mode === "draft" ? "draft" : "template" }).select("id").single();
   if (error || !plan) return { error: "Could not save the plan. Apply the training plan database update first." };

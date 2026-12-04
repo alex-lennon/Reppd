@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireAccount } from "@/lib/account";
 import { AccountForm } from "@/components/account-form";
 import { approvePlanWeek, saveCoachReply, saveGeneralCoachNote, savePlan } from "./actions";
+import { TrainingPlanRequests } from "@/components/training-plan-requests";
 import { TrainingPlanBuilder } from "@/components/training-plan-builder";
 import styles from "../../dashboard.module.css";
 
@@ -12,16 +13,25 @@ export const metadata = { title: "Training plans" };
 export default async function PlansPage() {
   const { client, user, profile } = await requireAccount();
   if (profile.role !== "athlete") redirect("/dashboard");
-  const [{ data: plans, error }, { data: sentWeeks }, { data: offer }, { data: bookings }] = await Promise.all([
+  const [{ data: plans, error }, { data: sentWeeks }, { data: offer }, { data: bookings }, { data: requests }] = await Promise.all([
     client.from("training_plans").select("id,title,duration_weeks,status,runner_id,coach_notes").eq("coach_id", user.id).in("status", ["template", "draft", "active"]).order("created_at", { ascending: false }),
     client.from("training_plan_email_sends").select("plan_id,week_number").limit(1000),
     client.from("training_plan_offers").select("default_duration_weeks").eq("athlete_id", user.id).maybeSingle(),
     client.from("bookings").select("runner_id,runner_name").eq("athlete_id", user.id).not("runner_id", "is", null),
+    client.from("training_plan_requests").select("id,runner_id,runner_name,athlete_name,offer_name,duration_weeks,price_pence,runner_note,status")
+      .eq("athlete_id", user.id).order("created_at", { ascending: false }).limit(50),
   ]);
   const templatePlans = (plans ?? []).filter(plan => plan.status === "template");
   const { data: templateSessions } = templatePlans.length ? await client.from("training_plan_sessions").select("plan_id,week_number,day_of_week,time_of_day,title,details").in("plan_id", templatePlans.map(plan => plan.id)) : { data: [] };
   const templates = templatePlans.map(plan => ({ id: plan.id, title: plan.title, duration_weeks: plan.duration_weeks, sessions: (templateSessions ?? []).filter(session => session.plan_id === plan.id).map(({ plan_id: _planId, ...session }) => session) }));
-  const runners = [...new Map((bookings ?? []).filter(booking => booking.runner_id).map(booking => [booking.runner_id!, { id: booking.runner_id!, name: booking.runner_name || "Runner" }])).values()];
+  const runnerOptions = new Map<string, { id: string; name: string }>();
+  for (const booking of bookings ?? []) {
+    if (booking.runner_id) runnerOptions.set(booking.runner_id, { id: booking.runner_id, name: booking.runner_name || "Runner" });
+  }
+  for (const request of requests ?? []) {
+    if (request.status === "accepted") runnerOptions.set(request.runner_id, { id: request.runner_id, name: request.runner_name });
+  }
+  const runners = [...runnerOptions.values()];
   const drafts = (plans ?? []).filter(plan => plan.status === "draft");
   const activePlans = (plans ?? []).filter(plan => plan.status === "active");
   const activeSections = await Promise.all(activePlans.map(async plan => ({
@@ -32,6 +42,7 @@ export default async function PlansPage() {
   return <div className={styles.page}>
     <header><div><p>ATHLETE WORKSPACE / COACHING</p><h1>Training plans</h1><p>Manage runner plans, review progress and send each week when it is ready.</p></div><div className="app-actions"><Link href="/dashboard/athlete/plans/setup" className="button dark">Plan settings</Link><Link href="/dashboard/athlete" className="button light">Back to workspace</Link></div></header>
     {error && <p role="alert">Training plans could not be loaded.</p>}
+    <TrainingPlanRequests requests={requests ?? []} view="athlete" />
     <TrainingPlanBuilder savePlan={savePlan} templates={templates} runners={runners} defaultWeeks={offer?.default_duration_weeks ?? 10}/>
     <div className={styles.grid}>
       <section><h2>Saved templates ({templates.length})</h2><p>Reusable plans are kept here so you can import one when creating a runner’s plan.</p>{templates.length ? templates.map(plan => <p key={plan.id}><strong>{plan.title}</strong> · {plan.duration_weeks} weeks · template</p>) : <p>No saved templates yet. Create one in plan setup.</p>}</section>

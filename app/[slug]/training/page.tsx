@@ -1,0 +1,38 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AccountForm } from "@/components/account-form";
+import { findAthlete } from "@/lib/athlete-data";
+import { money } from "@/lib/athletes";
+import { accountClient, accountsEnabled } from "@/lib/supabase/server";
+import { getTrainingOffers } from "@/lib/training-offers";
+import { requestTrainingPlan } from "@/app/training-plans/request-actions";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Request training" };
+
+export default async function RequestTrainingPage({ params, searchParams }: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ offer?: string }>;
+}) {
+  const [{ slug }, { offer: offerKey }] = await Promise.all([params, searchParams]);
+  const athlete = await findAthlete(slug);
+  if (!athlete) notFound();
+  const offer = (await getTrainingOffers(athlete.id)).find(item => item.key === offerKey);
+  if (!offer) notFound();
+  const user = accountsEnabled() ? (await (await accountClient()).auth.getUser()).data.user : null;
+  const back = `/${encodeURIComponent(athlete.slug)}/training?${new URLSearchParams({ offer: offer.key })}`;
+  const login = `/login?next=${encodeURIComponent(back)}`;
+  return <section className="app-page">
+    <div className="app-page-heading"><h1>{offer.name}</h1></div>
+    <div className="app-panel">
+      <p>{athlete.name} · {offer.weeks === null ? `${money(offer.pricePence)} / month` : `${offer.weeks} weeks · ${money(offer.pricePence)}`}</p>
+      <p>Request training. No payment is taken here.</p>
+      {user ? <AccountForm action={requestTrainingPlan} submit="Send request">
+        <input type="hidden" name="athlete_slug" value={athlete.slug} />
+        <input type="hidden" name="offer_key" value={offer.key} />
+        <label>What are you training for? <textarea name="runner_note" maxLength={500} rows={3} placeholder="Optional" /></label>
+      </AccountForm> : <Link className="button dark" href={login}>Log in to request</Link>}
+      <p><Link href={`/${encodeURIComponent(athlete.slug)}`}>Back to profile</Link></p>
+    </div>
+  </section>;
+}
