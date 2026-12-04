@@ -3319,3 +3319,22 @@ body,
 body * {
   text-align: center !important;
 }
+
+@media (max-width: 800px) {
+  .site-header { grid-template-rows: 48px auto; }
+  .site-header .desktop-nav {
+    min-width: 0;
+    height: auto;
+    min-height: 36px;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .site-header .desktop-nav a {
+    flex: 1 0 auto;
+    min-width: max-content;
+    padding-inline: clamp(4px, 1.1vw, 10px);
+    font-size: clamp(10px, 1.8vw, 12px);
+    white-space: nowrap;
+  }
+}

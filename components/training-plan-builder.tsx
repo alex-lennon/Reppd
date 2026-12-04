@@ -22,12 +22,12 @@ export function TrainingPlanBuilder({ savePlan, templates, runners, defaultWeeks
     <form action={action}>
       <div className={styles.controls}>
         <label>Plan name<input value={title} onChange={e=>setTitle(e.target.value)} name="title" placeholder="e.g. 10K build — spring race" required maxLength={120}/></label>
-        <label>Length in weeks<input type="number" min="1" max="52" value={weeks} onChange={e=>setWeeks(Number(e.target.value))} name="duration_weeks" required/></label>
-        <label>Plan starts on<input type="date" value={startsOn} onChange={e=>setStartsOn(e.target.value)} name="starts_on" required/></label>
-        <label>Runner <span>(optional; leave blank to save a template)</span><select value={runner} onChange={e=>setRunner(e.target.value)} name="runner_id" disabled={!!draft}><option value="">Reusable plan template</option>{runners.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
-        <label>Support period (days)<input type="number" min="0" max="365" value={supportDays} onChange={e=>setSupportDays(Number(e.target.value))} name="support_days"/></label>
+        <label>Weeks<input type="number" min="1" max="52" value={weeks} onChange={e=>setWeeks(Number(e.target.value))} name="duration_weeks" required/></label>
+        <label>Start date<input type="date" value={startsOn} onChange={e=>setStartsOn(e.target.value)} name="starts_on" required/></label>
+        <label>Runner<select value={runner} onChange={e=>setRunner(e.target.value)} name="runner_id" disabled={!!draft}><option value="">Reusable plan template</option>{runners.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+        <label>Support days<input type="number" min="0" max="365" value={supportDays} onChange={e=>setSupportDays(Number(e.target.value))} name="support_days"/></label>
         {draft ? <><input type="hidden" name="save_mode" value="draft" /><input type="hidden" name="runner_id" value={runner} /><input type="hidden" name="draft_id" value={draft.id} /><input type="hidden" name="revision" value={draft.revision} /></> : <label>Save as<select name="save_mode"><option value={runner?"draft":"template"}>{runner?"Runner-specific draft":"Reusable plan"}</option><option value={runner?"template":"draft"}>{runner?"Reusable plan":"Runner-specific draft"}</option></select></label>}
-        <label>Start from a saved plan<select defaultValue="" onChange={e=>importPlan(e.target.value)}><option value="">Blank plan</option>{templates.map(t=><option value={t.id} key={t.id}>{t.title} · {t.duration_weeks} weeks</option>)}</select></label>
+        <label>Use template<select defaultValue="" onChange={e=>importPlan(e.target.value)}><option value="">Blank plan</option>{templates.map(t=><option value={t.id} key={t.id}>{t.title} · {t.duration_weeks} weeks</option>)}</select></label>
       </div>
       <input type="hidden" name="sessions" value={payload}/>
       <div className={styles.weekNav}><button type="button" className="button light" disabled={week<=1} onClick={()=>setWeek(week-1)}>← Previous</button><strong>WEEK {week} OF {weeks}</strong><button type="button" className="button light" disabled={week>=weeks} onClick={()=>setWeek(week+1)}>Next →</button></div>

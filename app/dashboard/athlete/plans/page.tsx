@@ -55,7 +55,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
     sessions: (await client.from("training_plan_sessions").select("id,week_number,day_of_week,time_of_day,title,status,runner_note,actual_distance_km,actual_duration_minutes,actual_pace,coach_reply").eq("plan_id", plan.id).order("week_number").order("day_of_week")).data ?? [],
   })));
   const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-  return <div className={styles.page}>
+  return <div className={`${styles.page} ${styles.trainingPlansPage}`}>
     <header><div><p>ATHLETE WORKSPACE / COACHING</p><h1>Training plans</h1><p>Manage runner plans, review progress and send each week when it is ready.</p></div><div className="app-actions"><Link href="/dashboard/athlete/plans/setup" className="button dark">Plan settings</Link><Link href="/dashboard/athlete" className="button light">Back to workspace</Link></div></header>
     {error && <p role="alert">Training plans could not be loaded.</p>}
     <TrainingPlanRequests requests={requests ?? []} view="athlete" />

@@ -65,16 +65,21 @@ export async function AthleteProfilePage({ slug }: { slug: string }) {
             </div>
           )}
           {offers.length > 0 && (
-            <section className="profile-ask-about">
-              <h2>TRAINING PLANS &amp; COACHING</h2>
+            <section className={styles.profileOffers} aria-labelledby="profile-training-offers">
+              <h2 id="profile-training-offers">Training plans &amp; coaching</h2>
+              <div className={styles.profileOfferList}>
               {offers.map(offer => (
-                <div className={styles.profileBookingCta} key={offer.key}>
-                  <Link href={`/${encodeURIComponent(a.slug)}/training?${new URLSearchParams({ offer: offer.key })}`}>
-                    {offer.name}{offer.weeks !== null && ` · ${offer.weeks} wk`}
-                  </Link>
-                  <span>{money(offer.pricePence)}{offer.weeks === null && " / mo"}</span>
-                </div>
+                <Link className={styles.profileOfferCard} key={offer.key}
+                  href={`/${encodeURIComponent(a.slug)}/training?${new URLSearchParams({ offer: offer.key })}`}>
+                  <span className={styles.profileOfferName}>
+                    <strong>{offer.name}</strong>
+                    <span>{offer.weeks === null ? "Monthly" : `${offer.weeks} weeks`}</span>
+                  </span>
+                  <span className={styles.profileOfferPrice}>{money(offer.pricePence)}{offer.weeks === null && " / mo"}</span>
+                  <span className={styles.profileOfferArrow} aria-hidden="true">→</span>
+                </Link>
               ))}
+              </div>
             </section>
           )}
           {isDemo && (

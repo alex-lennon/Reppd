@@ -1,18 +1,68 @@
-.wrap { grid-column:1/-1; background:var(--brand-white); color:var(--brand-blue); padding:30px; }
-.intro { max-width:780px; margin-bottom:28px; }
-.intro h2 { margin:6px 0 8px; font-size:38px; }
-.intro p { font-size:14px; }
-.controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:24px; }
-.controls label { display:grid; gap:7px; font-size:13px; }
-.controls label span { font-size:11px; opacity:.7; }
-.controls input,.controls select,.slot input,.slot textarea { width:100%; padding:10px; border:1px solid #a8acb1; background:white; color:#142943; font:inherit; }
-.weekNav { display:flex; justify-content:space-between; align-items:center; margin:20px 0; padding:12px 0; border-top:1px solid #d3d6da; border-bottom:1px solid #d3d6da; }
-.calendar { display:grid; grid-template-columns:repeat(7,minmax(145px,1fr)); gap:8px; overflow-x:auto; padding-bottom:10px; }
-.day { background:#f1f3f5; padding:12px; min-width:145px; }
-.day h3 { margin:0 0 12px; font-size:16px; }
-.slot { display:grid; gap:7px; border-top:1px solid #d1d5da; padding:10px 0; }
-.slot b { font-size:12px; }
-.slot textarea { min-height:74px; resize:vertical; }
-.slot button { color:#17466f; background:none; border:0; padding:4px 0; text-align:left; cursor:pointer; font:inherit; font-size:12px; }
-@media(max-width:800px) { .controls { grid-template-columns:1fr 1fr; } }
-@media(max-width:560px) { .wrap { padding:20px; } .controls { grid-template-columns:1fr; } }
+.wrap {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: clamp(16px, 3vw, 30px);
+  border: 1px solid #fff;
+  border-radius: 16px;
+  background: #000;
+  color: #fff;
+  color-scheme: dark;
+  font-family: "TTInterphasesProMonoTrialBold", monospace;
+}
+.intro { max-width: 660px; margin: 0 auto 22px; }
+.intro h2 { margin: 6px 0 8px; font-size: clamp(26px, 5vw, 38px); }
+.intro p { font-size: 13px; }
+.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px; }
+.controls label { display: grid; align-content: start; gap: 7px; min-width: 0; font-size: 13px; }
+.controls label span { font-size: 11px; color: #c8c8c8; }
+.controls input, .controls select, .slot input, .slot textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px;
+  border: 1px solid #fff;
+  border-radius: 10px;
+  background: #000;
+  color: #fff;
+  font: inherit;
+}
+.controls input::placeholder, .slot input::placeholder, .slot textarea::placeholder { color: #ababab; opacity: 1; }
+.weekNav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0;
+  padding: 12px 0;
+  border-block: 1px solid #444;
+}
+.weekNav strong { font-size: 12px; }
+.calendar { display: grid; grid-template-columns: repeat(7, minmax(140px, 1fr)); gap: 8px; overflow-x: auto; padding-bottom: 10px; }
+.day { min-width: 0; padding: 12px; border: 1px solid #777; border-radius: 10px; background: #000; }
+.day h3 { margin: 0 0 12px; font-size: 15px; }
+.slot { display: grid; gap: 7px; padding: 10px 0; border-top: 1px solid #444; }
+.slot b { font-size: 12px; }
+.slot textarea { min-height: 74px; resize: vertical; }
+.wrap button, .wrap form > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #fff;
+  border-radius: 24px;
+  background: #000;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+}
+.wrap button:not(:disabled):hover, .wrap form > a:hover { background: #222; }
+.wrap button:disabled { opacity: .55; }
+.wrap button:focus-visible, .wrap input:focus-visible, .wrap select:focus-visible, .wrap textarea:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.wrap form > button[type="submit"], .wrap form > button:not([type]) { margin-top: 14px; }
+@media (max-width: 800px) { .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .controls { grid-template-columns: minmax(0, 1fr); } }

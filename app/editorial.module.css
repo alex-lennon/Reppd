@@ -695,3 +695,41 @@
 .profile :global(.specialty-tags > span) { border-color: var(--brand-blue); }
 .profile :global(.profile-achievements li > span) { color: var(--brand-white); }
 .opening::after { display: none; }
+
+.profileOffers {
+  display: grid;
+  gap: 16px;
+  padding-block: 22px;
+  border-block: 1px solid #444;
+}
+.profileOffers h2 {
+  margin: 0;
+  color: #fff;
+  font: 700 12px/1.4 "TTInterphasesProMonoTrialBold", monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.profileOfferList { display: grid; gap: 12px; }
+.profileOfferCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: clamp(8px, 2vw, 20px);
+  min-height: 62px;
+  padding: 12px clamp(12px, 3vw, 22px);
+  border: 1px solid #fff;
+  border-radius: 12px;
+  background: #000;
+  color: #fff;
+  text-decoration: none;
+}
+.profileOfferCard:hover { background: #161616; text-decoration: none; }
+.profileOfferCard:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.profileOfferName { display: grid; gap: 3px; min-width: 0; text-align: left; }
+.profileOfferName strong { font-size: 15px; overflow-wrap: anywhere; }
+.profileOfferName > span {
+  color: #d0d0d0;
+  font: 700 11px/1.35 "TTInterphasesProMonoTrialBold", monospace;
+}
+.profileOfferPrice { font-size: clamp(13px, 2.4vw, 17px); font-weight: 700; white-space: nowrap; }
+.profileOfferArrow { font-size: 18px; line-height: 1; }
