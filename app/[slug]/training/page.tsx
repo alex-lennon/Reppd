@@ -35,6 +35,20 @@ export default async function RequestTrainingPage({ params, searchParams }: {
         <p>Work with your coach on a personalised plan. See your workouts, log sessions and get feedback in Training Plans.</p>
         <p>Agree how often you’ll get feedback and check-ins with your coach before you commit.</p>
       </>}
+      {offer.weeks !== null && <>
+        <h2>Who it’s for</h2>
+        <p>Runners who want a structured training block for a specific goal, whether that’s building consistency or preparing for a race.</p>
+        <h2>What’s included</h2>
+        <p>Your coach puts together a personalised, week-by-week plan. Once your coach approves a week, you can see its workouts, log your sessions, and read any replies in Training Plans.</p>
+        <h2>Sample week</h2>
+        <p>Illustrative only. Your coach will tailor your actual workouts and schedule.</p>
+        <ul>
+          <li>Monday: easy run</li>
+          <li>Wednesday: quality session</li>
+          <li>Friday: recovery or rest</li>
+          <li>Sunday: long run</li>
+        </ul>
+      </>}
       <p>No payment is taken when you send a request.</p>
       <h2>What happens next?</h2>
       <p>Your coach can accept or decline. Check their response in <Link href="/training-plans">Training Plans</Link>. You can cancel a request while it’s pending.</p>

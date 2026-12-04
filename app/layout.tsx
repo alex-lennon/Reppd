@@ -2,19 +2,20 @@ import type { Metadata } from "next";
 import { Header, Footer } from "@/components/shell";
 import { WebsiteIntro } from "@/components/website-intro";
 import "./globals.css";
+const siteDescription =
+  "Book 1:1 calls and request personalised training plans or monthly coaching from elite runners on REPPD.";
+
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.REPPD_SITE_URL || "https://www.reppd.xyz"),
   title: {
     default: "REPPD",
     template: "%s — REPPD",
   },
-  description:
-    "One-to-one conversations with professional athletes. Find your next step.",
+  description: siteDescription,
   robots: { index: true, follow: true },
   openGraph: {
     title: "REPPD",
-    description:
-      "One-to-one conversations with professional athletes. Find your next step.",
+    description: siteDescription,
     url: "https://www.reppd.xyz",
     siteName: "REPPD",
     type: "website",
@@ -22,8 +23,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "REPPD",
-    description:
-      "One-to-one conversations with professional athletes. Find your next step.",
+    description: siteDescription,
   },
 };
 export default function RootLayout({
