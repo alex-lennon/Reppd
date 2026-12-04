@@ -10,12 +10,14 @@ export function AuthForm({
   confirmationFailed = false,
   passwordUpdated = false,
   next = "/",
+  invited = false,
 }: {
   mode: "signup" | "login";
   enabled?: boolean;
   confirmationFailed?: boolean;
   passwordUpdated?: boolean;
   next?: string;
+  invited?: boolean;
 }) {
   const signup = mode === "signup";
   const [show, setShow] = useState(false);
@@ -52,7 +54,7 @@ export function AuthForm({
         <div className="auth-form-wrap">
           {!signup && <button type="button" className="auth-back-button" onClick={() => setEmailLoginOpen(false)}>← Back</button>}
           <Link href="/" className="auth-wordmark" aria-label="REPPD home"><BrandLogo className="logo-wordmark" /></Link>
-          <h1>{signup ? "Create an athlete account" : "Log in"}</h1>
+          <h1>{signup ? (invited ? "Create your REPPD account" : "Create a buyer account") : "Log in"}</h1>
           {!enabled && (
             <p className="form-notice">
               {signup

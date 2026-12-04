@@ -2,7 +2,7 @@ import { AuthForm } from "@/components/auth-form";
 import { canonicalAuthPage } from "@/lib/auth-origin";
 import { accountsEnabled } from "@/lib/supabase/server";
 import { safeReturn } from "@/lib/booking";
-export const metadata = { title: "Log in" };
+export const metadata = { title: "Log in", referrer: "no-referrer" as const };
 export default async function Login({
   searchParams,
 }: {

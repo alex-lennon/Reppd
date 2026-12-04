@@ -20,6 +20,7 @@ const reservedRootSlugs = new Set([
   "terms",
   "updatespassword",
   "athletesignup",
+  "athleteinvite",
 ]);
 
 export function profileSlugFromName(name: string) {

@@ -5,6 +5,7 @@ import type { FormResult } from "@/app/auth/actions";
 import { adminClient } from "@/lib/supabase/admin";
 import { accountClient } from "@/lib/supabase/server";
 import { field } from "@/lib/account-validation";
+import { athleteInviteHash, createAthleteInviteToken } from "@/lib/athlete-invite-links";
 import {
   findOwnerAccountByEmail,
   isValidOwnerEmail,
@@ -39,6 +40,32 @@ export async function searchAthleteAccount(emailValue: string): Promise<{
   }
 }
 
+type AthleteInviteFormState = { link?: string; error?: string };
+
+export async function createAthleteInviteLink(
+  _: AthleteInviteFormState,
+  form: FormData,
+): Promise<AthleteInviteFormState> {
+  const { client, user } = await requireAccount();
+  const { data: owner } = await client.from("site_admins").select("user_id")
+    .eq("user_id", user.id).maybeSingle();
+  if (!owner) return { error: "Only an owner can create athlete invitations." };
+  const email = normalizeOwnerEmail(form.get("email"));
+  if (!isValidOwnerEmail(email)) return { error: "Enter a valid email address." };
+
+  let origin: URL;
+  try { origin = new URL(process.env.REPPD_SITE_URL ?? ""); }
+  catch { return { error: "Invitations are temporarily unavailable." }; }
+  const token = createAthleteInviteToken();
+  const { error } = await adminClient().from("athlete_invite_links").insert({
+    token_hash: athleteInviteHash(token),
+    invited_email: email,
+    created_by: user.id,
+  });
+  if (error) return { error: "Could not create an invitation. Try again." };
+  revalidatePath("/admin");
+  return { link: new URL(`/athlete-invite/${token}`, origin).toString() };
+}
 export async function inviteAthlete(
   _: FormResult,
   form: FormData,

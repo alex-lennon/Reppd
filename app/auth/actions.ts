@@ -5,6 +5,7 @@ import { field } from "@/lib/account-validation";
 import { cookies } from "next/headers";
 import { safeReturn } from "@/lib/booking";
 import { requireAccount } from "@/lib/account";
+import { athleteInviteTokenForReturnPath, findActiveAthleteInvite } from "@/lib/athlete-invite-links";
 import { deleteReppdAccount } from "@/lib/account-deletion";
 
 export type FormResult = { error?: string; message?: string; bookingId?: string };
@@ -15,8 +16,6 @@ export async function authenticate(
 ): Promise<FormResult> {
   if (!accountsEnabled())
     return { error: "Accounts aren’t open yet. Please check back soon." };
-  if (mode === "signup" && process.env.REPPD_PUBLIC_SIGNUP_ENABLED !== "true")
-    return { error: "Registration opens soon. Existing members can log in." };
   let signedIn = false;
   const next = safeReturn(form.get("next"));
   try {
@@ -32,6 +31,16 @@ export async function authenticate(
         error:
           "Enter a valid email and password. New passwords need at least 12 characters.",
       };
+    if (mode === "signup") {
+      const token = athleteInviteTokenForReturnPath(next);
+      const invite = token ? await findActiveAthleteInvite(token) : null;
+      if (token && !invite)
+        return { error: "This athlete invitation was already used or has expired." };
+      if (invite && invite.invited_email !== email.trim().toLowerCase())
+        return { error: "Use the email address the invitation was made for." };
+      if (!invite && process.env.REPPD_PUBLIC_SIGNUP_ENABLED !== "true")
+        return { error: "Registration opens soon. Existing members can log in." };
+    }
     const client = await accountClient();
     if (mode === "signup") {
       const origin = process.env.REPPD_SITE_URL;

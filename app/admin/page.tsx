@@ -2,6 +2,7 @@ import { requireAccount } from "@/lib/account";
 import { notFound } from "next/navigation";
 import { AccountForm } from "@/components/account-form";
 import { inviteAthlete } from "./actions";
+import { AthleteInviteForm } from "./athlete-invite-form";
 import { AthleteAccessSearch } from "./athlete-access-search";
 import styles from "@/app/dashboard/dashboard.module.css";
 import { adminClient } from "@/lib/supabase/admin";
@@ -16,19 +17,20 @@ export default async function Admin() {
     .eq("user_id", user.id)
     .maybeSingle();
   if (!admin) notFound();
-  const [{ data: profiles, error }, { data: authUsers, error: authError }] =
+  const [{ data: profiles, error }, { data: invites, error: inviteError }, { data: authUsers }] =
     await Promise.all([
       client
         .from("athlete_profiles")
         .select("*")
         .order("updated_at", { ascending: false }),
+      adminClient().from("athlete_invite_links")
+        .select("invited_email,created_at,expires_at,redeemed_at")
+        .order("created_at", { ascending: false }).limit(50),
       adminClient().auth.admin.listUsers({ page: 1, perPage: 100 }),
     ]);
-  if (error || authError)
-    throw new Error("The approval list could not be loaded.");
-  const pendingInvitations = (authUsers?.users ?? [])
-    .filter((account) => account.invited_at && !account.email_confirmed_at)
-    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  if (error) throw new Error("The approval list could not be loaded.");
+  const pendingLegacyInvites = (authUsers?.users ?? [])
+    .filter(account => account.invited_at && !account.email_confirmed_at);
   return (
     <div className={styles.page}>
       <a href="/dashboard">← My account</a>
@@ -37,30 +39,29 @@ export default async function Admin() {
       <div className={styles.grid}>
         <section>
           <h2>Invite an athlete</h2>
-          <p>Send a private invitation. The athlete chooses their password from the email.</p>
-          <AccountForm action={inviteAthlete} submit="Send invitation">
-            <label>
-              Athlete name
-              <input name="name" required maxLength={100} autoComplete="name" />
-            </label>
-            <label>
-              Email address
-              <input name="email" required type="email" maxLength={254} autoComplete="email" />
-            </label>
-          </AccountForm>
+          <p>Create a private link for one email address. You send the link yourself; REPPD won’t send an invite.</p>
+          <AthleteInviteForm />
+          <details>
+            <summary>Legacy email invitation</summary>
+            <p>This option sends an email directly instead of creating a copyable link.</p>
+            <AccountForm action={inviteAthlete} submit="Send legacy email invitation">
+              <label>Athlete name<input name="name" required maxLength={100} autoComplete="name" /></label>
+              <label>Email address<input name="email" required type="email" maxLength={254} autoComplete="email" /></label>
+            </AccountForm>
+            {pendingLegacyInvites.length > 0 && <p>Waiting for confirmation: {pendingLegacyInvites.map(account => account.email).filter(Boolean).join(", ")}</p>}
+          </details>
         </section>
         <AthleteAccessSearch />
         <section>
           <h2>Invitation status</h2>
-          <p>Accounts below are waiting for the athlete to open their email and set a password.</p>
-          {pendingInvitations.length === 0 && <p>No pending invitations.</p>}
-          {pendingInvitations.map((account) => (
-            <div className={styles.row} key={account.id}>
-              <strong>{String(account.user_metadata?.full_name || "Invited athlete")}</strong>
-              <p>{account.email}</p>
-              <p>Invited {new Date(account.created_at).toLocaleDateString("en-GB")}</p>
-            </div>
-          ))}
+          {inviteError ? <p>Invitation history could not be loaded.</p> : !(invites?.length)
+            ? <p>No invite links created yet.</p>
+            : invites.map((invite, index) => (
+              <div className={styles.row} key={`${invite.created_at}-${index}`}>
+                <strong>{invite.invited_email}</strong>
+                <p>{invite.redeemed_at ? "Accepted" : new Date(invite.expires_at).getTime() <= Date.now() ? "Expired" : "Waiting for acceptance"}</p>
+              </div>
+            ))}
         </section>
         {profiles?.map((p) => (
           <section key={p.athlete_id}>

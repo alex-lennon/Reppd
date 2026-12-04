@@ -5,7 +5,7 @@ import { CompleteProfileForm } from "@/components/complete-profile-form";
 import { requireAccount } from "@/lib/account";
 import { safeReturn } from "@/lib/booking";
 
-export const metadata = { title: "Finish setting up your account" };
+export const metadata = { title: "Finish setting up your account", referrer: "no-referrer" as const };
 
 export default async function CompleteProfilePage({
   searchParams,
