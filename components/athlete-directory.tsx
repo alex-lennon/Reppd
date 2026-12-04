@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { type Athlete } from "@/lib/athletes";
 import { AthleteCard } from "./athlete-card";
+import styles from "./athlete-directory.module.css";
 
 export function AthleteDirectory({
   athletes,
@@ -32,6 +33,9 @@ export function AthleteDirectory({
           />
         </div>
       </div>
+      <p className={styles.intro}>
+        Book 1:1 calls and request personalised training from elite runners.
+      </p>
       <div className="results-heading">
         <p role="status">
           {result.length} {result.length === 1 ? "athlete" : "athletes"} to learn from

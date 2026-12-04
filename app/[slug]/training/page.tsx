@@ -31,6 +31,10 @@ export default async function RequestTrainingPage({ params, searchParams }: {
     <div className="app-page-heading"><h1>{offer.name}</h1></div>
     <div className="app-panel">
       <p>{athlete.name} · {offer.weeks === null ? `${money(offer.pricePence)} / month` : `${offer.weeks} weeks · ${money(offer.pricePence)}`}</p>
+      {offer.weeks === null && <>
+        <p>Work with your coach on a personalised plan. See your workouts, log sessions and get feedback in Training Plans.</p>
+        <p>Agree how often you’ll get feedback and check-ins with your coach before you commit.</p>
+      </>}
       <p>Request training. No payment is taken here.</p>
       {pending ? <><p>Awaiting coach response</p><Link className="button dark" href="/training-plans#training-requests">View request</Link></> : user ? <AccountForm action={requestTrainingPlan} submit="Send request">
         <input type="hidden" name="athlete_slug" value={athlete.slug} />

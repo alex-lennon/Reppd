@@ -99,12 +99,13 @@ export function BookingCalendar({
       <section className="booking-times-panel">
         {selected && <><div className="booking-section-kicker">AVAILABLE TIMES · {new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(day + "T12:00Z")).toUpperCase()}</div><h2>AVAILABLE TIMES</h2></>}
         {!slots.length ? <div className="booking-empty-notice"><strong>NO TIMES AVAILABLE</strong><p>Try another week or athlete.</p></div> : !selected ? (
-          <div className="booking-empty-notice"><strong>CHOOSE A DAY</strong><p>Available days are highlighted. All times are shown in London local time.</p></div>
+          <div className="booking-empty-notice"><strong>CHOOSE A DAY</strong><p>Available days are highlighted.</p></div>
         ) : todaySlots.length ? (
           <div className="time-slots" role="group" aria-label="Available times">
             {todaySlots.map((s) => <button key={s.starts_at} aria-pressed={selected === s.starts_at} onClick={() => setSelected(s.starts_at)}><LocalTime value={s.starts_at} /></button>)}
           </div>
         ) : <div className="booking-empty-notice"><strong>NO TIMES AVAILABLE</strong><p>Choose another day to see available times.</p></div>}
+        {slots.length > 0 && <p className="booking-time-note">Calendar dates use London time. Slots show your device’s local time.</p>}
         <button className="booking-primary-action" type="button" disabled={!selected} onClick={() => setStep("review")}>REVIEW SESSION</button>
       </section>
     </div>
