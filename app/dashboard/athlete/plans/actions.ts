@@ -69,6 +69,7 @@ export async function savePlan(_: FormResult, form: FormData): Promise<FormResul
   const supportDays = Number(form.get("support_days"));
   const mode = form.get("save_mode");
   const draftId = String(form.get("draft_id") ?? "");
+  const requestId = String(form.get("request_id") ?? "");
   const revision = String(form.get("revision") ?? "");
   const sessionsJson = String(form.get("sessions") ?? "[]");
   if (title.length < 1 || title.length > 120) return { error: "Add a plan name (up to 120 characters)." };
@@ -93,6 +94,21 @@ export async function savePlan(_: FormResult, form: FormData): Promise<FormResul
     if (updated !== true) return { error: "This draft changed or was approved. Open it again before editing." };
     revalidatePath("/dashboard/athlete/plans");
     redirect("/dashboard/athlete/plans?saved=draft#runner-drafts");
+  }
+  if (requestId) {
+    if (mode !== "draft" || !uuidPattern.test(requestId)) return { error: "Choose an accepted training request." };
+    const { data: request, error: requestError } = await client.from("training_plan_requests")
+      .select("runner_id").eq("id", requestId).eq("athlete_id", user.id).eq("status", "accepted").maybeSingle();
+    if (requestError || request?.runner_id !== runnerId) return { error: "This request is no longer available." };
+    const { data: runner, error: runnerError } = await adminClient().from("members").select("role").eq("id", runnerId).maybeSingle();
+    if (runnerError || runner?.role !== "runner") return { error: "That runner account could not be found." };
+    const { data: id, error } = await client.rpc("save_training_plan_from_request", {
+      p_request_id: requestId, p_title: title, p_weeks: weeks, p_starts_on: startsOn,
+      p_support_days: supportDays, p_sessions: workouts,
+    });
+    if (error || typeof id !== "string") return { error: "Could not save this request’s training plan. Please try again." };
+    revalidatePath("/dashboard/athlete/plans");
+    redirect(`/dashboard/athlete/plans?request=${requestId}&saved=request#plan-builder`);
   }
   if (mode === "draft") {
     const [{ data: booking }, { data: request }] = await Promise.all([

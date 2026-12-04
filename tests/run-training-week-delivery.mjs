@@ -24,4 +24,8 @@ for (const name of ['training-plan-email-approvals','training-plan-draft-editing
 await db.exec('grant select, update on public.training_plans to service_role;');
 await db.exec(read('tests/training-week-delivery.sql'));
 console.log('PASS: PostgreSQL training week access and delivery');
+await db.exec(read('database/training-plan-requests.sql'));
+await db.exec(read('database/training-plan-request-handoff.sql'));
+await db.exec(read('tests/training-plan-request-handoff.sql'));
+console.log('PASS: PostgreSQL one draft per accepted request');
 await db.close();

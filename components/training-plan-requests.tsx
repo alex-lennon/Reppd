@@ -13,6 +13,8 @@ type Request = {
   price_pence: number;
   runner_note: string;
   status: string;
+  planLink?: { href: string; label: string };
+  completed?: boolean;
 };
 
 const statusLabel: Record<string, string> = {
@@ -31,7 +33,9 @@ export function TrainingPlanRequests({ requests, view }: { requests: Request[]; 
           : `${money(request.price_pence)} / month`}</p>
         <p>{view === "runner" && request.status === "pending" ? "Awaiting coach response" : statusLabel[request.status] ?? "Unknown"}</p>
         {request.runner_note && <p className={styles.note}>{request.runner_note}</p>}
-        {view === "athlete" && request.status === "accepted" && <Link className="button dark" href={`/dashboard/athlete/plans?request=${request.id}#plan-builder`}>Create plan</Link>}
+        {view === "athlete" && request.status === "accepted" && (
+          request.completed ? <p>Plan completed</p> : <Link className="button dark" href={request.planLink?.href ?? `/dashboard/athlete/plans?request=${request.id}#plan-builder`}>{request.planLink?.label ?? "Create plan"}</Link>
+        )}
         {request.status === "pending" && <div className={styles.actions}>
           {(view === "runner" ? [["cancelled", "Cancel request"]] : [["accepted", "Accept"], ["declined", "Decline"]])
             .map(([decision, label]) => <AccountForm key={decision} action={respondToTrainingRequest} submit={label}>

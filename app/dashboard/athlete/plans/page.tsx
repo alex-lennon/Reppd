@@ -16,7 +16,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   const { client, user, profile } = await requireAccount();
   if (profile.role !== "athlete") redirect("/dashboard");
   const [{ data: plans, error }, { data: sentWeeks }, { data: offer }, { data: bookings }, { data: requests }, { data: pendingDeliveries }] = await Promise.all([
-    client.from("training_plans").select("id,title,duration_weeks,status,runner_id,coach_notes,starts_on,support_days,draft_revision,draft_approval_started_at").eq("coach_id", user.id).in("status", ["template", "draft", "active"]).order("created_at", { ascending: false }),
+    client.from("training_plans").select("id,title,duration_weeks,status,runner_id,coach_notes,starts_on,support_days,draft_revision,draft_approval_started_at,request_id").eq("coach_id", user.id).in("status", ["template", "draft", "active", "completed"]).order("created_at", { ascending: false }),
     client.from("training_plan_email_sends").select("plan_id,week_number").limit(1000),
     client.from("training_plan_offers").select("default_duration_weeks").eq("athlete_id", user.id).maybeSingle(),
     client.from("bookings").select("runner_id,runner_name").eq("athlete_id", user.id).not("runner_id", "is", null),
@@ -40,6 +40,23 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
     ? drafts.find(plan => plan.id === params.draft && editable(plan)) : undefined;
   const request = params.request && uuidPattern.test(params.request)
     ? (requests ?? []).find(item => item.id === params.request && item.status === "accepted") : undefined;
+  const linkedPlans = new Map((plans ?? []).filter(plan => plan.request_id).map(plan => [plan.request_id, plan]));
+  const requestPlans = (requests ?? []).map(item => {
+    const plan = linkedPlans.get(item.id);
+    if (!plan) return item;
+    if (plan.status === "draft") return { ...item, planLink: editable(plan)
+      ? { href: `/dashboard/athlete/plans?draft=${plan.id}#plan-builder`, label: "Continue draft" }
+      : { href: `/dashboard/athlete/plans#plan-${plan.id}`, label: "View draft status" } };
+    if (plan.status === "active") return { ...item, planLink: { href: `/dashboard/athlete/plans#plan-${plan.id}`, label: "View plan" } };
+    return { ...item, completed: true };
+  });
+  if (request && !error) {
+    const linked = linkedPlans.get(request.id);
+    if (linked?.status === "draft" && editable(linked))
+      redirect(`/dashboard/athlete/plans?draft=${linked.id}${params.saved === "request" ? "&saved=request" : ""}#plan-builder`);
+    if (linked?.status === "draft" || linked?.status === "active") redirect(`/dashboard/athlete/plans#plan-${linked.id}`);
+    if (linked?.status === "completed") redirect("/dashboard/athlete/plans#training-requests");
+  }
   if (requestedDraft?.runner_id && !runnerOptions.has(requestedDraft.runner_id))
     runnerOptions.set(requestedDraft.runner_id, { id: requestedDraft.runner_id, name: "Runner" });
   const runners = [...runnerOptions.values()];
@@ -49,7 +66,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
     runnerId: requestedDraft.runner_id, weeks: requestedDraft.duration_weeks,
     draft: { id: requestedDraft.id, revision: requestedDraft.draft_revision, title: requestedDraft.title,
       startsOn: requestedDraft.starts_on, supportDays: requestedDraft.support_days, sessions: draftSessions.data ?? [] },
-  } : request ? { runnerId: request.runner_id, weeks: request.duration_weeks ?? undefined } : undefined;
+  } : request ? { runnerId: request.runner_id, weeks: request.duration_weeks ?? undefined, request: { id: request.id, name: request.offer_name } } : undefined;
   const activePlans = (plans ?? []).filter(plan => plan.status === "active");
   const activeSections = await Promise.all(activePlans.map(async plan => ({
     plan,
@@ -59,13 +76,15 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   return <div className={`${styles.page} ${styles.trainingPlansPage}`}>
     <header><div><p>ATHLETE WORKSPACE / COACHING</p><h1>Training plans</h1><p>Manage runner plans, review progress and send each week when it is ready.</p></div><div className="app-actions"><Link href="/dashboard/athlete/plans/setup" className="button dark">Plan settings</Link><Link href="/dashboard/athlete" className="button light">Back to workspace</Link></div></header>
     {error && <p role="alert">Training plans could not be loaded.</p>}
-    <TrainingPlanRequests requests={requests ?? []} view="athlete" />
+    <TrainingPlanRequests requests={requestPlans} view="athlete" />
+    {params.request && !request && <p role="alert">This training request could not be opened.</p>}
     {params.draft && !initialPlan?.draft && <p role="alert">This draft could not be opened for editing.</p>}
-    {(!params.draft || initialPlan?.draft) && <TrainingPlanBuilder key={initialPlan?.draft?.id ?? request?.id ?? "new"} initialPlan={initialPlan} savePlan={savePlan} templates={templates} runners={runners} defaultWeeks={offer?.default_duration_weeks ?? 10}/>}
+    {params.saved === "request" && initialPlan?.draft && <p role="status">Draft saved.</p>}
+    {!error && (!params.request || request) && (!params.draft || initialPlan?.draft) && <TrainingPlanBuilder key={initialPlan?.draft?.id ?? request?.id ?? "new"} initialPlan={initialPlan} savePlan={savePlan} templates={templates} runners={runners} defaultWeeks={offer?.default_duration_weeks ?? 10}/>}
     <div className={styles.grid}>
       <section><h2>Saved templates ({templates.length})</h2><p>Reusable plans are kept here so you can import one when creating a runner’s plan.</p>{templates.length ? templates.map(plan => <p key={plan.id}><strong>{plan.title}</strong> · {plan.duration_weeks} weeks · template</p>) : <p>No saved templates yet. Create one in plan setup.</p>}</section>
-      <section id="runner-drafts"><h2>Runner drafts ({drafts.length})</h2><p>Drafts stay private until you approve and email week one.</p>{params.saved === "draft" && <p role="status">Draft updated.</p>}{drafts.length ? drafts.map(plan => <div key={plan.id}><p><strong>{plan.title}</strong> · {plan.duration_weeks} weeks</p>{editable(plan) ? <><Link className="button light" href={`/dashboard/athlete/plans?draft=${plan.id}#plan-builder`}>Edit draft</Link><AccountForm action={approvePlanWeek} submit="Approve week 1 and email runner"><input type="hidden" name="plan_id" value={plan.id}/><input type="hidden" name="week_number" value="1"/></AccountForm></> : <p>Week one is awaiting delivery confirmation. If this doesn’t clear, contact support before sending again.</p>}</div>) : <p>No drafts waiting for approval.</p>}</section>
-      {activeSections.map(({ plan, sessions }) => <section key={plan.id}>
+      <section id="runner-drafts"><h2>Runner drafts ({drafts.length})</h2><p>Drafts stay private until you approve and email week one.</p>{params.saved === "draft" && <p role="status">Draft updated.</p>}{drafts.length ? drafts.map(plan => <div key={plan.id} id={`plan-${plan.id}`}><p><strong>{plan.title}</strong> · {plan.duration_weeks} weeks</p>{editable(plan) ? <><Link className="button light" href={`/dashboard/athlete/plans?draft=${plan.id}#plan-builder`}>Edit draft</Link><AccountForm action={approvePlanWeek} submit="Approve week 1 and email runner"><input type="hidden" name="plan_id" value={plan.id}/><input type="hidden" name="week_number" value="1"/></AccountForm></> : <p>Week one is awaiting delivery confirmation. If this doesn’t clear, contact support before sending again.</p>}</div>) : <p>No drafts waiting for approval.</p>}</section>
+      {activeSections.map(({ plan, sessions }) => <section key={plan.id} id={`plan-${plan.id}`}>
         <p className="eyebrow">ACTIVE RUNNER PLAN · {plan.duration_weeks} WEEKS</p><h2>{plan.title}</h2>
         <h3>Weekly plan emails</h3>{Array.from({ length: plan.duration_weeks }, (_, i) => i + 1).map(week => {
           const sent = sentWeeks?.some(item => item.plan_id === plan.id && item.week_number === week);
