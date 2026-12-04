@@ -150,9 +150,9 @@ export function AuthForm({
               least 13 to create an account.
             </p>
           )}
-          {signup && (
+          {signup && invited && (
             <p className="athlete-apply-note">
-              New accounts are currently athlete accounts.
+              Use the invited email address. You can accept the invite after confirming your email.
             </p>
           )}
         </div>
