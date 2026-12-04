@@ -1,0 +1,55 @@
+.request .offerPrice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.55rem;
+  margin: 0;
+}
+
+.offerPrice strong {
+  color: #fff;
+  font-size: clamp(1.75rem, 5vw, 2.25rem);
+  line-height: 1.1;
+}
+
+.request :is(fieldset, label, .pending) {
+  display: grid;
+  min-width: 0;
+  gap: 0.65rem;
+}
+
+.request fieldset {
+  padding: 0;
+  border: 0;
+}
+
+.request label {
+  font-size: 0.875rem;
+}
+
+.request textarea {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #666;
+  border-radius: 0.65rem;
+  background: #111;
+  color: #fff;
+  font: inherit;
+  resize: vertical;
+}
+
+.request :is(button, a) { justify-self: start; }
+.about { gap: 0.65rem; }
+.about h2 { margin-top: 0.5rem; }
+.about details {
+  padding: 0.75rem 0;
+  border-block: 1px solid #444;
+  color: #fff;
+}
+.about summary {
+  min-height: 2rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+.about details p { margin-block: 0.5rem; font-size: 0.875rem; color: #bbb; }
+.about a { text-decoration: underline; }

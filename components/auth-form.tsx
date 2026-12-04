@@ -42,7 +42,7 @@ export function AuthForm({
             <BrandLogo className="auth-welcome-logo" />
           </div>
           <div className="auth-welcome-actions">
-            <button type="button" className="auth-welcome-button" onClick={() => setEmailLoginOpen(true)}>Log in</button>
+            <button type="button" className="auth-welcome-button auth-welcome-primary" onClick={() => setEmailLoginOpen(true)}>Log in</button>
             <Link className="auth-welcome-button" href={`/signup?next=${encodeURIComponent(next)}`}>Create account</Link>
             <SocialAuthOptionsWeb next={next} disabled={!enabled} />
           </div>

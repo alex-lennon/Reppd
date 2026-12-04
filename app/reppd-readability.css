@@ -1,0 +1,72 @@
+/* Booking: keep every date readable, with an outline only for bookable days. */
+.booking-page .booking-date-panel h2 {
+  margin-bottom: 8px;
+  font: 800 1.25rem/1.25 "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+.booking-page .booking-week-label { margin: 0 0 8px; color: #ddd; font-size: .9375rem; }
+.booking-page .calendar-week-nav { margin-bottom: 12px; gap: 8px; }
+.booking-page .calendar-week-nav > :is(a, span) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 700 .875rem/1.25 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  letter-spacing: 0;
+}
+.booking-page .calendar-week-nav span[aria-disabled="true"] { color: #a5a5a5; }
+.booking-page .calendar-days button:disabled {
+  opacity: 1;
+  color: #a5a5a5;
+  border-color: transparent;
+  background: #131313;
+  cursor: default;
+}
+.booking-page .calendar-days button:disabled :is(small, strong) { color: #a5a5a5; }
+.booking-page .calendar-days button:not(:disabled) { border-color: #b7c691; }
+.booking-page .calendar-days button[aria-pressed="true"] { background: #596b3f; }
+.booking-page .calendar-days button small { font-size: .6875rem; letter-spacing: 0; }
+.booking-page .calendar-days button strong { font-size: clamp(1.125rem, 3vw, 1.5rem); }
+
+.auth-welcome-button.auth-welcome-primary {
+  background: #fff;
+  color: #000;
+}
+.auth-welcome-actions .social-auth-button { border-color: #737373; }
+
+@media (max-width: 800px) {
+  .site-header .desktop-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .site-header .desktop-nav a {
+    min-width: 0;
+    height: auto;
+    min-height: 44px;
+    padding: 4px 2px;
+    color: #ddd;
+    font: 700 clamp(.6875rem, 3vw, .875rem)/1.15 "Helvetica Neue", Helvetica, Arial, sans-serif;
+    text-transform: none;
+    white-space: normal;
+  }
+  .site-header .desktop-nav a[aria-current="page"] { color: #fff; }
+  .auth-welcome-actions { width: min(100%, 320px); }
+  .auth-welcome-button,
+  .auth-welcome-actions .social-auth-button { min-height: 44px; font-size: 13px; }
+}
+
+/* Exception to the centered house style: longer prose needs a stable start edge. */
+.policy-page > p:not(.eyebrow):not(.policy-updated),
+.policy-page > :is(ul, ol),
+.policy-page > :is(ul, ol) * {
+  max-width: 68ch;
+  text-align: start !important;
+}
+.policy-page .policy-lede { max-width: 64ch !important; }
+.policy-page .policy-related-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .75rem 1.25rem;
+  margin-top: 2rem;
+}
+.policy-page .policy-related-links .text-link { margin: 0; }

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { type Athlete } from "@/lib/athletes";
 import { AthleteCard } from "./athlete-card";
+import styles from "./athlete-directory.module.css";
 
 export function AthleteDirectory({
   athletes,
@@ -38,7 +39,7 @@ export function AthleteDirectory({
         </p>
       </div>
       {result.length ? (
-        <div className="athlete-grid">
+        <div className={result.length === 1 ? `athlete-grid ${styles.single}` : "athlete-grid"}>
           {result.map((a) => (
             <AthleteCard key={a.id} athlete={a} index={athletes.indexOf(a)} />
           ))}

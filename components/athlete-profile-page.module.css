@@ -1,0 +1,31 @@
+.actions {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.booking {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 58px;
+  gap: 12px;
+  padding: 12px clamp(12px, 3vw, 22px);
+  background: #596b3f;
+  color: #fff;
+  font: 700 14px/1.25 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  letter-spacing: .04em;
+  text-decoration: none;
+  transition: background-color .18s ease;
+}
+
+.booking strong { overflow-wrap: anywhere; }
+.booking span { white-space: nowrap; font-size: 16px; }
+.booking:hover { background: #718552; text-decoration: none; }
+.booking:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+@media (max-width: 767px) {
+  :global(.profile-page) .photo:global(.profile-photo) {
+    height: clamp(205px, 61vw, 295px);
+  }
+}

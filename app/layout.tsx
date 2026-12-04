@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Header, Footer } from "@/components/shell";
 import { WebsiteIntro } from "@/components/website-intro";
 import "./globals.css";
+import "./reppd-readability.css";
 const siteDescription =
   "Book 1:1 calls and request personalised training plans or monthly coaching from elite runners on REPPD.";
 

@@ -43,6 +43,9 @@ export function BookingCalendar({
     d.setUTCDate(d.getUTCDate() + i);
     return d.toISOString().slice(0, 10);
   });
+  const weekLabel = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric", month: "long", timeZone: "UTC",
+  }).formatRange(new Date(days[0] + "T12:00Z"), new Date(days[6] + "T12:00Z"));
   const validInitial =
     slots.find((s) => s.starts_at === initialStart)?.starts_at || "";
   const [day, setDay] = useState(
@@ -82,12 +85,13 @@ export function BookingCalendar({
     {step === "choose" ? (
     <div className="booking-layout booking-choose">
       <section className="booking-date-panel">
-        <h2>SELECT A DAY</h2>
-        <div className="calendar-week-nav" aria-label="Calendar dates">
-          {offset > 0 ? <Link href={`/book/${session}?offset=${offset - 7}`}>← PREVIOUS WEEK</Link> : <span aria-disabled="true">← PREVIOUS WEEK</span>}
-          {offset < 49 ? <Link href={`/book/${session}?offset=${offset + 7}`}>NEXT WEEK →</Link> : <span aria-disabled="true">NEXT WEEK →</span>}
-        </div>
-        <div className="calendar-days" role="group" aria-label="Available dates">
+        <h2>Select a day</h2>
+        <p className="booking-week-label">{weekLabel}</p>
+        <nav className="calendar-week-nav" aria-label="Booking weeks">
+          {offset > 0 ? <Link href={`/book/${session}?offset=${offset - 7}`}>← Previous week</Link> : <span aria-disabled="true">← Previous week</span>}
+          {offset < 49 ? <Link href={`/book/${session}?offset=${offset + 7}`}>Next week →</Link> : <span aria-disabled="true">Next week →</span>}
+        </nav>
+        <div className="calendar-days" role="group" aria-label="Calendar dates">
           {days.map((d) => (
             <button key={d} disabled={!slots.some((s) => ukDate(s.starts_at) === d)} aria-pressed={day === d} aria-label={new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(d + "T12:00Z"))} onClick={() => { if (d !== day) { setDay(d); setSelected(""); } }}>
               <small>{new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(new Date(d + "T12:00Z")).toUpperCase()}</small>

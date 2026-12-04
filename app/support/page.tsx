@@ -26,13 +26,11 @@ export default function SupportPage() {
         For questions about personal information or a deletion request, contact
         the same support email.
       </p>
-      <p>
+      <nav className="policy-related-links" aria-label="Related information">
         <Link href="/privacy" className="text-link">Privacy notice →</Link>
-        {" · "}
         <Link href="/terms" className="text-link">Booking terms →</Link>
-        {" · "}
         <Link href="/safety" className="text-link">Safety →</Link>
-      </p>
+      </nav>
     </article>
   );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import styles from "./training-offer.module.css";
 import { notFound } from "next/navigation";
 import { AccountForm } from "@/components/account-form";
 import { findAthlete } from "@/lib/athlete-data";
@@ -28,35 +29,45 @@ export default async function RequestTrainingPage({ params, searchParams }: {
   const back = `/${encodeURIComponent(athlete.slug)}/training?${new URLSearchParams({ offer: offer.key })}`;
   const login = `/login?next=${encodeURIComponent(back)}`;
   return <section className="app-page">
-    <div className="app-page-heading"><h1>{offer.name}</h1></div>
-    <div className="app-panel">
-      <p>{athlete.name} · {offer.weeks === null ? `${money(offer.pricePence)} / month` : `${offer.weeks} weeks · ${money(offer.pricePence)}`}</p>
-      {offer.weeks === null && <>
-        <p>Work with your coach on a personalised plan. See your workouts, log sessions and get feedback in Training Plans.</p>
-        <p>Agree how often you’ll get feedback and check-ins with your coach before you commit.</p>
-      </>}
-      {offer.weeks !== null && <>
-        <h2>Who it’s for</h2>
-        <p>Runners who want a structured training block for a specific goal, whether that’s building consistency or preparing for a race.</p>
-        <h2>What’s included</h2>
-        <p>Your coach puts together a personalised, week-by-week plan. Once your coach approves a week, you can see its workouts, log your sessions, and read any replies in Training Plans.</p>
-        <h2>Sample week</h2>
-        <p>Illustrative only. Your coach will tailor your actual workouts and schedule.</p>
-        <ul>
-          <li>Monday: easy run</li>
-          <li>Wednesday: quality session</li>
-          <li>Friday: recovery or rest</li>
-          <li>Sunday: long run</li>
-        </ul>
-      </>}
-      <p>No payment is taken when you send a request.</p>
-      <h2>What happens next?</h2>
-      <p>Your coach can accept or decline. Check their response in <Link href="/training-plans">Training Plans</Link>. You can cancel a request while it’s pending.</p>
-      {pending ? <><p>Awaiting coach response</p><Link className="button dark" href="/training-plans#training-requests">View request</Link></> : user ? <AccountForm action={requestTrainingPlan} submit="Send request">
+    <header className="app-page-heading">
+      <p className="app-eyebrow">{athlete.name}</p>
+      <h1>{offer.name}</h1>
+    </header>
+    <div className={`app-panel ${styles.request}`}>
+      <p className={styles.offerPrice}>
+        <strong>{money(offer.pricePence)}</strong>
+        <span>{offer.weeks === null ? "per month" : `${offer.weeks} ${offer.weeks === 1 ? "week" : "weeks"}`}</span>
+      </p>
+      {pending ? <div className={styles.pending}>
+        <p>Awaiting coach response</p>
+        <Link className="button dark" href="/training-plans#training-requests">View request</Link>
+      </div> : user ? <AccountForm action={requestTrainingPlan} submit="Send request">
         <input type="hidden" name="athlete_slug" value={athlete.slug} />
         <input type="hidden" name="offer_key" value={offer.key} />
-        <label>What are you training for? <textarea name="runner_note" maxLength={500} rows={3} placeholder="Optional" /></label>
+        <label>What are you training for? <textarea name="runner_note" maxLength={500} rows={2} placeholder="Optional" /></label>
       </AccountForm> : <Link className="button dark" href={login}>Log in to request</Link>}
+      {!pending && <p>No payment is taken when you send a request.</p>}
+    </div>
+    <div className={`app-panel ${styles.about}`}>
+      {offer.weeks === null ? <>
+        <h2>What’s included</h2>
+        <p>Get a personalised plan, log workouts and read your coach’s feedback in Training Plans. Agree how often you’ll get feedback and check-ins with your coach.</p>
+      </> : <>
+        <h2>What’s included</h2>
+        <p>A personalised training block for your goal. View approved workouts, log sessions and read replies from your coach in Training Plans.</p>
+        <details>
+          <summary>Sample week</summary>
+          <p>Illustrative only. Your coach will tailor your workouts and schedule.</p>
+          <ul>
+            <li>Monday: easy run</li>
+            <li>Wednesday: quality session</li>
+            <li>Friday: recovery or rest</li>
+            <li>Sunday: long run</li>
+          </ul>
+        </details>
+      </>}
+      <h2>What happens next?</h2>
+      <p>Your coach can accept or decline. Follow the response or cancel a pending request in <Link href="/training-plans">Training Plans</Link>.</p>
       <p><Link href={`/${encodeURIComponent(athlete.slug)}`}>Back to profile</Link></p>
     </div>
   </section>;

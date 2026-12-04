@@ -4,6 +4,7 @@ import { findAthlete } from "@/lib/athlete-data";
 import { getTrainingOffers } from "@/lib/training-offers";
 import { money } from "@/lib/athletes";
 import styles from "@/app/editorial.module.css";
+import profileStyles from "./athlete-profile-page.module.css";
 
 export async function AthleteProfilePage({ slug }: { slug: string }) {
   const a = await findAthlete(slug);
@@ -12,6 +13,7 @@ export async function AthleteProfilePage({ slug }: { slug: string }) {
   const consultation = a.consultations[0];
   const featuredAchievement = a.achievements.find((achievement) => achievement.trim());
   const offers = isDemo ? [] : await getTrainingOffers(a.id);
+  const canBook = !isDemo && consultation;
   return (
     <div className={`profile-page page-wrap ${styles.profile}`}>
       <div className="profile-breadcrumb">
@@ -26,7 +28,7 @@ export async function AthleteProfilePage({ slug }: { slug: string }) {
               <p>{featuredAchievement}</p>
             )}
           </div>
-          <div className="profile-photo">
+          <div className={`profile-photo ${profileStyles.photo}`}>
             {a.image ? (
               <img
                 src={a.image}
@@ -40,6 +42,35 @@ export async function AthleteProfilePage({ slug }: { slug: string }) {
               </div>
             )}
           </div>
+          {(canBook || offers.length > 0) && (
+            <div className={profileStyles.actions}>
+              {canBook && (
+                <Link className={profileStyles.booking}
+                  href={`/book/${consultation.id}`}>
+                  <strong>BOOK A {consultation.minutes}-MINUTE 1:1 CALL</strong>
+                  <span>{money(consultation.pricePence)}</span>
+                </Link>
+              )}
+            {offers.length > 0 && (
+              <section className={styles.profileOffers} aria-labelledby="profile-training-offers">
+                <h2 id="profile-training-offers">Training plans &amp; coaching</h2>
+                <div className={styles.profileOfferList}>
+                {offers.map(offer => (
+                  <Link className={styles.profileOfferCard} key={offer.key}
+                    href={`/${encodeURIComponent(a.slug)}/training?${new URLSearchParams({ offer: offer.key })}`}>
+                    <span className={styles.profileOfferName}>
+                      <strong>{offer.name}</strong>
+                      <span>{offer.weeks === null ? "Monthly" : `${offer.weeks} weeks`}</span>
+                    </span>
+                    <span className={styles.profileOfferPrice}>{money(offer.pricePence)}{offer.weeks === null && " / mo"}</span>
+                    <span className={styles.profileOfferArrow} aria-hidden="true">→</span>
+                  </Link>
+                ))}
+                </div>
+              </section>
+            )}
+            </div>
+          )}
           {a.gallery.length > 0 && (
             <div
               className="profile-gallery"
@@ -62,32 +93,6 @@ export async function AthleteProfilePage({ slug }: { slug: string }) {
               src={a.profileVideo}
               aria-label={`${a.name} profile video`}
             />
-          )}
-          {!isDemo && consultation && (
-            <div className={styles.profileBookingCta}>
-              <Link href={`/book/${consultation.id}`}>
-                BOOK A {consultation.minutes}-MINUTE 1:1 CALL
-              </Link>
-              <span>{money(consultation.pricePence)}</span>
-            </div>
-          )}
-          {offers.length > 0 && (
-            <section className={styles.profileOffers} aria-labelledby="profile-training-offers">
-              <h2 id="profile-training-offers">Training plans &amp; coaching</h2>
-              <div className={styles.profileOfferList}>
-              {offers.map(offer => (
-                <Link className={styles.profileOfferCard} key={offer.key}
-                  href={`/${encodeURIComponent(a.slug)}/training?${new URLSearchParams({ offer: offer.key })}`}>
-                  <span className={styles.profileOfferName}>
-                    <strong>{offer.name}</strong>
-                    <span>{offer.weeks === null ? "Monthly" : `${offer.weeks} weeks`}</span>
-                  </span>
-                  <span className={styles.profileOfferPrice}>{money(offer.pricePence)}{offer.weeks === null && " / mo"}</span>
-                  <span className={styles.profileOfferArrow} aria-hidden="true">→</span>
-                </Link>
-              ))}
-              </div>
-            </section>
           )}
           {isDemo && (
             <p className="profile-demo-note">
