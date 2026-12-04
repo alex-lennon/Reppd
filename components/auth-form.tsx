@@ -11,6 +11,7 @@ export function AuthForm({
   passwordUpdated = false,
   next = "/",
   invited = false,
+  inviteRequiresMatchingEmail = false,
 }: {
   mode: "signup" | "login";
   enabled?: boolean;
@@ -18,6 +19,7 @@ export function AuthForm({
   passwordUpdated?: boolean;
   next?: string;
   invited?: boolean;
+  inviteRequiresMatchingEmail?: boolean;
 }) {
   const signup = mode === "signup";
   const [show, setShow] = useState(false);
@@ -152,7 +154,7 @@ export function AuthForm({
           )}
           {signup && invited && (
             <p className="athlete-apply-note">
-              Use the invited email address. You can accept the invite after confirming your email.
+              {inviteRequiresMatchingEmail && "Use the invited email address. "}You can accept the invite after confirming your email.
             </p>
           )}
         </div>

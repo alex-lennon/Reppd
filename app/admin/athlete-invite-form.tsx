@@ -23,9 +23,6 @@ export function AthleteInviteForm() {
   return <>
     <form action={action}>
       <fieldset disabled={pending}>
-        <label>Email address
-          <input name="email" required type="email" maxLength={254} autoComplete="email" />
-        </label>
         <button className="button dark" type="submit">{pending ? "Creating…" : "Create invite link"}</button>
       </fieldset>
       {state.error && <p role="alert">{state.error}</p>}

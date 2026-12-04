@@ -19,6 +19,7 @@ export default async function Signup({
       mode="signup"
       enabled={accountsOpen && (process.env.REPPD_PUBLIC_SIGNUP_ENABLED === "true" || !!invite)}
       invited={!!invite}
+      inviteRequiresMatchingEmail={!!invite?.invited_email}
       next={next}
     />
   );

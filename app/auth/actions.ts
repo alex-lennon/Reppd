@@ -36,7 +36,7 @@ export async function authenticate(
       const invite = token ? await findActiveAthleteInvite(token) : null;
       if (token && !invite)
         return { error: "This athlete invitation was already used or has expired." };
-      if (invite && invite.invited_email !== email.trim().toLowerCase())
+      if (invite?.invited_email && invite.invited_email !== email.trim().toLowerCase())
         return { error: "Use the email address the invitation was made for." };
       if (!invite && process.env.REPPD_PUBLIC_SIGNUP_ENABLED !== "true")
         return { error: "Registration opens soon. Existing members can log in." };

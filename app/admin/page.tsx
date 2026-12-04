@@ -39,7 +39,7 @@ export default async function Admin() {
       <div className={styles.grid}>
         <section>
           <h2>Invite an athlete</h2>
-          <p>Create a private link for one email address. You send the link yourself; REPPD won’t send an invite.</p>
+          <p>Create a single-use link and send it privately. No email address needed.</p>
           <AthleteInviteForm />
           <details>
             <summary>Legacy email invitation</summary>

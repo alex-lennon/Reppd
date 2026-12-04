@@ -27,12 +27,12 @@ export default async function AthleteInvitePage({ params }: { params: Promise<{ 
       {!enabled ? <p>Accounts are temporarily unavailable. Try again later.</p>
         : !invite ? <p>{invitedMessage}</p>
           : !user ? <>
-            <p>Already have a REPPD account? Log in to keep it. New here? Create an account with the email the invitation was made for.</p>
+            <p>Already have a REPPD account? Log in to keep it. {invite.invited_email ? "New here? Sign up with the email this invitation was made for." : "New here? Create an account to accept the invitation."}</p>
             <div className="app-actions">
               <Link className="app-button" href={`/login?next=${next}`}>Log in to existing account</Link>
               <Link className="app-button app-button-secondary" href={`/signup?next=${next}`}>Create an account</Link>
             </div>
-          </> : user.email?.trim().toLowerCase() !== invite.invited_email ? <>
+          </> : invite.invited_email && user.email?.trim().toLowerCase() !== invite.invited_email ? <>
             <p>This invitation belongs to a different email address. Sign out and open this link again using the invited account.</p>
             <form action={signOut}><button className="button dark" type="submit">Sign out</button></form>
           </> : !user.email_confirmed_at ? <>
