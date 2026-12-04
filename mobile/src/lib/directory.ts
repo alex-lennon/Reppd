@@ -57,7 +57,7 @@ export async function getSession(id: string): Promise<{ athlete: Athlete; sessio
 
 export async function listAvailableSlots(sessionId: string, from: string): Promise<Slot[]> {
   if (!hasSupabaseConfig) throw new Error('Add the Supabase URL and publishable key in mobile/.env.local.');
-  const { data, error } = await publicSupabase.rpc('available_slots', { p_session: sessionId, p_from: from, p_days: 6 });
+  const { data, error } = await publicSupabase.rpc('available_slots', { p_session: sessionId, p_from: from, p_days: 7 });
   if (error) throw new Error('Availability could not be loaded. Try another week.');
   return (data || []) as Slot[];
 }
@@ -70,8 +70,12 @@ export function londonDateLabel(date: Date, options: Intl.DateTimeFormatOptions 
   return new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'Europe/London' }).format(date);
 }
 
-export function londonTimeLabel(iso: string) {
-  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }).format(new Date(iso));
+export function deviceTimeLabel(iso: string) {
+  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+}
+
+export function deviceDateTimeLabel(iso: string) {
+  return new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }).format(new Date(iso));
 }
 
 export function money(pence: number) {

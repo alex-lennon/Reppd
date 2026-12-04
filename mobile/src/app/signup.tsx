@@ -54,7 +54,7 @@ export default function SignupScreen() {
       <Pressable accessibilityRole="link" onPress={() => void openReppdPath('/privacy')}><Text style={styles.link}>Read privacy notice ↗</Text></Pressable>
       <ActionButton title="Create account" onPress={() => void submit()} disabled={!hasSupabaseConfig} busy={busy} />
       <ActionButton title="Continue signup on website ↗" secondary onPress={() => void openReppdPath('/signup')} />
-      {busy && <ActivityIndicator color={colors.red} />}
+      {busy && <ActivityIndicator color={colors.accent} />}
     </>}
     <Link href="/login" asChild><Pressable accessibilityRole="link"><Text style={styles.link}>Already have an account? Log in ↗</Text></Pressable></Link>
     {emailSent && <ActionButton title="Back to discover" secondary onPress={() => router.replace('/(tabs)')} />}

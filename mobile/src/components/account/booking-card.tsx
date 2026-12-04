@@ -32,9 +32,9 @@ export function BookingCard({ booking, perspective, onPayment, onManage, onVideo
 }
 
 const styles = StyleSheet.create({
-  card: { padding: spacing.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, gap: spacing.sm },
+  card: { padding: spacing.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, gap: spacing.sm },
   top: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
-  status: { color: colors.red, fontSize: 10, letterSpacing: 1, fontWeight: '900' },
+  status: { color: colors.accent, fontSize: 10, letterSpacing: 1, fontWeight: '900' },
   date: { color: colors.muted, fontSize: 12, fontWeight: '600' },
   title: { color: colors.ink, fontSize: 20, fontWeight: '900', letterSpacing: -0.5 },
   person: { color: colors.muted, fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
   link: { backgroundColor: colors.ink, padding: spacing.md, alignItems: 'center' },
   linkText: { color: colors.paper, fontSize: 12, fontWeight: '900', letterSpacing: 0.6 },
   actions: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
-  action: { minHeight: 42, justifyContent: 'center', paddingHorizontal: spacing.md, backgroundColor: colors.red },
+  action: { minHeight: 42, justifyContent: 'center', paddingHorizontal: spacing.md, backgroundColor: colors.accent },
   actionText: { color: colors.paper, fontWeight: '900', fontSize: 11, letterSpacing: 0.4 },
   secondary: { backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.ink },
   secondaryText: { color: colors.ink },

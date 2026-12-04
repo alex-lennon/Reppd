@@ -22,7 +22,7 @@ export function PaymentStatus({ booking, loading, awaitingConfirmation = false, 
   onBookings: () => void;
 }) {
   if (!booking) return loading
-    ? <View style={styles.loading}><ActivityIndicator color={colors.red} /><Text style={styles.loadingText}>Checking your payment status…</Text></View>
+    ? <View style={styles.loading}><ActivityIndicator color={colors.accent} /><Text style={styles.loadingText}>Checking your payment status…</Text></View>
     : <Notice title="Booking unavailable" body={error || 'We could not find this booking in your account. Refresh or return to your bookings.'} action={<ActionButton title="REFRESH STATUS" onPress={onRefresh} secondary />} />;
 
   const payment = booking.payment_status;
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   content: { gap: spacing.md },
   heading: { color: colors.ink, fontSize: 37, lineHeight: 39, letterSpacing: -1.5, fontWeight: '900' },
   copy: { color: colors.muted, fontSize: 15, lineHeight: 22 },
-  summary: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, padding: spacing.md, gap: spacing.xs },
+  summary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, padding: spacing.md, gap: spacing.xs },
   summaryTitle: { color: colors.ink, fontWeight: '900', fontSize: 18 },
   summaryPerson: { color: colors.muted, letterSpacing: 0.7, fontSize: 10, fontWeight: '900' },
   summaryInfo: { color: colors.ink, fontSize: 13, lineHeight: 19, marginTop: spacing.xs },

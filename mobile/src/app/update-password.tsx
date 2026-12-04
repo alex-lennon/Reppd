@@ -43,7 +43,7 @@ export default function UpdatePasswordScreen() {
       <Field label="New password · 12 characters minimum" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" maxLength={128} />
       <Field label="Confirm new password" value={confirmation} onChangeText={setConfirmation} secureTextEntry autoComplete="new-password" textContentType="newPassword" onSubmitEditing={() => void submit()} maxLength={128} />
       <ActionButton title="Update password" onPress={() => void submit()} disabled={!hasSupabaseConfig} busy={busy} />
-      {busy && <ActivityIndicator color={colors.red} />}
+      {busy && <ActivityIndicator color={colors.accent} />}
     </>}
   </AppScreen></KeyboardAvoidingView>;
 }

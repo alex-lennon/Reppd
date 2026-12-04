@@ -74,7 +74,7 @@ export default function PaymentStatusScreen() {
     } finally { setRetrying(false); }
   }
 
-  if (authLoading) return <AppScreen><ActivityIndicator color={colors.red} /></AppScreen>;
+  if (authLoading) return <AppScreen><ActivityIndicator color={colors.accent} /></AppScreen>;
   if (!hasSupabaseConfig) return <AppScreen><Eyebrow>PAYMENT STATUS</Eyebrow><Notice title="Connect your account" body="Add the Supabase settings to this app to refresh your booking status." /></AppScreen>;
   if (!user) return <AppScreen><Eyebrow>PAYMENT STATUS</Eyebrow><Text style={styles.heading}>Sign in to check.</Text><Text style={styles.copy}>Your payment status is available after you sign in to the account that made the booking.</Text><Pressable onPress={() => router.push(`/login?next=${encodeURIComponent(`/payment/${id}`)}`)} style={styles.signIn}><Text style={styles.signInText}>LOG IN ↗</Text></Pressable></AppScreen>;
 
@@ -89,6 +89,6 @@ const styles = StyleSheet.create({
   back: { color: colors.ink, fontSize: 10, letterSpacing: 0.8, fontWeight: '900' },
   heading: { color: colors.ink, fontSize: 36, lineHeight: 38, fontWeight: '900' },
   copy: { color: colors.muted, fontSize: 15, lineHeight: 22 },
-  signIn: { minHeight: 52, backgroundColor: colors.red, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.lg },
+  signIn: { minHeight: 52, backgroundColor: colors.accent, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.lg },
   signInText: { color: colors.paper, fontWeight: '900', fontSize: 13, letterSpacing: 0.6 },
 });

@@ -36,7 +36,7 @@ export default function BookingsScreen() {
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
-  if (authLoading) return <AppScreen><ActivityIndicator color={colors.red} /></AppScreen>;
+  if (authLoading) return <AppScreen><ActivityIndicator color={colors.accent} /></AppScreen>;
   if (!hasSupabaseConfig) return <AppScreen><Eyebrow>YOUR REPPD</Eyebrow><Text style={styles.heading}>Bookings live here.</Text><Notice title="Connect your account" body="Add the Supabase settings to this app to sign in and view bookings." /></AppScreen>;
   if (!user) return <AppScreen><Eyebrow>YOUR REPPD</Eyebrow><Text style={styles.heading}>Your next conversation starts here.</Text><Text style={styles.copy}>Sign in to see upcoming sessions, payment status and call links.</Text><ActionButton title="Log in" onPress={() => router.push('/login')} /><ActionButton title="Create an account" secondary onPress={() => router.push('/signup')} /></AppScreen>;
 
@@ -49,17 +49,17 @@ export default function BookingsScreen() {
       <Pressable onPress={() => setPerspective('athlete')} style={[styles.switch, perspective === 'athlete' && styles.selected]}><Text style={[styles.switchText, perspective === 'athlete' && styles.selectedText]}>BOOKED WITH YOU</Text></Pressable>
     </View>}
     <SectionTitle title={perspective === 'athlete' ? 'Sessions you host' : 'Sessions you booked'} right={<Pressable onPress={() => void load()}><Text style={styles.refresh}>REFRESH</Text></Pressable>} />
-    {loading ? <ActivityIndicator color={colors.red} /> : error ? <Notice title="Bookings unavailable" body={error} action={<ActionButton title="Try again" secondary onPress={() => void load()} />} /> : bookings.length === 0 ? <Notice title="Nothing booked yet" body={perspective === 'athlete' ? 'New bookings with you will appear here.' : 'Find an athlete and book a time that works for you.'} action={perspective === 'runner' ? <ActionButton title="Browse athletes" onPress={() => router.push('/')} /> : undefined} /> : <View style={styles.list}>{bookings.map((booking) => <BookingCard key={booking.id} booking={booking} perspective={perspective} onPayment={() => router.push(`/payment/${booking.id}`)} onManage={() => void openReppdPath('/dashboard')} onVideo={() => void openReppdPath(`/video/${booking.id}`)} />)}</View>}
+    {loading ? <ActivityIndicator color={colors.accent} /> : error ? <Notice title="Bookings unavailable" body={error} action={<ActionButton title="Try again" secondary onPress={() => void load()} />} /> : bookings.length === 0 ? <Notice title="Nothing booked yet" body={perspective === 'athlete' ? 'New bookings with you will appear here.' : 'Find an athlete and book a time that works for you.'} action={perspective === 'runner' ? <ActionButton title="Browse athletes" onPress={() => router.push('/')} /> : undefined} /> : <View style={styles.list}>{bookings.map((booking) => <BookingCard key={booking.id} booking={booking} perspective={perspective} onPayment={() => router.push(`/payment/${booking.id}`)} onManage={() => void openReppdPath('/dashboard')} onVideo={() => void openReppdPath(`/video/${booking.id}`)} />)}</View>}
   </AppScreen>;
 }
 
 const styles = StyleSheet.create({
   heading: { color: colors.ink, fontSize: 42, lineHeight: 44, letterSpacing: -2, fontWeight: '900' },
   copy: { color: colors.muted, fontSize: 15, lineHeight: 22 },
-  refresh: { color: colors.red, fontSize: 11, letterSpacing: 0.7, fontWeight: '900' },
+  refresh: { color: colors.accent, fontSize: 11, letterSpacing: 0.7, fontWeight: '900' },
   switcher: { flexDirection: 'row', borderBottomWidth: 1, borderColor: colors.line },
   switch: { paddingVertical: spacing.md, paddingHorizontal: spacing.sm, borderBottomWidth: 3, borderBottomColor: 'transparent' },
-  selected: { borderBottomColor: colors.red },
+  selected: { borderBottomColor: colors.accent },
   switchText: { color: colors.muted, fontWeight: '800', fontSize: 11, letterSpacing: 0.4 },
   selectedText: { color: colors.ink },
   list: { gap: spacing.md },

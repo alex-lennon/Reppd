@@ -20,21 +20,42 @@ export default function AthleteProfileScreen() {
   }, [id]);
   useEffect(() => { void load(); }, [load]);
   return <AppScreen>
-    <View style={styles.top}><Pressable onPress={() => router.back()}><Text style={styles.back}>← ALL ATHLETES</Text></Pressable><Wordmark /></View>
+    <View style={styles.top}><Pressable accessibilityRole="button" hitSlop={10} onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')}><Text style={styles.back}>← ALL ATHLETES</Text></Pressable><Wordmark /></View>
     {status === 'loading' && <Notice title="Loading profile" body="Opening this approved athlete profile." />}
     {status === 'error' && <Notice title="Profile unavailable" body="We couldn’t load this athlete. Check your connection and try again." action={<ActionButton title="TRY AGAIN" onPress={() => void load()} secondary />} />}
     {status === 'missing' && <Notice title="Athlete not found" body="This profile is no longer available." action={<ActionButton title="BACK TO DISCOVER" onPress={() => router.replace('/(tabs)')} />} />}
     {status === 'ready' && athlete && <>
-      <Eyebrow>{athlete.events.join(' / ') || 'RUNNING'} · {athlete.location}</Eyebrow>
-      <Text style={styles.name}>{athlete.name.toUpperCase()}.</Text><Text style={styles.headline}>{athlete.headline}</Text>
-      {athlete.image ? <Image source={{ uri: athlete.image }} contentFit="cover" style={styles.photo} /> : <View style={[styles.photo, styles.placeholder]}><Eyebrow>REPPD ATHLETE</Eyebrow><Text style={styles.placeholderName}>{athlete.name}</Text></View>}
-      <View style={styles.about}><Eyebrow>IN THEIR WORDS</Eyebrow><Text style={styles.bio}>{athlete.bio}</Text></View>
-      {!!athlete.achievements.length && <View style={styles.about}><SectionTitle title="EXPERIENCE BEHIND THE ADVICE" />{athlete.achievements.map((item) => <Text key={item} style={styles.achievement}>↗  {item}</Text>)}</View>}
-      <View style={styles.about}><SectionTitle title="YOUR NEXT CONVERSATION" /><Text style={styles.sectionCopy}>One-to-one. All about your running.</Text>
-        {athlete.sessions.length ? athlete.sessions.map((session) => <SessionOption key={session.id} session={session} onPress={() => router.push(`/session/${session.id}`)} />) : <Notice title="Sessions coming soon" body={`${athlete.name.split(' ')[0]} is preparing session options. Please check back soon.`} />}
+      <View style={styles.identity}>
+        <Text accessibilityRole="header" style={styles.name}>{athlete.name}.</Text>
+        {!!athlete.headline.trim() && athlete.headline.trim().toLowerCase() !== 'running' && <Text style={styles.headline}>{athlete.headline}</Text>}
+        {!!athlete.achievements[0] && athlete.achievements[0].trim() !== athlete.headline.trim() && <Text style={styles.headline}>{athlete.achievements[0]}</Text>}
       </View>
+      {athlete.image
+        ? <Image accessibilityLabel={athlete.name} source={{ uri: athlete.image }} contentFit="cover" style={styles.photo} />
+        : <View style={[styles.photo, styles.placeholder]}><Eyebrow>REPPD athlete</Eyebrow></View>}
+      <View style={styles.about}>
+        {athlete.sessions.length
+          ? athlete.sessions.map((session) => <SessionOption key={session.id} session={session} onPress={() => router.push(`/session/${session.id}`)} />)
+          : <Notice title="Sessions coming soon" body="This athlete is preparing their call options." />}
+      </View>
+      {!!athlete.bio.trim() && <Text style={styles.bio}>{athlete.bio}</Text>}
+      {!!athlete.achievements.length && <View style={styles.about}>
+        <SectionTitle title="Achievements" />
+        {athlete.achievements.map((item, index) => <Text key={`${index}-${item}`} style={styles.achievement}>{item}</Text>)}
+      </View>}
     </>}
   </AppScreen>;
 }
 
-const styles = StyleSheet.create({ top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, back: { color: colors.ink, fontSize: 10, letterSpacing: 0.8, fontWeight: '900' }, name: { color: colors.ink, fontSize: 43, lineHeight: 43, letterSpacing: -1.8, fontWeight: '900' }, headline: { color: colors.muted, fontSize: 16, lineHeight: 23 }, photo: { width: '100%', height: 340, backgroundColor: colors.line }, placeholder: { backgroundColor: colors.lime, padding: spacing.lg, justifyContent: 'space-between' }, placeholderName: { color: colors.ink, fontSize: 42, lineHeight: 44, maxWidth: 230, fontWeight: '900' }, about: { gap: spacing.md }, bio: { color: colors.ink, fontFamily: 'Georgia', fontSize: 20, lineHeight: 29 }, achievement: { color: colors.ink, fontSize: 14, lineHeight: 22 }, sectionCopy: { color: colors.muted, fontSize: 14 } });
+const styles = StyleSheet.create({
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  back: { color: colors.ink, fontSize: 12, fontWeight: '700' },
+  identity: { alignItems: 'center', gap: spacing.xs },
+  name: { color: colors.ink, fontSize: 42, letterSpacing: -1.6, fontWeight: '900', textAlign: 'center', textTransform: 'uppercase' },
+  headline: { color: colors.muted, fontSize: 16, lineHeight: 23, textAlign: 'center' },
+  photo: { width: '100%', height: 242, backgroundColor: colors.surface, alignSelf: 'center' },
+  placeholder: { alignItems: 'center', justifyContent: 'center' },
+  about: { gap: spacing.sm },
+  bio: { color: colors.ink, fontSize: 16, lineHeight: 25, textAlign: 'center' },
+  achievement: { color: colors.ink, fontSize: 14, lineHeight: 22, paddingVertical: spacing.sm, borderBottomWidth: 1, borderColor: colors.line },
+});

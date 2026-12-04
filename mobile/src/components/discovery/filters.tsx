@@ -3,8 +3,8 @@ import { colors, spacing } from '@/theme';
 
 export function DirectoryFilters({ query, onQuery }: { query: string; onQuery: (value: string) => void }) {
   return <View style={styles.wrap}>
-    <TextInput accessibilityLabel="Search athletes" placeholder="Search name, location or focus" placeholderTextColor={colors.muted} value={query} onChangeText={onQuery} style={styles.search} />
+    <TextInput accessibilityLabel="Search athletes" placeholder="Search athletes" inputMode="search" returnKeyType="search" autoCorrect={false} placeholderTextColor={colors.muted} value={query} onChangeText={onQuery} style={styles.search} />
   </View>;
 }
 
-const styles = StyleSheet.create({ wrap: { gap: spacing.md }, search: { height: 50, borderBottomWidth: 1, borderBottomColor: colors.ink, color: colors.ink, fontSize: 15 } });
+const styles = StyleSheet.create({ wrap: { gap: spacing.md }, search: { minHeight: 48, borderWidth: 1, borderColor: colors.line, borderRadius: 24, paddingHorizontal: spacing.md, textAlign: 'center', color: colors.ink, fontSize: 15 } });

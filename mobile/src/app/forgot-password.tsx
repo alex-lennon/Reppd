@@ -40,7 +40,7 @@ export default function ForgotPasswordScreen() {
       <Field label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" onSubmitEditing={() => void submit()} />
       <ActionButton title="Send reset link" onPress={() => void submit()} disabled={!hasSupabaseConfig} busy={busy} />
       <ActionButton title="Reset password on website ↗" secondary onPress={() => void openReppdPath('/forgot-password')} />
-      {busy && <ActivityIndicator color={colors.red} />}
+      {busy && <ActivityIndicator color={colors.accent} />}
     </>}
     <Link href="/login" asChild><Pressable accessibilityRole="link"><Text style={styles.link}>Back to log in ↗</Text></Pressable></Link>
   </AppScreen></KeyboardAvoidingView>;

@@ -37,7 +37,7 @@ export default function AccountScreen() {
     if (signOutError) setError('You could not be signed out. Please try again.');
   };
 
-  if (authLoading || loading) return <AppScreen><ActivityIndicator color={colors.red} /></AppScreen>;
+  if (authLoading || loading) return <AppScreen><ActivityIndicator color={colors.accent} /></AppScreen>;
   if (!hasSupabaseConfig) return <AppScreen><Wordmark /><Eyebrow>ACCOUNT</Eyebrow><Notice title="Set up your account connection" body="Add the Supabase settings to this app to sign in." /></AppScreen>;
   if (!user) return <AppScreen><Wordmark /><Eyebrow>ACCOUNT</Eyebrow><Text style={styles.heading}>Your REPPD, in one place.</Text><Text style={styles.copy}>Sign in to keep track of your sessions and account.</Text><ActionButton title="Log in" onPress={() => router.push('/login')} /><ActionButton title="Create an account" secondary onPress={() => router.push('/signup')} /></AppScreen>;
 

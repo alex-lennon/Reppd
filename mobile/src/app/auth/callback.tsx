@@ -50,6 +50,6 @@ export default function AuthCallbackScreen() {
 
   return <AppScreen>
     <Wordmark /><Eyebrow>SECURE ACCOUNT LINK</Eyebrow>
-    {error ? <Notice title="Link could not be used" body={error} /> : <><Notice title="Confirming your link" body="Please wait while REPPD checks your email link." /><ActivityIndicator color={colors.red} /></>}
+    {error ? <Notice title="Link could not be used" body={error} /> : <><Notice title="Confirming your link" body="Please wait while REPPD checks your email link." /><ActivityIndicator color={colors.accent} /></>}
   </AppScreen>;
 }

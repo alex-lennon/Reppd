@@ -62,7 +62,7 @@ export default function CompleteProfileScreen() {
   return <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><AppScreen>
     <Wordmark /><Eyebrow>FINISH YOUR ACCOUNT</Eyebrow><Text style={styles.heading}>One last step.</Text>
     <Text style={styles.copy}>Add your name and date of birth to finish setting up your account.</Text>
-    {loadingProfile || authLoading ? <ActivityIndicator color={colors.red} /> : <>
+    {loadingProfile || authLoading ? <ActivityIndicator color={colors.accent} /> : <>
       {error ? <Notice title="Could not save your details" body={error} /> : null}
       <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" returnKeyType="next" maxLength={100} />
       <Field label="Date of birth · YYYY-MM-DD" value={birthDate} onChangeText={setBirthDate} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" returnKeyType="done" maxLength={10} editable={!savedBirthDate} />

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Image } from 'expo-image';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing } from '@/theme';
@@ -8,8 +9,8 @@ export function AppScreen({ children, scroll = true }: { children: ReactNode; sc
   return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>{scroll ? <ScrollView contentContainerStyle={styles.scroll}>{content}</ScrollView> : content}</SafeAreaView>;
 }
 
-export function Wordmark({ inverse = false }: { inverse?: boolean }) {
-  return <Text style={[styles.wordmark, inverse && styles.wordmarkInverse]}>REPPD<Text style={styles.wordmarkDot}>.</Text></Text>;
+export function Wordmark() {
+  return <Image accessibilityLabel="REPPD" accessible source={require('../../assets/images/reppd-wordmark.jpg')} contentFit="contain" style={styles.wordmark} />;
 }
 
 export function Eyebrow({ children }: { children: ReactNode }) {
@@ -34,17 +35,15 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
   scroll: { flexGrow: 1 },
   content: { width: '100%', maxWidth: 760, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xxl, gap: spacing.lg },
-  wordmark: { fontSize: 21, lineHeight: 25, fontWeight: '900', color: colors.ink, letterSpacing: -1.2 },
-  wordmarkInverse: { color: colors.paper },
-  wordmarkDot: { color: colors.red },
+  wordmark: { width: 108, height: 45 },
   eyebrow: { color: colors.muted, fontSize: 11, letterSpacing: 1.2, fontWeight: '800', textTransform: 'uppercase' },
-  button: { backgroundColor: colors.red, minHeight: 52, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.lg, borderWidth: 1, borderColor: colors.red },
+  button: { backgroundColor: colors.ink, minHeight: 52, borderRadius: 26, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.lg, borderWidth: 1, borderColor: colors.ink },
   buttonSecondary: { backgroundColor: 'transparent', borderColor: colors.ink },
-  buttonText: { color: colors.paper, fontWeight: '800', fontSize: 14, letterSpacing: 0.5, textTransform: 'uppercase' },
+  buttonText: { color: colors.paper, fontWeight: '800', fontSize: 14, letterSpacing: 0.5, textAlign: 'center', textTransform: 'uppercase' },
   buttonTextSecondary: { color: colors.ink },
   disabled: { opacity: 0.55 },
   pressed: { opacity: 0.78 },
-  notice: { padding: spacing.lg, borderWidth: 1, borderColor: colors.line, gap: spacing.sm, backgroundColor: colors.white },
+  notice: { padding: spacing.lg, borderRadius: 18, borderWidth: 1, borderColor: colors.line, gap: spacing.sm, backgroundColor: colors.surface },
   noticeTitle: { color: colors.ink, fontSize: 17, fontWeight: '800' },
   noticeBody: { color: colors.muted, fontSize: 14, lineHeight: 21 },
   sectionTitle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
