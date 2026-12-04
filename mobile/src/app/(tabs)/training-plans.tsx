@@ -1,0 +1,184 @@
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { ActionButton, AppScreen, Notice } from '@/components/common';
+import { getCurrentMember } from '@/lib/bookings';
+import { getApprovedWorkouts, getRunnerTraining, saveWorkoutCheckIn, type ApprovedWeek, type CheckIn, type RunnerPlan, type RunnerRequest, type Workout } from '@/lib/training';
+import { hasSupabaseConfig } from '@/lib/supabase';
+import { openReppdPath } from '@/lib/web';
+import { useAuth } from '@/providers/auth';
+import { colors, spacing } from '@/theme';
+
+const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const labels = { planned:'Not checked in', completed:'Completed', modified:'Modified', missed:'Missed' } as const;
+const requests = { pending:'Awaiting coach response', accepted:'Accepted', declined:'Declined', cancelled:'Cancelled' } as const;
+
+function CheckInForm({ workout, onSaved }: { workout: Workout; onSaved: (next: Workout) => void }) {
+  const [status, setStatus] = useState<CheckIn>(workout.status === 'planned' ? 'completed' : workout.status);
+  const [note, setNote] = useState(workout.runner_note || '');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ text: string; error: boolean }>();
+  return <View style={styles.stack}>
+    <Text style={styles.title}>Check in</Text>
+    <View accessibilityRole="radiogroup" accessibilityLabel="Workout status" style={styles.options}>
+      {(['completed','modified','missed'] as const).map(option => <Pressable key={option} accessibilityRole="radio"
+        accessibilityState={{ checked: status === option, disabled: busy }} disabled={busy} onPress={() => setStatus(option)}
+        style={[styles.option,status === option && styles.selected]}>
+        <Text style={[styles.copy,status === option && styles.selectedText]}>{labels[option]}</Text>
+      </Pressable>)}
+    </View>
+    <Text style={styles.copy}>Note for your coach</Text>
+    <TextInput accessibilityLabel="Note for your coach" multiline value={note} maxLength={1000}
+      editable={!busy} onChangeText={setNote} placeholder="How did it feel?" placeholderTextColor={colors.muted} style={styles.input} />
+    <ActionButton title="Save workout check-in" busy={busy} onPress={() => {
+      setBusy(true);
+      setResult(undefined);
+      void saveWorkoutCheckIn(workout, status, note).then(updated => {
+        onSaved(updated);
+        setResult({ text: 'Workout check-in saved.', error: false });
+      }).catch(() => setResult({ text: 'Could not save. Your note is still here. Please try again.', error: true })).finally(() => setBusy(false));
+    }} />
+    {result && <Text accessibilityLiveRegion="polite" accessibilityRole={result.error ? 'alert' : undefined}
+      style={result.error ? styles.error : styles.complete}>{result.text}</Text>}
+  </View>;
+}
+
+function PlanWorkouts({ plan }: { plan: RunnerPlan }) {
+  const [weeks, setWeeks] = useState<ApprovedWeek[]>([]);
+  const [week, setWeek] = useState<number | null>(null);
+  const [openWorkout, setOpenWorkout] = useState<string | null>(null);
+  const [phase, setPhase] = useState<'loading' | 'loaded' | 'error'>('loading');
+  const [retry, setRetry] = useState(0);
+  useFocusEffect(useCallback(() => {
+    let current = true;
+    setPhase('loading');
+    void getApprovedWorkouts(plan).then(data => {
+      if (!current) return;
+      setWeeks(data);
+      setWeek(previous => data.some(w => w.number === previous) ? previous :
+        (data.find(w => w.workouts.some(s => s.status === 'planned')) ?? data.at(-1))?.number ?? null);
+      setPhase('loaded');
+    }).catch(() => { if (current) setPhase('error'); });
+    return () => { current = false; };
+  }, [plan, retry]));
+
+  if (phase === 'loading') return <ActivityIndicator accessibilityLabel="Loading workouts" color={colors.ink} />;
+  if (phase === 'error') return <Notice title="Workouts unavailable" body="Check your connection and try again."
+    action={<ActionButton title="Try again" secondary onPress={() => setRetry(n => n+1)} />} />;
+  if (!weeks.length) return <Notice title="No approved weeks yet" body="Your workouts will appear here when your coach shares them." />;
+  const shown = weeks.find(w => w.number === week) ?? weeks[0];
+  return <View style={styles.stack}>
+    {plan.coach_notes ? <Notice title="Coach note" body={plan.coach_notes} /> : null}
+    <Text accessibilityRole="header" style={styles.section}>Approved weeks</Text>
+    <View style={styles.options}>
+      {weeks.map(w => <Pressable key={w.number} accessibilityRole="button" accessibilityState={{ selected: w.number === shown.number }}
+        style={[styles.option, w.number === shown.number && styles.selected]} onPress={() => { setWeek(w.number); setOpenWorkout(null); }}>
+        <Text style={[styles.copy, w.number === shown.number && styles.selectedText]}>Week {w.number}</Text>
+      </Pressable>)}
+    </View>
+    {!shown.workouts.length && <Text style={styles.copy}>No workouts in this week.</Text>}
+    {shown.workouts.map(workout => {
+      const open = openWorkout === workout.id;
+      return <View key={workout.id} style={styles.card}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} style={styles.workoutTitle}
+          onPress={() => setOpenWorkout(open ? null : workout.id)}>
+          <Text style={styles.copy}>{days[workout.day_of_week]} · {workout.time_of_day}</Text>
+          <Text style={styles.title}>{workout.title}</Text>
+          <Text style={styles.copy}>{labels[workout.status]}</Text>
+        </Pressable>
+        {open && <>
+          {workout.details ? <Text style={styles.copy}>{workout.details}</Text> : null}
+          {workout.coach_reply ? <Notice title="Coach reply" body={workout.coach_reply} /> : null}
+          <CheckInForm key={workout.id} workout={workout} onSaved={updated => setWeeks(items =>
+            items.map(w => ({ ...w, workouts: w.workouts.map(s => s.id === updated.id ? updated : s) })))} />
+        </>}
+      </View>;
+    })}
+  </View>;
+}
+
+function RunnerTraining({ userId }: { userId: string }) {
+  const router = useRouter();
+  const [planList, setPlans] = useState<RunnerPlan[]>([]);
+  const [requestList, setRequests] = useState<RunnerRequest[]>([]);
+  const [planId, setPlanId] = useState<string | null>(null);
+  const [phase, setPhase] = useState<'loading' | 'loaded' | 'error' | 'coach'>('loading');
+  const [retry, setRetry] = useState(0);
+  const [browserError, setBrowserError] = useState(false);
+  useFocusEffect(useCallback(() => {
+    let current = true;
+    setPhase('loading');
+    void (async () => {
+      const member = await getCurrentMember(userId);
+      if (!current) return;
+      if (member.error || !member.data) throw new Error('Account not found.');
+      if (member.data.role === 'athlete') { setPhase('coach'); return; }
+      if (member.data.role !== 'runner') throw new Error('Training not available for this account.');
+      const data = await getRunnerTraining(userId);
+      if (!current) return;
+      setPlans(data.plans);
+      setRequests(data.requests);
+      setPlanId(selected => data.plans.some(plan => plan.id === selected) ? selected : null);
+      setPhase('loaded');
+    })().catch(() => { if (current) setPhase('error'); });
+    return () => { current = false; };
+  }, [userId, retry]));
+  const plan = planList.find(p => p.id === planId);
+  if (phase === 'loading') return <ActivityIndicator accessibilityLabel="Loading training plans" color={colors.ink} />;
+  if (phase === 'error') return <Notice title="Training plans unavailable" body="Check your connection and try again."
+    action={<ActionButton title="Try again" secondary onPress={() => setRetry(n => n+1)} />} />;
+  if (phase === 'coach') return <Notice title="Coaching workspace" body={browserError ? 'Couldn’t open REPPD. Please try again.' : 'Build and share runner plans on the REPPD website.'}
+    action={<ActionButton title="Open coaching workspace" secondary onPress={() => {
+      setBrowserError(false);
+      void openReppdPath('/dashboard/athlete/plans').catch(() => setBrowserError(true));
+    }} />} />;
+  if (plan) return <View style={styles.stack}>
+    <ActionButton title="Back to plans" secondary onPress={() => setPlanId(null)} />
+    <Text accessibilityRole="header" style={styles.section}>{plan.title}</Text>
+    <PlanWorkouts key={plan.id} plan={plan} />
+  </View>;
+  return <View style={styles.stack}>
+    {planList.length === 0 ? <Notice title="No training plan yet" body="When a coach shares a plan, you’ll see it here."
+      action={<ActionButton title="Browse athletes" onPress={() => router.push('/')} />} /> :
+      planList.map(p => <Pressable key={p.id} accessibilityRole="button" onPress={() => setPlanId(p.id)} style={styles.card}>
+        <Text style={styles.title}>{p.title}</Text><Text style={styles.copy}>{p.duration_weeks} {p.duration_weeks === 1 ? 'week' : 'weeks'} · Open plan</Text>
+      </Pressable>)}
+    {requestList.length > 0 && <>
+      <Text accessibilityRole="header" style={styles.section}>Training requests</Text>
+      {requestList.map(r => <View key={r.id} style={styles.card}>
+        <Text style={styles.title}>{r.offer_name}</Text><Text style={styles.copy}>{r.athlete_name} · {requests[r.status] ?? 'Status unavailable'}</Text>
+      </View>)}
+    </>}
+  </View>;
+}
+
+export default function TrainingPlansScreen() {
+  const router = useRouter();
+  const { user, loading } = useAuth();
+  return <AppScreen>
+    <Text accessibilityRole="header" style={styles.heading}>Training Plans</Text>
+    {loading ? <ActivityIndicator accessibilityLabel="Loading account" color={colors.ink} /> :
+      !hasSupabaseConfig ? <Notice title="Training plans unavailable" body="This version isn’t connected to REPPD yet." /> :
+      user ? <RunnerTraining key={user.id} userId={user.id} /> :
+      <Notice title="Sign in to view your plans" body="See approved workouts and check in with your coach."
+        action={<ActionButton title="Log in" onPress={() => router.push('/login')} />} />}
+  </AppScreen>;
+}
+
+const styles = StyleSheet.create({
+  heading: { color: colors.ink, fontSize: 39, lineHeight: 43, fontWeight: '900', letterSpacing: -1.4 },
+  title: { color: colors.ink, fontSize: 20, lineHeight: 25, fontWeight: '800' },
+  section: { color: colors.ink, fontSize: 25, lineHeight: 30, fontWeight: '800' },
+  copy: { color: colors.muted, fontSize: 15, lineHeight: 22 },
+  complete: { color: colors.accent, fontSize: 14, lineHeight: 21 },
+  error: { color: colors.danger, fontSize: 14, lineHeight: 21 },
+  stack: { gap: spacing.md },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  option: { minHeight: 44, justifyContent:'center', paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: colors.line, borderRadius: 8 },
+  selected: { backgroundColor: colors.ink, borderColor: colors.ink },
+  selectedText: { color: colors.paper, fontWeight: '800' },
+  card: { gap: spacing.sm, padding: spacing.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14 },
+  workoutTitle: { gap: spacing.xs, minHeight: 44 },
+  input: { color: colors.ink, backgroundColor: colors.paper, borderColor: colors.line, borderWidth: 1, borderRadius: 8,
+    minHeight: 90, padding: spacing.sm, fontSize: 16, lineHeight: 22, textAlignVertical: 'top' },
+});
