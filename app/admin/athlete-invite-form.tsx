@@ -30,7 +30,7 @@ export function AthleteInviteForm() {
       </fieldset>
       {state.error && <p role="alert">{state.error}</p>}
     </form>
-    {state.link && <div>
+    {!pending && state.link && <div>
       <p role="status">Link ready. Copy and send it privately. It expires in 7 days.</p>
       <label>Private invitation link
         <input ref={result} value={state.link} readOnly onFocus={event => event.currentTarget.select()} />
