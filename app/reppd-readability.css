@@ -44,7 +44,10 @@
     min-height: 44px;
     padding: 4px 2px;
     color: #ddd;
-    font: 700 clamp(.6875rem, 3vw, .875rem)/1.15 "Helvetica Neue", Helvetica, Arial, sans-serif;
+    /* Keep the secondary navigation face inherited from the shared header. */
+    font-size: clamp(.6875rem, 3vw, .875rem);
+    font-weight: 700;
+    line-height: 1.15;
     text-transform: none;
     white-space: normal;
   }
