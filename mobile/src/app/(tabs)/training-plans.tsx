@@ -5,7 +5,7 @@ import { ActionButton, AppScreen, Notice } from '@/components/common';
 import { getCurrentMember } from '@/lib/bookings';
 import { checkInValues, getApprovedWorkouts, getRunnerTraining, saveWorkoutCheckIn, type ApprovedWeek, type CheckIn, type RunnerPlan, type RunnerRequest, type Workout } from '@/lib/training';
 import { hasSupabaseConfig } from '@/lib/supabase';
-import { openReppdPath } from '@/lib/web';
+import { CoachTraining } from '@/components/coach-training';
 import { useAuth } from '@/providers/auth';
 import { colors, spacing } from '@/theme';
 
@@ -122,7 +122,6 @@ function RunnerTraining({ userId }: { userId: string }) {
   const [planId, setPlanId] = useState<string | null>(null);
   const [phase, setPhase] = useState<'loading' | 'loaded' | 'error' | 'coach'>('loading');
   const [retry, setRetry] = useState(0);
-  const [browserError, setBrowserError] = useState(false);
   useFocusEffect(useCallback(() => {
     let current = true;
     setPhase('loading');
@@ -145,11 +144,7 @@ function RunnerTraining({ userId }: { userId: string }) {
   if (phase === 'loading') return <ActivityIndicator accessibilityLabel="Loading training plans" color={colors.ink} />;
   if (phase === 'error') return <Notice title="Training plans unavailable" body="Check your connection and try again."
     action={<ActionButton title="Try again" secondary onPress={() => setRetry(n => n+1)} />} />;
-  if (phase === 'coach') return <Notice title="Coaching workspace" body={browserError ? 'Couldn’t open REPPD. Please try again.' : 'Build and share runner plans on the REPPD website.'}
-    action={<ActionButton title="Open coaching workspace" secondary onPress={() => {
-      setBrowserError(false);
-      void openReppdPath('/dashboard/athlete/plans').catch(() => setBrowserError(true));
-    }} />} />;
+  if (phase === 'coach') return <CoachTraining userId={userId} />;
   if (plan) return <View style={styles.stack}>
     <ActionButton title="Back to plans" secondary onPress={() => setPlanId(null)} />
     <Text accessibilityRole="header" style={styles.section}>{plan.title}</Text>

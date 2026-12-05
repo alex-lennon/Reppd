@@ -1,6 +1,6 @@
 # Live web → iPhone parity
 
-Reference: www.reppd.xyz at `32b5d9e65eb72ff83d43ace4137f915e314baa1e`, verified December 5 Eastern. This is a development checklist, not a claim about an installed build. **Fixture** = verified in an isolated browser rendering of React Native screens, not signed iOS. **Partial** = some native behavior; list the test or gap. **Web** = an explicit handoff, not native parity. **Missing** = no equivalent confirmed.
+Reference: www.reppd.xyz at `8ed9ddcc06fb0e6977a27eac87bfe7df16d2c01d`, verified December 5 Eastern (includes coach check-in inbox and restored secondary header font). This is a development checklist, not a claim about an installed build. **Fixture** = verified in an isolated browser rendering of React Native screens, not signed iOS. **Partial** = some native behavior; list the test or gap. **Web** = an explicit handoff, not native parity. **Missing** = no equivalent confirmed.
 
 | Live website surface | App state | Remaining parity or verification |
 | --- | --- | --- |
@@ -13,9 +13,9 @@ Reference: www.reppd.xyz at `32b5d9e65eb72ff83d43ace4137f915e314baa1e`, verified
 | Call transcription consent, summary and exports | Missing in app | Existing mobile consent/token routes need scoped parity checks; native media/consent/summary not yet verified. |
 | Runner active Training Plans and request statuses | Fixture | Native exact request creation, cancellation and signed device testing remain. |
 | Approved workouts, status, note, metrics and coach reply | Native, fixture | Verify existing mobile test schema matches live privacy rules; test actual persistence and network failure on iPhone. |
-| Coach offer setup (multiple fixed choices, monthly setup), accept/decline and linked draft | Web | Native builder and same accepted-request behavior still needed; avoid copying privileged web mutations into the client. |
+| Coach offer setup (multiple fixed choices, monthly setup), accept/decline and linked draft | Partial / Web | Native read-only requests and plan lists; offer setup, decisions, and draft creation stay on web. |
 | Coach templates and AM/PM builder, Edit/Continue draft, copy empty week | Web | Implement and check native saved drafts/templates with revision protection and exact offer linkage. |
-| Coach previews and approves weeks, email delivery, check-ins, workout replies and general notes | Web | Reuse existing preview and safe email semantics; no native preview or sending yet. |
+| Coach previews and approves weeks, email delivery, check-ins, workout replies and general notes | Partial / Web | Active-plan check-in queue and past replies are native read-only. Editing replies, full cross-plan inbox, previews, sending, and general notes remain web-only. |
 | Sign up, verify, complete profile, sign in/reset/update, sign out | Partial | Existing email auth; validate all callbacks, error recovery and provider parity on real iPhone. |
 | User settings/profile, change email, runner preferences, auth/privacy | Partial / Web | Native account, reset, and privacy link; preference editing and email changes not verified natively. |
 | Permanently delete account | Native screen + existing authenticated endpoint | Explicit typed confirmation; fixture only. Real disposable-user retention/deletion QA is a gate. |

@@ -23,7 +23,7 @@ const cards = [
 ];
 const workout = (id,week,title) => ({id:uuid(id),plan_id:plan.id,week_number:week,day_of_week:0,time_of_day:"AM",title,details:"Easy running, 20 min.",status:"planned",runner_note:"",actual_distance_km:8,actual_duration_minutes:35,actual_pace:"4:22/km",coach_reply:week===1?"Good progress.":""});
 let first;
-let requestSeen, approvalFilter, patches, failFirstSave, mode, deletes = 0;
+let requestSeen, approvalFilter, patches, failFirstSave, mode, failCoachLoad = false, deletes = 0;
 const athleteId = uuid(2), offerKey = uuid(90);
 const second=workout(62,2,"Unapproved workout");
 const fourth=workout(64,4,"Week four strides");
@@ -44,6 +44,7 @@ const app = http.createServer(async(req,res)=>{
     }
     if (/^\/bookings\/[^/]+\/(manage|calendar)$/.test(url.pathname) || url.pathname === "/login" && url.searchParams.has("next"))
       return json({ fixture: true });
+    if(url.pathname === "/dashboard/athlete/plans") return json({fixture:true});
     if(url.pathname === "/fixture-athlete/training") return json({offer:url.searchParams.get("offer")});
     if(url.pathname.startsWith("/rest/")){
       if(name==="athlete_profiles") {
@@ -83,11 +84,21 @@ const app = http.createServer(async(req,res)=>{
         return json(mode==="empty"?[]:cards);
       }
       if(name==="training_plans"){
+        if(mode==="coach") {
+          assert.equal(url.searchParams.get("coach_id"),"eq."+user.id);
+          assert.equal(url.searchParams.get("status"),"in.(active,draft,template)");
+          if (failCoachLoad) return json({code:"FIXTURE",message:"Isolated retry"},400);
+          return json([{...plan,coach_id:user.id,runner_id:athleteId,status:"active"},{...plan,id:uuid(81),title:"Next block draft",coach_id:user.id,status:"draft"},{...plan,id:uuid(82),title:"Private other coach plan",coach_id:athleteId,status:"active"}]);
+        }
         assert.equal(url.searchParams.get("runner_id"),"eq."+user.id);
         assert.equal(url.searchParams.get("status"),"eq.active");
         return json(mode==="empty"?[]:[plan]);
       }
       if(name==="training_plan_requests"){
+        if(mode==="coach") {
+          assert.equal(url.searchParams.get("athlete_id"),"eq."+user.id);
+          return json([{id:uuid(30),athlete_id:user.id,runner_name:"Fixture Runner",offer_name:"Autumn training",runner_note:"Help with easy runs.",duration_weeks:4,status:"pending"},{id:uuid(31),athlete_id:athleteId,offer_name:"Private other request",status:"pending"}]);
+        }
         if (url.searchParams.has("offer_key")) return json(null);
         return json(mode==="empty"?[]:[{id:uuid(25),athlete_name:"Fixture Athlete",offer_name:"Half marathon plan",status:"pending"}]);
       }
@@ -112,6 +123,10 @@ const app = http.createServer(async(req,res)=>{
           return json(first);
         }
         approvalFilter=url.searchParams.get("week_number");
+        if(mode==="coach") {
+          assert.equal(approvalFilter,"in.(1,4)");
+          return json([{...first,title:"Past checked run",coach_reply:"Nice work.",status:"completed"},{...second,title:"Unapproved private workout",status:"completed"},{...fourth,title:"Logged strides",status:"modified",runner_note:"Added one rep",actual_distance_km:0},{...fourth,id:uuid(75),title:"Unlogged session",runner_note:"",actual_distance_km:null,actual_duration_minutes:null,actual_pace:"",coach_reply:""}]);
+        }
         return json([first,second,fourth]);
       }
       throw Error("Unexpected API request "+url.pathname);
@@ -223,8 +238,32 @@ const app = http.createServer(async(req,res)=>{
     await ep.getByRole("tab",{name:/Training Plans/}).click();
     await ep.getByText("No training plan yet",{exact:true}).waitFor();await empty.close();
     mode="coach";
-    const coach=await context(390);const cp=await coach.newPage();await cp.goto(origin+"/training-plans");
-    await cp.getByText("Coaching workspace",{exact:true}).waitFor();await coach.close();
+    for (const width of [320,390]) {
+      failCoachLoad=true;
+      const coach=await context(width);const cp=await coach.newPage();cp.setDefaultTimeout(9000);await cp.goto(origin+"/training-plans");
+      cp.on("pageerror",e=>failures.push(e));
+      await cp.getByText("Coaching workspace unavailable",{exact:true}).waitFor();
+      failCoachLoad=false;
+      await cp.getByRole("button",{name:"Try again"}).click();
+      await cp.getByText("Autumn training",{exact:true}).waitFor();
+      await cp.getByText("Help with easy runs.",{exact:true}).waitFor();
+      assert.equal(await cp.getByText("Private other request",{exact:true}).count(),0);
+      assert.equal(await cp.getByText("Private other coach plan",{exact:true}).count(),0);
+      const [requestPopup]=await Promise.all([cp.waitForEvent("popup"),cp.getByRole("button",{name:"Manage requests on website"}).click()]);
+      await requestPopup.waitForURL(origin+"/dashboard/athlete/plans#training-requests");await requestPopup.close();
+      await cp.getByRole("button",{name:/10K build/}).click();
+      await cp.getByText("Logged strides",{exact:true}).waitFor();
+      await cp.getByText(/Runner note: Added one rep/).waitFor();
+      assert.equal(await cp.getByText("Unapproved private workout",{exact:true}).count(),0);
+      assert.equal(await cp.getByText("Unlogged session",{exact:true}).count(),0);
+      await cp.getByRole("button",{name:/Past replies/}).click();
+      await cp.getByText("Your reply: Nice work.",{exact:true}).waitFor();
+      const [replyPopup]=await Promise.all([cp.waitForEvent("popup"),cp.getByRole("button",{name:"Write replies on website"}).click()]);
+      await replyPopup.waitForURL(origin+"/dashboard/athlete/plans#check-ins");await replyPopup.close();
+      assert.equal(await cp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      await coach.close();
+      console.log(`PASS ${width}px: native coach workspace, recovery, scoped requests and approved check-ins, exact web handoffs`);
+    }
     const guest=await context(390,false);const gp=await guest.newPage();await gp.goto(origin+"/calls");
     await gp.getByText("Sign in to view your calls",{exact:true}).waitFor();
     await gp.getByRole("tab",{name:/Training Plans/}).click();
