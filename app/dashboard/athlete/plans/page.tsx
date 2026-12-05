@@ -2,11 +2,13 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { requireAccount } from "@/lib/account";
 import { AccountForm } from "@/components/account-form";
-import { saveCoachReply, saveGeneralCoachNote, savePlan } from "./actions";
+import { saveGeneralCoachNote, savePlan } from "./actions";
 import { TrainingPlanRequests } from "@/components/training-plan-requests";
 import { TrainingWeekPreview } from "@/components/training-week-preview";
 import { buildTrainingWeekPreview } from "@/lib/training-week-preview";
 import { uuidPattern } from "@/lib/training-offers";
+import { CoachCheckInWorkout, type CoachCheckIn } from "@/components/coach-check-in-workout";
+import { organiseCheckIns } from "@/lib/training-check-ins";
 import { TrainingPlanBuilder } from "@/components/training-plan-builder";
 import styles from "../../dashboard.module.css";
 
@@ -92,14 +94,32 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
       startsOn: requestedDraft.starts_on, supportDays: requestedDraft.support_days, sessions: draftSessions.data ?? [] },
   } : request ? { runnerId: request.runner_id, weeks: request.duration_weeks ?? undefined, request: { id: request.id, name: request.offer_name } } : undefined;
   const activePlans = (plans ?? []).filter(plan => plan.status === "active");
-  const activeSections = await Promise.all(activePlans.map(async plan => ({
-    plan,
-    sessions: (await client.from("training_plan_sessions").select("id,week_number,day_of_week,time_of_day,title,status,runner_note,actual_distance_km,actual_duration_minutes,actual_pace,coach_reply").eq("plan_id", plan.id).order("week_number").order("day_of_week")).data ?? [],
-  })));
-  const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const activeSections = await Promise.all(activePlans.map(async plan => {
+    const rows = await client.from("training_plan_sessions")
+      .select("id,week_number,day_of_week,time_of_day,title,status,runner_note,actual_distance_km,actual_duration_minutes,actual_pace,coach_reply")
+      .eq("plan_id", plan.id).order("week_number").order("day_of_week").order("time_of_day")
+      .returns<CoachCheckIn[]>();
+    const approvedWeeks = new Set((sentWeeks ?? []).filter(week => week.plan_id === plan.id).map(week => week.week_number));
+    return { plan, failed: !!rows.error, ...organiseCheckIns(rows.data ?? [], approvedWeeks) };
+  }));
+  const replyCount = activeSections.reduce((count, entry) => count + entry.awaiting.length, 0);
+  const inboxIncomplete = Boolean(error || approvalError || activeSections.some(entry => entry.failed));
   return <div className={`${styles.page} ${styles.trainingPlansPage}`}>
     <header><div><p>ATHLETE WORKSPACE / COACHING</p><h1>Training plans</h1><p>Manage runner plans, review progress and send each week when it is ready.</p></div><div className="app-actions"><Link href="/dashboard/athlete/plans/setup" className="button dark">Plan settings</Link><Link href="/dashboard/athlete" className="button light">Back to workspace</Link></div></header>
     {error && <p role="alert">Training plans could not be loaded.</p>}
+    {activePlans.length > 0 && <div className={styles.grid}>
+      <section id="check-ins" aria-labelledby="check-ins-title" className={styles.checkInInbox}>
+        <h2 id="check-ins-title">Check-ins to reply to{replyCount ? ` (${replyCount})` : ""}</h2>
+        {inboxIncomplete && <p role="alert">Some check-ins could not be loaded. Refresh to try again.</p>}
+        {!replyCount && !inboxIncomplete && <p>You’re caught up. New runner check-ins will appear here.</p>}
+        {activeSections.filter(entry => entry.awaiting.length > 0).map(({ plan, awaiting }) => <div key={plan.id}>
+          <h3>{plan.title}</h3>
+          {plan.runner_id && runnerOptions.has(plan.runner_id) && <p>{runnerOptions.get(plan.runner_id)?.name}</p>}
+          {awaiting.map(workout => <CoachCheckInWorkout key={workout.id} workout={workout} />)}
+          <Link href={`#plan-${plan.id}`}>View plan and past replies</Link>
+        </div>)}
+      </section>
+    </div>}
     <TrainingPlanRequests requests={requestPlans} view="athlete" />
     {params.request && !request && <p role="alert">This training request could not be opened.</p>}
     {params.draft && !initialPlan?.draft && <p role="alert">This draft could not be opened for editing.</p>}
@@ -108,7 +128,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
     <div className={styles.grid}>
       <section><h2>Saved templates ({templates.length})</h2><p>Reusable plans are kept here so you can import one when creating a runner’s plan.</p>{templates.length ? templates.map(plan => <p key={plan.id}><strong>{plan.title}</strong> · {plan.duration_weeks} weeks · template</p>) : <p>No saved templates yet. Create one in plan setup.</p>}</section>
       <section id="runner-drafts"><h2>Runner drafts ({drafts.length})</h2><p>Drafts stay private until you approve and email week one.</p>{params.saved === "draft" && <p role="status">Draft updated.</p>}{drafts.length ? drafts.map(plan => <div key={plan.id} id={`plan-${plan.id}`}><p><strong>{plan.title}</strong> · {plan.duration_weeks} weeks</p>{editable(plan) ? <><Link className="button light" href={`/dashboard/athlete/plans?draft=${plan.id}#plan-builder`}>Edit draft</Link><Link className="button dark" href={previewHref(plan.id, 1)}>Preview week 1</Link></> : <p>Week one is awaiting delivery confirmation. If this doesn’t clear, contact support before sending again.</p>}</div>) : <p>No drafts waiting for approval.</p>}</section>
-      {activeSections.map(({ plan, sessions }) => <section key={plan.id} id={`plan-${plan.id}`}>
+      {activeSections.map(({ plan, awaiting, history, failed }) => <section key={plan.id} id={`plan-${plan.id}`}>
         <p className="eyebrow">ACTIVE RUNNER PLAN · {plan.duration_weeks} WEEKS</p><h2>{plan.title}</h2>
         <h3>Weekly plan emails</h3>{Array.from({ length: plan.duration_weeks }, (_, i) => i + 1).map(week => {
           const sent = sentWeeks?.some(item => item.plan_id === plan.id && item.week_number === week);
@@ -116,7 +136,14 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
           return <div key={week}><p>Week {week} · {sent ? "email sent" : pending ? "awaiting delivery confirmation" : "ready for your approval"}</p>{pending && !sent && <p>If this doesn’t clear, contact support before sending again.</p>}{!sent && !pending && <Link className="button dark" href={previewHref(plan.id, week)}>Preview week {week}</Link>}</div>;
         })}
         <h3>General note</h3><AccountForm action={saveGeneralCoachNote} submit="Save general note"><input type="hidden" name="plan_id" value={plan.id}/><label>Note for the runner<textarea name="coach_notes" defaultValue={plan.coach_notes} maxLength={2000} rows={3} placeholder="A message about the plan overall…"/></label></AccountForm>
-        <h3>Runner check-ins</h3>{sessions.length ? sessions.map(s => <div key={s.id}><p><strong>Week {s.week_number} · {days[s.day_of_week]} · {s.time_of_day}</strong>: {s.title} · {s.status}</p>{(s.actual_distance_km || s.actual_duration_minutes || s.actual_pace) && <p>Runner logged: {[s.actual_distance_km && (s.actual_distance_km + " km"), s.actual_duration_minutes && (s.actual_duration_minutes + " min"), s.actual_pace].filter(Boolean).join(" · ")}</p>}{s.runner_note && <p>Runner note: {s.runner_note}</p>}<p>Coach reply: {s.coach_reply || "No reply yet"}</p><AccountForm action={saveCoachReply} submit="Save workout reply"><input type="hidden" name="session_id" value={s.id}/><label>Reply<textarea name="coach_reply" defaultValue={s.coach_reply} maxLength={1000} rows={2}/></label></AccountForm></div>) : <p>No runner check-ins yet.</p>}
+        <h3>Runner check-ins</h3>
+        {failed ? <p role="alert">Check-ins for this plan could not be loaded.</p> : <>
+          {awaiting.length > 0 && <Link href="#check-ins">{awaiting.length} awaiting a reply ↑</Link>}
+          {history.length > 0 ? <details className={styles.checkInHistory}>
+            <summary>Past workout replies ({history.length})</summary>
+            {history.map(workout => <CoachCheckInWorkout key={workout.id} workout={workout} />)}
+          </details> : <p>No past workout replies yet.</p>}
+        </>}
       </section>)}
       {!activePlans.length && <section><h2>No active plans yet</h2><p>Once you approve a runner’s first week, their plan will appear here.</p><Link href="/dashboard/athlete/plans#plan-builder" className="button light">Create a plan</Link></section>}
     </div>

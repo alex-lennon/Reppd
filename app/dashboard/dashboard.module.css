@@ -250,3 +250,26 @@
     justify-content: center;
   }
 }
+
+.checkInInbox {
+  grid-column: 1 / -1;
+  scroll-margin-top: 100px;
+}
+
+.checkInWorkout {
+  padding: 14px 0;
+  border-top: 1px solid rgba(255, 255, 255, .2);
+}
+
+.checkInNote {
+  white-space: pre-wrap;
+}
+
+.checkInHistory {
+  margin-top: 14px;
+}
+
+.checkInHistory summary {
+  cursor: pointer;
+  padding-block: 10px;
+}
