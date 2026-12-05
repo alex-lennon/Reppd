@@ -21,6 +21,7 @@ export default function RootLayout() {
         <Stack.Screen name="athletes/training/[id]" />
         <Stack.Screen name="session/[id]" />
         <Stack.Screen name="payment/[id]" />
+        <Stack.Screen name="booking/[id]" />
       </Stack>
     </AuthProvider>
   );

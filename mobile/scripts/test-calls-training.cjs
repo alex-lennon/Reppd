@@ -42,6 +42,8 @@ const app = http.createServer(async(req,res)=>{
       deletes++;
       return deletes===1 ? json({error:"Fixture service unavailable"},503) : json({deleted:true});
     }
+    if (/^\/bookings\/[^/]+\/(manage|calendar)$/.test(url.pathname) || url.pathname === "/login" && url.searchParams.has("next"))
+      return json({ fixture: true });
     if(url.pathname === "/fixture-athlete/training") return json({offer:url.searchParams.get("offer")});
     if(url.pathname.startsWith("/rest/")){
       if(name==="athlete_profiles") {
@@ -60,6 +62,24 @@ const app = http.createServer(async(req,res)=>{
       }
       if(name==="bookings"){
         requestSeen=url.searchParams;
+        assert.equal(req.method, "GET");
+        const id = url.searchParams.get("id");
+        if (id) {
+          assert.match(url.searchParams.get("or"), /runner_id.*athlete_id/);
+          const data = cards.find(card => card.id === id.slice(3));
+          // Intentionally return an unrelated participant row to assert that the
+          // app rejects it, independent of the production server's participant rules.
+          if (!data) return json(null);
+          return json({...data, created_at:date(-120), notes:data.id === uuid(56) ? "Other booking private notes" : "Discuss race pacing.",
+            reschedule_starts_at: data.id === uuid(51) ? date(40) : null,
+            reschedule_requested_by:data.id === uuid(51) ? athleteId : null,
+            refunded_amount_pence:data.id === uuid(54) ? 2500 : null,
+            payment_status:data.id === uuid(54) ? "refunded" : data.payment_status});
+        }
+        if (url.searchParams.has("runner_id")) {
+          assert.equal(url.searchParams.get("runner_id"), "eq."+user.id);
+          return json(cards.filter(card => card.runner_id === user.id));
+        }
         return json(mode==="empty"?[]:cards);
       }
       if(name==="training_plans"){
@@ -101,6 +121,7 @@ const app = http.createServer(async(req,res)=>{
     if (!file.startsWith(root+path.sep) && file!==root) return json({error:"Not found"},404);
     if(!fs.existsSync(file)||!fs.statSync(file).isFile()){
       if(fs.existsSync(file+".html"))file+=".html";
+      else if (/^\/booking\/[^/]+$/.test(url.pathname)) file=path.join(root,"booking","[id].html");
       else file=path.join(root,"index.html");
     }
     const type={".html":"text/html",".js":"text/javascript",".css":"text/css",".jpg":"image/jpeg",".png":"image/png"}[path.extname(file)]??"application/octet-stream";
@@ -137,6 +158,34 @@ const app = http.createServer(async(req,res)=>{
       await popup.waitForURL(origin+"/video/"+uuid(51));await popup.close();
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
 
+      await page.getByRole("tab",{name:/Bookings/}).click();
+      await page.getByText("Sessions you booked",{exact:true}).waitFor();
+      await page.getByText("Race planning",{exact:true}).locator("..").getByRole("button",{name:"Booking details"}).click();
+      await page.waitForURL(origin+"/booking/"+uuid(51));
+      await page.getByText("With Fixture Athlete",{exact:true}).filter({visible:true}).waitFor();
+      await page.getByText(/Estimated refund if you cancel now: £25.00/).waitFor();
+      await page.getByText(/A new time has been proposed/).waitFor();
+      await page.getByText("Discuss race pacing.").waitFor();
+      assert.equal(await page.getByRole("button",{name:"Join private video call"}).count(),1);
+      const [managePopup]=await Promise.all([page.waitForEvent("popup"),page.getByRole("button",{name:"Reschedule or cancel on website"}).click()]);
+      await managePopup.waitForURL(origin+"/bookings/"+uuid(51)+"/manage");await managePopup.close();
+      const [loginPopup]=await Promise.all([page.waitForEvent("popup"),page.getByRole("button",{name:"Log in to web bookings"}).click()]);
+      await loginPopup.waitForURL(url=>url.pathname==="/login"&&url.searchParams.get("next")==="/bookings");await loginPopup.close();
+      const [calendarPopup]=await Promise.all([page.waitForEvent("popup"),page.getByRole("button",{name:"Add to calendar on website"}).click()]);
+      await calendarPopup.waitForURL(origin+"/bookings/"+uuid(51)+"/calendar");await calendarPopup.close();
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      await page.getByRole("button",{name:"Back to bookings"}).click();
+      await page.getByText("Cancelled call",{exact:true}).locator("..").getByRole("button",{name:"Booking details"}).click();
+      await page.getByText("Refund issued: £25.00",{exact:true}).waitFor();
+      assert.equal(await page.getByRole("button",{name:/Cancel on website/}).count(),0);
+      await page.goto(origin+"/booking/"+uuid(56));
+      await page.getByText("Booking not available",{exact:true}).waitFor();
+      assert.equal(await page.getByText("Other booking private notes",{exact:true}).count(),0);
+      await page.goto(origin+"/booking/"+uuid(52));
+      await page.getByText("£0.00 · Free session. No payment required.",{exact:true}).waitFor();
+      assert.equal(await page.getByRole("button",{name:"Join private video call"}).count(),0);
+      assert.equal(await page.getByRole("button",{name:"Cancel on website"}).count(),1);
+      await page.getByRole("button",{name:"Back to bookings"}).click();
       await page.getByRole("tab",{name:/Training Plans/}).click();
       await page.getByText("Awaiting coach response",{exact:false}).waitFor();
       await page.getByRole("button",{name:/10K build/}).click();
@@ -166,7 +215,7 @@ const app = http.createServer(async(req,res)=>{
       await page.getByRole("button",{name:"Week 4"}).click();
       await page.getByRole("button",{name:/Week four strides/}).waitFor();
       await ctx.close();
-      console.log(`PASS ${width}px: native screens render in phone harness; settled Calls, join handoff, approved weeks, check-in retry, no overflow`);
+      console.log(`PASS ${width}px: native screens render in phone harness; settled Calls, private booking detail, exact management/calendar handoffs, approved weeks, check-in retry, no overflow`);
     }
     mode="empty";
     const empty=await context(390);const ep=await empty.newPage();await ep.goto(origin+"/calls");
@@ -179,7 +228,9 @@ const app = http.createServer(async(req,res)=>{
     const guest=await context(390,false);const gp=await guest.newPage();await gp.goto(origin+"/calls");
     await gp.getByText("Sign in to view your calls",{exact:true}).waitFor();
     await gp.getByRole("tab",{name:/Training Plans/}).click();
-    await gp.getByText("Sign in to view your plans",{exact:true}).waitFor(); await guest.close();
+    await gp.getByText("Sign in to view your plans",{exact:true}).waitFor();
+    await gp.goto(origin+"/booking/"+uuid(51));
+    await gp.getByText("Sign in to view this booking",{exact:true}).waitFor(); await guest.close();
     mode="runner";
     const extras=await context(390);const xp=await extras.newPage();xp.setDefaultTimeout(9000);
     await xp.goto(origin+"/athletes/"+athleteId);

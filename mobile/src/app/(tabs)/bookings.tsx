@@ -7,7 +7,6 @@ import { useAuth } from '@/providers/auth';
 import { hasSupabaseConfig } from '@/lib/supabase';
 import { getBookings, getCurrentMember, type BookingPerspective, type BookingRecord } from '@/lib/bookings';
 import type { Member } from '@/lib/types';
-import { openReppdPath } from '@/lib/web';
 import { colors, spacing } from '@/theme';
 
 export default function BookingsScreen() {
@@ -49,7 +48,7 @@ export default function BookingsScreen() {
       <Pressable onPress={() => setPerspective('athlete')} style={[styles.switch, perspective === 'athlete' && styles.selected]}><Text style={[styles.switchText, perspective === 'athlete' && styles.selectedText]}>BOOKED WITH YOU</Text></Pressable>
     </View>}
     <SectionTitle title={perspective === 'athlete' ? 'Sessions you host' : 'Sessions you booked'} right={<Pressable onPress={() => void load()}><Text style={styles.refresh}>REFRESH</Text></Pressable>} />
-    {loading ? <ActivityIndicator color={colors.accent} /> : error ? <Notice title="Bookings unavailable" body={error} action={<ActionButton title="Try again" secondary onPress={() => void load()} />} /> : bookings.length === 0 ? <Notice title="Nothing booked yet" body={perspective === 'athlete' ? 'New bookings with you will appear here.' : 'Find an athlete and book a time that works for you.'} action={perspective === 'runner' ? <ActionButton title="Browse athletes" onPress={() => router.push('/')} /> : undefined} /> : <View style={styles.list}>{bookings.map((booking) => <BookingCard key={booking.id} booking={booking} perspective={perspective} onPayment={() => router.push(`/payment/${booking.id}`)} onManage={() => void openReppdPath('/dashboard')} onVideo={() => void openReppdPath(`/video/${booking.id}`)} />)}</View>}
+    {loading ? <ActivityIndicator color={colors.accent} /> : error ? <Notice title="Bookings unavailable" body={error} action={<ActionButton title="Try again" secondary onPress={() => void load()} />} /> : bookings.length === 0 ? <Notice title="Nothing booked yet" body={perspective === 'athlete' ? 'New bookings with you will appear here.' : 'Find an athlete and book a time that works for you.'} action={perspective === 'runner' ? <ActionButton title="Browse athletes" onPress={() => router.push('/')} /> : undefined} /> : <View style={styles.list}>{bookings.map((booking) => <BookingCard key={booking.id} booking={booking} perspective={perspective} onPayment={() => router.push(`/payment/${booking.id}`)} onManage={() => router.push(`/booking/${booking.id}`)} />)}</View>}
   </AppScreen>;
 }
 

@@ -9,6 +9,43 @@ export type BookingRecord = Booking & {
   price_pence: number;
 };
 
+export type BookingDetail = BookingRecord & {
+  created_at: string;
+  reschedule_starts_at: string | null;
+  reschedule_requested_by: string | null;
+  refunded_amount_pence: number | null;
+  notes: string | null;
+  summary_status: string | null;
+};
+
+export const bookingIdPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+export async function getBookingDetail(userId: string, bookingId: string) {
+  if (!bookingIdPattern.test(bookingId) || !bookingIdPattern.test(userId)) return { data: null, error: null };
+  const result = await supabase
+    .from('bookings')
+    .select('id,starts_at,ends_at,status,payment_status,athlete_id,runner_id,athlete_name,runner_name,title,price_pence,created_at,reschedule_starts_at,reschedule_requested_by,refunded_amount_pence,notes,summary_status')
+    .eq('id', bookingId)
+    .or(`runner_id.eq.${userId},athlete_id.eq.${userId}`)
+    .maybeSingle<BookingDetail>();
+  // Keep the detail private even if an upstream response unexpectedly includes another row.
+  if (!result.data || result.data.id !== bookingId || (result.data.runner_id !== userId && result.data.athlete_id !== userId))
+    return { data: null, error: result.error };
+  return result;
+}
+
+export function bookingPaymentMessage(status: string, bookingStatus: string) {
+  switch (status) {
+    case 'not_required': return 'Free session. No payment required.';
+    case 'paid': return ['cancelled', 'declined'].includes(bookingStatus) ? 'Payment received. Refund status is being checked.' : 'Payment received.';
+    case 'refund_pending': return 'Refund in progress.';
+    case 'refunded': return 'Payment refunded.';
+    case 'refund_failed': return 'Refund failed. Contact REPPD support.';
+    case 'failed': return 'Payment was not completed. No payment was taken.';
+    default: return ['cancelled', 'declined'].includes(bookingStatus) ? 'No payment was taken.' : 'Payment not completed.';
+  }
+}
+
 export async function getCurrentMember(userId: string) {
   return supabase
     .from('members')
