@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useMemo, useState } from "react";
+import { copyTrainingWeek } from "@/lib/training-week-copy";
 import type { FormResult } from "@/app/auth/actions";
 import styles from "./training-plan-builder.module.css";
 
@@ -14,10 +15,16 @@ export function TrainingPlanBuilder({ savePlan, templates, runners, defaultWeeks
   const draft = initialPlan?.draft;
   const request = initialPlan?.request;
   const [week,setWeek]=useState(1); const [weeks,setWeeks]=useState(initialPlan?.weeks ?? defaultWeeks); const [title,setTitle]=useState(draft?.title ?? request?.name ?? ""); const [runner,setRunner]=useState(initialPlan?.runnerId ?? ""); const [supportDays,setSupportDays]=useState(draft?.supportDays ?? 28); const [startsOn,setStartsOn]=useState(draft?.startsOn ?? nextMonday); const [sessions,setSessions]=useState<Session[]>(draft?.sessions ?? []);
+  const [copyFrom, setCopyFrom] = useState(0);
+  const [copyMessage, setCopyMessage] = useState("");
+  const sourceWeeks = [...new Set(sessions.filter(s => s.week_number !== week && s.week_number >= 1
+    && s.week_number <= weeks && s.title.trim()).map(s => s.week_number))].sort((a,b) => a-b);
+  const canCopy = week >= 1 && week <= weeks && sourceWeeks.length > 0 && !sessions.some(s => s.week_number === week);
+  const moveWeek = (next: number) => { setWeek(next); setCopyFrom(0); setCopyMessage(""); };
   const payload=useMemo(()=>JSON.stringify(sessions),[sessions]);
   function addSlot(day:number,time:"AM"|"PM") { if(sessions.some(s=>s.week_number===week&&s.day_of_week===day&&s.time_of_day===time)) return; setSessions(prev=>[...prev,{week_number:week,day_of_week:day,time_of_day:time,title:"",details:""}]); }
   function edit(index:number,key:"title"|"details",value:string) { setSessions(prev=>prev.map((s,i)=>i===index?{...s,[key]:value}:s)); }
-  function importPlan(id:string) { const t=templates.find(x=>x.id===id); if(!t)return; setTitle(`${t.title} (copy)`); setWeeks(t.duration_weeks); setSessions(t.sessions.map(s=>({...s}))); setWeek(1); }
+  function importPlan(id:string) { const t=templates.find(x=>x.id===id); if(!t)return; setTitle(`${t.title} (copy)`); setWeeks(t.duration_weeks); setSessions(t.sessions.map(s=>({...s}))); moveWeek(1); }
   return <section id="plan-builder" className={styles.wrap}>
     <div className={styles.intro}><p className="eyebrow">COACH WORKSPACE</p><h2>{draft ? "Edit runner draft" : "Build a training plan"}</h2><p>{draft ? "Update workouts before approving week one." : "Create a fresh plan for a runner, or copy one of your saved plans and adjust it. Each day has an AM and PM slot for double sessions."}</p></div>
     <form action={action}>
@@ -31,7 +38,23 @@ export function TrainingPlanBuilder({ savePlan, templates, runners, defaultWeeks
         <label>Use template<select defaultValue="" onChange={e=>importPlan(e.target.value)}><option value="">Blank plan</option>{templates.map(t=><option value={t.id} key={t.id}>{t.title} · {t.duration_weeks} weeks</option>)}</select></label>
       </div>
       <input type="hidden" name="sessions" value={payload}/>
-      <div className={styles.weekNav}><button type="button" className="button light" disabled={week<=1} onClick={()=>setWeek(week-1)}>← Previous</button><strong>WEEK {week} OF {weeks}</strong><button type="button" className="button light" disabled={week>=weeks} onClick={()=>setWeek(week+1)}>Next →</button></div>
+      <div className={styles.weekNav}><button type="button" className="button light" disabled={week<=1} onClick={()=>moveWeek(week-1)}>← Previous</button><strong>WEEK {week} OF {weeks}</strong><button type="button" className="button light" disabled={week>=weeks} onClick={()=>moveWeek(week+1)}>Next →</button></div>
+      {canCopy && <div className={styles.copyWeek}>
+        <label>Copy workouts from
+          <select value={sourceWeeks.includes(copyFrom) ? copyFrom : 0} onChange={e => setCopyFrom(Number(e.target.value))}>
+            <option value={0}>Choose a week</option>
+            {sourceWeeks.map(number => <option key={number} value={number}>Week {number}</option>)}
+          </select>
+        </label>
+        <button type="button" className="button light" disabled={!sourceWeeks.includes(copyFrom) || pending} onClick={() => {
+          const copy = copyTrainingWeek(sessions, copyFrom, week, weeks);
+          if (!copy) return;
+          setSessions(previous => copyTrainingWeek(previous, copyFrom, week, weeks)?.sessions ?? previous);
+          setCopyMessage(`Copied ${copy.count} ${copy.count === 1 ? "workout" : "workouts"} from week ${copyFrom}. Save the plan to keep them.`);
+          setCopyFrom(0);
+        }}>Copy workouts</button>
+      </div>}
+      {copyMessage && <p role="status">{copyMessage}</p>}
       <div className={styles.calendar}>{days.map((day,d)=><div className={styles.day} key={day}><h3>{day}</h3>{(["AM","PM"] as const).map(time=>{const idx=sessions.findIndex(s=>s.week_number===week&&s.day_of_week===d&&s.time_of_day===time);return <div className={styles.slot} key={time}><b>{time}</b>{idx<0?<button type="button" onClick={()=>addSlot(d,time)}>＋ Add session</button>:<><input aria-label={`${day} ${time} workout`} placeholder="Workout title" value={sessions[idx].title} onChange={e=>edit(idx,"title",e.target.value)}/><textarea aria-label={`${day} ${time} details`} placeholder="Distance, effort, reps, notes…" value={sessions[idx].details} onChange={e=>edit(idx,"details",e.target.value)}/><button type="button" onClick={()=>setSessions(sessions.filter((_,i)=>i!==idx))}>Remove</button></>}</div>})}</div>)}</div>
       <button className="button dark" disabled={pending}>{pending?"Saving…":"Save plan"}</button>
       {draft && <a href="/dashboard/athlete/plans#runner-drafts">Back to drafts</a>}

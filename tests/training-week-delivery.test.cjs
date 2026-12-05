@@ -19,7 +19,11 @@ function load(file, modules) {
   return context.exports;
 }
 
-function fixture({ send = async () => true, role = "athlete", workouts = true, finishError = false } = {}) {
+const { buildTrainingWeekPreview } = load("lib/training-week-preview.ts", {});
+const weekRows = [{day_of_week: 0, time_of_day: "AM", title: "Easy run", details: "Run easy"}];
+const { fingerprint } = buildTrainingWeekPreview("2 week plan", 2, weekRows);
+
+function fixture({ send = async () => true, role = "athlete", workouts = true, finishError = false, changed = false } = {}) {
   let token;
   let approved = false;
   let mails = 0;
@@ -32,7 +36,7 @@ function fixture({ send = async () => true, role = "athlete", workouts = true, f
   const client = { from: name => {
     if (name === "training_plans") return query({ runner_id: "runner", title: "2 week plan" });
     if (name === "training_plan_sessions") return query(workouts ?
-      [{day_of_week: 0, time_of_day: "AM", title: "Easy run", details: "Run easy"}] : []);
+      changed ? [{...weekRows[0], details: "Run less"}] : weekRows : []);
     throw Error(`Unexpected table: ${name}`);
   } };
   const admin = {
@@ -55,6 +59,7 @@ function fixture({ send = async () => true, role = "athlete", workouts = true, f
   };
   const { approvePlanWeek } = load("app/dashboard/athlete/plans/actions.ts", {
     "next/navigation": {}, "next/cache": { revalidatePath: () => {} },
+    "@/lib/training-week-preview": { buildTrainingWeekPreview },
     "@/lib/training-offers": { uuidPattern: /^[\da-f-]{36}$/i },
     "@/lib/account": { requireAccount: async () => ({ client, user: { id: coachId }, profile: { role } }) },
     "@/lib/supabase/admin": { adminClient: () => admin },
@@ -65,7 +70,7 @@ function fixture({ send = async () => true, role = "athlete", workouts = true, f
     } },
   });
   return {
-    approve: () => { const form = new FormData(); form.set("plan_id", planId); form.set("week_number", "2"); return approvePlanWeek({}, form); },
+    approve: (comparison = fingerprint) => { const form = new FormData(); form.set("plan_id", planId); form.set("week_number", "2"); form.set("preview_fingerprint", comparison); return approvePlanWeek({}, form); },
     mails: () => mails, approved: () => approved, claimed: () => !!token,
   };
 }
@@ -130,4 +135,34 @@ test("weekly email formats real line breaks and links to Training Plans", async 
      { day: "Tuesday", period: "PM", title: "Strength", details: "" }], true);
   assert.match(sent.text, /Easy run\n20 min easy\n\nTuesday/);
   assert.match(sent.text, /https:\/\/example\.invalid\/training-plans/);
+});
+
+test("approval requires a current preview of the exact emailed workouts", async () => {
+  const original = fixture();
+  assert.match((await original.approve("")).error, /Open the week preview/);
+  assert.equal(original.claimed(), false);
+  assert.equal(original.mails(), 0);
+
+  const changed = fixture({ changed: true });
+  assert.match((await changed.approve()).error, /workouts changed after you opened/);
+  assert.equal(changed.claimed(), false);
+  assert.equal(changed.mails(), 0);
+  const refreshed = buildTrainingWeekPreview("2 week plan", 2, [{ ...weekRows[0], details: "Run less" }]).fingerprint;
+  assert.match((await changed.approve(refreshed)).message, /Week 2 approved/);
+  assert.equal(changed.mails(), 1);
+});
+
+test("repeat week copies only actual workouts to an empty valid week without changing originals", () => {
+  const { copyTrainingWeek } = load("lib/training-week-copy.ts", {});
+  const rows = [{week_number:1,title:"Run",day_of_week:1,time_of_day:"PM",details:"5 km"}, {week_number:1,title:" ",day_of_week:2,time_of_day:"AM",details:""}];
+  const copy = copyTrainingWeek(rows, 1, 2, 3);
+  assert.equal(copy.count, 1);
+  assert.equal(copy.sessions[2].week_number, 2);
+  assert.equal(copy.sessions[2].time_of_day, "PM");
+  assert.equal(copy.sessions[2].details, "5 km");
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].week_number, 1);
+  assert.equal(copyTrainingWeek(copy.sessions, 1, 2, 3), null);
+  assert.equal(copyTrainingWeek(rows, 1, 4, 3), null);
+  assert.equal(copyTrainingWeek(rows, 1, 1, 3), null);
 });

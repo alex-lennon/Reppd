@@ -49,4 +49,23 @@ select pg_temp.assert_true(public.save_training_plan_from_request('00000000-0000
  'Another coach',8,'2026-12-07',28,'[]') is null,'other coach is not a participant');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
 select pg_temp.assert_true((select count(*)=0 from public.training_plans),'linked drafts stay private until approval');
+
+set local role service_role;
+select pg_temp.assert_true(public.change_training_week_delivery(
+ (select id from public.training_plans where request_id='00000000-0000-4000-8000-000000000011'),1,
+ '00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000051','claim'
+ )='claimed','coach can start sharing the linked draft');
+select pg_temp.assert_true(public.change_training_week_delivery(
+ (select id from public.training_plans where request_id='00000000-0000-4000-8000-000000000011'),1,
+ '00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000051','finish'
+ )='sent','linked draft activates after week one');
+set local role authenticated;
+select pg_temp.assert_true((select count(*)=1 from public.training_plans where status='active'
+ and request_id='00000000-0000-4000-8000-000000000011'),'runner sees the active plan after approval');
+select pg_temp.assert_true((select count(*)=1 from public.training_plan_sessions),'runner sees the linked plan’s approved workout');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+select pg_temp.assert_true(public.save_training_plan_from_request('00000000-0000-4000-8000-000000000011',
+ 'Stale save after publishing',8,'2026-12-07',28,'[]') =
+ (select id from public.training_plans where status='active' and title='Linked draft'),
+ 'stale saved request still finds its linked active plan');
 rollback;

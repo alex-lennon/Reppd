@@ -1,0 +1,32 @@
+.panel {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  width: min(100%, 42rem);
+  margin: 0 auto;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.panel h1, .panel h2, .panel p { margin: 0; }
+.workouts {
+  width: 100%;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: .65rem;
+}
+.workouts li {
+  border: 1px solid #666;
+  border-radius: .6rem;
+  padding: .85rem 1rem;
+  text-align: left;
+  display: grid;
+  gap: .3rem;
+}
+.workouts h2 { font-size: 1.2rem; }
+.when { font-size: .85rem; }
+.details { white-space: pre-wrap; }
+.panel form, .panel fieldset { max-width: 100%; min-width: 0; }
+.panel fieldset { border: 0; margin: 0; padding: 0; }
+.panel form p { margin: .75rem 0; }

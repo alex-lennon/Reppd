@@ -1,6 +1,7 @@
 "use server";
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
+import { buildTrainingWeekPreview } from "@/lib/training-week-preview";
 import { uuidPattern } from "@/lib/training-offers";
 import { revalidatePath } from "next/cache";
 import { requireAccount } from "@/lib/account";
@@ -134,8 +135,10 @@ export async function approvePlanWeek(_: FormResult, form: FormData): Promise<Fo
   if (profile.role !== "athlete") return { error: "Coach access is required." };
   const id = String(form.get("plan_id") ?? "");
   const week = Number(form.get("week_number"));
+  const fingerprint = String(form.get("preview_fingerprint") ?? "");
   if (!uuidPattern.test(id) || !Number.isInteger(week) || week < 1 || week > 52)
     return { error: "Invalid training plan week." };
+  if (!/^[a-f0-9]{64}$/.test(fingerprint)) return { error: "Open the week preview before approving it." };
   const admin = adminClient();
   const token = randomUUID();
   const delivery = (action: "claim" | "release" | "finish") =>
@@ -163,12 +166,12 @@ export async function approvePlanWeek(_: FormResult, form: FormData): Promise<Fo
   if (runnerError || sessionsError) return releaseUnsent("Could not load the runner or workouts. Please try again.");
   if (!runner?.user?.email) return releaseUnsent("The runner does not have an email address on their account.");
   if (!sessions?.length) return releaseUnsent("Add at least one workout to this week before approving it.");
-  const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const preview = buildTrainingWeekPreview(plan.title, week, sessions);
+  if (preview.fingerprint !== fingerprint)
+    return releaseUnsent("The workouts changed after you opened this preview. Refresh and review them before sending.");
   let sent: boolean;
   try {
-    sent = await sendWeeklyTrainingPlanEmail(runner.user.email, runner.user.user_metadata?.full_name || "runner", plan.title, week, sessions.map(s => ({
-      day: weekdays[s.day_of_week], period: s.time_of_day, title: s.title, details: s.details,
-    })), true);
+    sent = await sendWeeklyTrainingPlanEmail(runner.user.email, runner.user.user_metadata?.full_name || "runner", plan.title, week, preview.workouts, true);
   } catch {
     // The provider may have accepted the request. Retain the claim rather than send twice.
     revalidatePath("/dashboard/athlete/plans");
