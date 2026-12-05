@@ -9,6 +9,7 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="delete-account" options={{ presentation: "modal" }} />
         <Stack.Screen name="login" options={{ presentation: 'modal' }} />
         <Stack.Screen name="signup" options={{ presentation: 'modal' }} />
         <Stack.Screen name="complete-profile" options={{ presentation: 'modal' }} />
@@ -17,6 +18,7 @@ export default function RootLayout() {
         <Stack.Screen name="auth/callback" />
         <Stack.Screen name="auth-confirmed" />
         <Stack.Screen name="athletes/[id]" />
+        <Stack.Screen name="athletes/training/[id]" />
         <Stack.Screen name="session/[id]" />
         <Stack.Screen name="payment/[id]" />
       </Stack>

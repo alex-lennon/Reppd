@@ -6,7 +6,7 @@ import { colors, spacing } from '@/theme';
 
 export function AppScreen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
   const content = <View style={styles.content}>{children}</View>;
-  return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>{scroll ? <ScrollView contentContainerStyle={styles.scroll}>{content}</ScrollView> : content}</SafeAreaView>;
+  return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>{scroll ? <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>{content}</ScrollView> : content}</SafeAreaView>;
 }
 
 export function Wordmark() {

@@ -1,0 +1,29 @@
+# Live web → iPhone parity
+
+Reference: www.reppd.xyz at `32b5d9e65eb72ff83d43ace4137f915e314baa1e`, verified December 5 Eastern. This is a development checklist, not a claim about an installed build. **Fixture** = verified in an isolated browser rendering of React Native screens, not signed iOS. **Partial** = some native behavior; list the test or gap. **Web** = an explicit handoff, not native parity. **Missing** = no equivalent confirmed.
+
+| Live website surface | App state | Remaining parity or verification |
+| --- | --- | --- |
+| Home, athlete directory, search, approved athlete profiles and call prices | Fixture | Verify actual iPhone layout, assets, navigation and accessibility. |
+| A specific athlete’s fixed and monthly training offers, price, sample week and pending state | Native listing/details, request is Web | Request creation and cancellation currently use website-only actions; implement an authorized mobile interface and verify both roles without charges. |
+| Calendar, week navigation, explicit dates/times and local timezone | Fixture | Verify longer date sequences, slot lost/retry, and accessibility on device. |
+| Reserve/book checkout, free or paid, success and payment status | Partial | Native reserve/payment paths exist; verify age/supervision, profile prerequisites, zero-price registration, Stripe authentication, retry/idempotency and receipts in sandbox. No real charges. |
+| Bookings for runner/athlete, cancellation/refunds, reschedule, calendar, prep/video/notes | Partial | List is native; management link is broad. Build direct native detail, actions, calendar and prep where securely supported; verify cancellation and rescheduling in test mode. |
+| Upcoming confirmed Calls and 15-minute join window | Fixture + Web media | Authenticated video-room handoff still needs sign-in continuity and real device-media QA. Existing mobile video token currently requires paid status and is not equivalent for free sessions. |
+| Call transcription consent, summary and exports | Missing in app | Existing mobile consent/token routes need scoped parity checks; native media/consent/summary not yet verified. |
+| Runner active Training Plans and request statuses | Fixture | Native exact request creation, cancellation and signed device testing remain. |
+| Approved workouts, status, note, metrics and coach reply | Native, fixture | Verify existing mobile test schema matches live privacy rules; test actual persistence and network failure on iPhone. |
+| Coach offer setup (multiple fixed choices, monthly setup), accept/decline and linked draft | Web | Native builder and same accepted-request behavior still needed; avoid copying privileged web mutations into the client. |
+| Coach templates and AM/PM builder, Edit/Continue draft, copy empty week | Web | Implement and check native saved drafts/templates with revision protection and exact offer linkage. |
+| Coach previews and approves weeks, email delivery, check-ins, workout replies and general notes | Web | Reuse existing preview and safe email semantics; no native preview or sending yet. |
+| Sign up, verify, complete profile, sign in/reset/update, sign out | Partial | Existing email auth; validate all callbacks, error recovery and provider parity on real iPhone. |
+| User settings/profile, change email, runner preferences, auth/privacy | Partial / Web | Native account, reset, and privacy link; preference editing and email changes not verified natively. |
+| Permanently delete account | Native screen + existing authenticated endpoint | Explicit typed confirmation; fixture only. Real disposable-user retention/deletion QA is a gate. |
+| Athlete profile/edit/media/publish and approval, sessions, availability, days off | Web | Missing native coach settings and publishing path. |
+| Athlete payouts, booking notifications, earnings | Web / missing | Existing mobile payout and device token endpoints require sandbox parity verification; no real payments or push sends in fixtures. |
+| Owner commission, athlete/buyer search and roles, profile review, single-use invite link | Web / missing | Existing mobile dashboard endpoint does not implement current no-email single-use link flow. Do not substitute the legacy email invitation action. |
+| Athlete invite acceptance for existing/new account | Web / missing | Match short-lived link and verified account continuation without inventing roles or exposing tokens. |
+| Terms, safety, support/feedback, privacy | Partial / Web | Deep-link each page and verify navigation; feedback and other flows not natively verified. Marketing-only final submission/prelaunch are website-specific surfaces unless Alex wants them in the app. |
+| App Store packaging, signed build/device QA, accessibility, test team and listing | Blocked for full verification | No signing/App Store Connect access or bundle ID verified yet. Alex has active Apple membership. Do not create duplicate projects or ship a web wrapper. |
+
+No website code, production DB data, or payment setting was changed for this milestone.

@@ -50,7 +50,11 @@ export default function AccountScreen() {
     <ActionButton title="Manage account on web ↗" onPress={() => void openReppdPath('/dashboard')} />
     <ActionButton title="Reset password" secondary onPress={() => router.push('/forgot-password')} />
     <ActionButton title="Log out" secondary busy={signingOut} onPress={() => void signOut()} />
-    <Text style={styles.fine}>Payments, refunds, athlete payouts, profile changes and account deletion are handled on REPPD web.</Text>
+    <ActionButton title="Privacy policy" secondary onPress={() => {
+      void openReppdPath('/privacy').catch(() => setError('The privacy policy could not be opened.'));
+    }} />
+    <ActionButton title="Delete account" secondary onPress={() => router.push('/delete-account')} />
+    <Text style={styles.fine}>Profile changes and athlete payout settings are managed on REPPD web.</Text>
   </AppScreen>;
 }
 

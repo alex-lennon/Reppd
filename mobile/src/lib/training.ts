@@ -54,10 +54,24 @@ export async function getApprovedWorkouts(plan: RunnerPlan): Promise<ApprovedWee
   }));
 }
 
-export async function saveWorkoutCheckIn(workout: Workout, status: CheckIn, note: string): Promise<Workout> {
-  if (!['completed','modified','missed'].includes(status) || note.trim().length > 1000) throw new Error('Invalid check-in.');
+export type CheckInMetrics = { distance: string; duration: string; pace: string };
+
+export function checkInValues(status: CheckIn, note: string, metrics: CheckInMetrics) {
+  if (!['completed','modified','missed'].includes(status) || note.trim().length > 1000) throw new Error('Choose a status and keep the note under 1,000 characters.');
+  const distance = metrics.distance.trim() === '' ? null : Number(metrics.distance);
+  const duration = metrics.duration.trim() === '' ? null : Number(metrics.duration);
+  const pace = metrics.pace.trim();
+  if (distance !== null && (!Number.isFinite(distance) || distance < 0 || distance > 500))
+    throw new Error('Enter a distance between 0 and 500 km, or leave it blank.');
+  if (duration !== null && (!Number.isInteger(duration) || duration < 1 || duration > 1440))
+    throw new Error('Enter a duration between 1 and 1,440 minutes, or leave it blank.');
+  if (pace && !/^\d{1,2}:\d{2}(?:\/km)?$/i.test(pace)) throw new Error('Enter pace as minutes:seconds per km, for example 4:30/km.');
+  return { status, runner_note: note.trim(), actual_distance_km: distance, actual_duration_minutes: duration, actual_pace: pace };
+}
+
+export async function saveWorkoutCheckIn(workout: Workout, values: ReturnType<typeof checkInValues>): Promise<Workout> {
   const { data, error } = await supabase.from('training_plan_sessions')
-    .update({ status, runner_note: note.trim() }).eq('id', workout.id).eq('plan_id', workout.plan_id)
+    .update(values).eq('id', workout.id).eq('plan_id', workout.plan_id)
     .eq('week_number', workout.week_number).select(workoutFields).maybeSingle<Workout>();
   if (error || !data) throw new Error('Could not save check-in.');
   return data;

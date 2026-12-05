@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ActionButton, AppScreen, Notice } from '@/components/common';
 import { getCurrentMember } from '@/lib/bookings';
-import { getApprovedWorkouts, getRunnerTraining, saveWorkoutCheckIn, type ApprovedWeek, type CheckIn, type RunnerPlan, type RunnerRequest, type Workout } from '@/lib/training';
+import { checkInValues, getApprovedWorkouts, getRunnerTraining, saveWorkoutCheckIn, type ApprovedWeek, type CheckIn, type RunnerPlan, type RunnerRequest, type Workout } from '@/lib/training';
 import { hasSupabaseConfig } from '@/lib/supabase';
 import { openReppdPath } from '@/lib/web';
 import { useAuth } from '@/providers/auth';
@@ -16,6 +16,9 @@ const requests = { pending:'Awaiting coach response', accepted:'Accepted', decli
 function CheckInForm({ workout, onSaved }: { workout: Workout; onSaved: (next: Workout) => void }) {
   const [status, setStatus] = useState<CheckIn>(workout.status === 'planned' ? 'completed' : workout.status);
   const [note, setNote] = useState(workout.runner_note || '');
+  const [distance, setDistance] = useState(workout.actual_distance_km?.toString() ?? '');
+  const [duration, setDuration] = useState(workout.actual_duration_minutes?.toString() ?? '');
+  const [pace, setPace] = useState(workout.actual_pace || '');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ text: string; error: boolean }>();
   return <View style={styles.stack}>
@@ -30,10 +33,25 @@ function CheckInForm({ workout, onSaved }: { workout: Workout; onSaved: (next: W
     <Text style={styles.copy}>Note for your coach</Text>
     <TextInput accessibilityLabel="Note for your coach" multiline value={note} maxLength={1000}
       editable={!busy} onChangeText={setNote} placeholder="How did it feel?" placeholderTextColor={colors.muted} style={styles.input} />
+    <Text style={styles.copy}>Distance (km)</Text>
+    <TextInput accessibilityLabel="Distance (km)" value={distance} onChangeText={setDistance}
+      keyboardType="decimal-pad" placeholder="e.g. 8.5" placeholderTextColor={colors.muted} editable={!busy} style={styles.metricInput} />
+    <Text style={styles.copy}>Duration (minutes)</Text>
+    <TextInput accessibilityLabel="Duration (minutes)" value={duration} onChangeText={setDuration}
+      keyboardType="number-pad" placeholder="e.g. 42" placeholderTextColor={colors.muted} editable={!busy} style={styles.metricInput} />
+    <Text style={styles.copy}>Average pace</Text>
+    <TextInput accessibilityLabel="Average pace" value={pace} onChangeText={setPace} maxLength={30}
+      autoCorrect={false} placeholder="e.g. 4:30/km" placeholderTextColor={colors.muted} editable={!busy} style={styles.metricInput} />
     <ActionButton title="Save workout check-in" busy={busy} onPress={() => {
+      let values: ReturnType<typeof checkInValues>;
+      try { values = checkInValues(status, note, { distance, duration, pace }); }
+      catch (cause) {
+        setResult({ text: cause instanceof Error ? cause.message : 'Check your workout details.', error: true });
+        return;
+      }
       setBusy(true);
       setResult(undefined);
-      void saveWorkoutCheckIn(workout, status, note).then(updated => {
+      void saveWorkoutCheckIn(workout, values).then(updated => {
         onSaved(updated);
         setResult({ text: 'Workout check-in saved.', error: false });
       }).catch(() => setResult({ text: 'Could not save. Your note is still here. Please try again.', error: true })).finally(() => setBusy(false));
@@ -179,6 +197,8 @@ const styles = StyleSheet.create({
   selectedText: { color: colors.paper, fontWeight: '800' },
   card: { gap: spacing.sm, padding: spacing.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14 },
   workoutTitle: { gap: spacing.xs, minHeight: 44 },
+  metricInput: { color: colors.ink, backgroundColor: colors.paper, borderColor: colors.line, borderWidth: 1,
+    borderRadius: 8, minHeight: 46, paddingHorizontal: spacing.sm, fontSize: 16 },
   input: { color: colors.ink, backgroundColor: colors.paper, borderColor: colors.line, borderWidth: 1, borderRadius: 8,
     minHeight: 90, padding: spacing.sm, fontSize: 16, lineHeight: 22, textAlignVertical: 'top' },
 });

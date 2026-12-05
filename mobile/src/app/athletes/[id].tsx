@@ -4,9 +4,33 @@ import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, AppScreen, Eyebrow, Notice, SectionTitle, Wordmark } from '@/components/common';
 import { SessionOption } from '@/components/discovery/session-option';
-import { getAthlete } from '@/lib/directory';
+import { getPublishedTrainingOffers, type TrainingOffer } from '@/lib/training-offers';
+import { getAthlete, money } from '@/lib/directory';
 import type { Athlete } from '@/lib/types';
 import { colors, spacing } from '@/theme';
+
+function AthleteTrainingOffers({ athlete }: { athlete: Athlete }) {
+  const [offers, setOffers] = useState<TrainingOffer[]>([]);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const router = useRouter();
+  useEffect(() => {
+    let current = true;
+    setError(false);
+    void getPublishedTrainingOffers(athlete.id).then(data => { if (current) setOffers(data); })
+      .catch(() => { if (current) setError(true); });
+    return () => { current = false; };
+  }, [athlete.id, retry]);
+  if (error) return <Notice title="Training offers unavailable" body="Check your connection and try again."
+    action={<ActionButton title="Try again" secondary onPress={() => setRetry(n => n+1)} />} />;
+  if (!offers.length) return null;
+  return <View style={styles.about}>
+    <SectionTitle title="Training plans" />
+    {offers.map(offer => <ActionButton key={offer.key} secondary
+      title={`${offer.name} · ${money(offer.pence)}${offer.weeks === null ? ' / month' : ` · ${offer.weeks} ${offer.weeks === 1 ? 'week' : 'weeks'}`}`}
+      onPress={() => router.push({ pathname: '/athletes/training/[id]', params: { id: athlete.id, offer: offer.key } })} />)}
+  </View>;
+}
 
 export default function AthleteProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -38,6 +62,7 @@ export default function AthleteProfileScreen() {
           ? athlete.sessions.map((session) => <SessionOption key={session.id} session={session} onPress={() => router.push(`/session/${session.id}`)} />)
           : <Notice title="Sessions coming soon" body="This athlete is preparing their call options." />}
       </View>
+      <AthleteTrainingOffers key={athlete.id} athlete={athlete} />
       {!!athlete.bio.trim() && <Text style={styles.bio}>{athlete.bio}</Text>}
       {!!athlete.achievements.length && <View style={styles.about}>
         <SectionTitle title="Achievements" />

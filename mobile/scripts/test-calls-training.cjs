@@ -23,7 +23,8 @@ const cards = [
 ];
 const workout = (id,week,title) => ({id:uuid(id),plan_id:plan.id,week_number:week,day_of_week:0,time_of_day:"AM",title,details:"Easy running, 20 min.",status:"planned",runner_note:"",actual_distance_km:8,actual_duration_minutes:35,actual_pace:"4:22/km",coach_reply:week===1?"Good progress.":""});
 let first;
-let requestSeen, approvalFilter, patches, failFirstSave, mode;
+let requestSeen, approvalFilter, patches, failFirstSave, mode, deletes = 0;
+const athleteId = uuid(2), offerKey = uuid(90);
 const second=workout(62,2,"Unapproved workout");
 const fourth=workout(64,4,"Week four strides");
 const token = [JSON.stringify({alg:"HS256",typ:"JWT"}),JSON.stringify({sub:user.id,exp:Math.floor(Date.now()/1000)+3600}),"fixture"].map(s=>Buffer.from(s).toString("base64url")).join(".");
@@ -33,7 +34,26 @@ const app = http.createServer(async(req,res)=>{
     const url=new URL(req.url,origin), name=url.pathname.split("/").pop();
     const json=(value,status=200)=>{res.writeHead(status,{"content-type":"application/json"});res.end(JSON.stringify(value));};
     if(url.pathname.startsWith("/auth/")) return json(user);
+    if(url.pathname === "/api/mobile/account/delete") {
+      assert.equal(req.method, "POST");
+      assert.equal(req.headers.authorization, "Bearer " + token);
+      let body="";for await(const chunk of req)body+=chunk;
+      assert.deepEqual(JSON.parse(body),{confirm:"delete"});
+      deletes++;
+      return deletes===1 ? json({error:"Fixture service unavailable"},503) : json({deleted:true});
+    }
+    if(url.pathname === "/fixture-athlete/training") return json({offer:url.searchParams.get("offer")});
     if(url.pathname.startsWith("/rest/")){
+      if(name==="athlete_profiles") {
+        assert.equal(url.searchParams.get("status"),"eq.approved");
+        return json([{athlete_id:athleteId,slug:"fixture-athlete",display_name:"Fixture Athlete",location:"UK",headline:"Endurance",bio:"Coach",events:[],achievements:[],photo_path:null}]);
+      }
+      if(name==="session_types") return json([]);
+      if(name==="training_plan_products") {
+        assert.equal(url.searchParams.get("athlete_id"),"eq."+athleteId);
+        return json([{id:offerKey,name:"Marathon coaching",duration_weeks:8,price_pence:5000}]);
+      }
+      if(name==="training_plan_offers") return json({monthly_price_pence:10000});
       if(name==="members") {
         assert.equal(url.searchParams.get("id"),"eq."+user.id);
         return json({id:user.id,role:mode==="coach"?"athlete":"runner",full_name:"Fixture runner"});
@@ -47,7 +67,10 @@ const app = http.createServer(async(req,res)=>{
         assert.equal(url.searchParams.get("status"),"eq.active");
         return json(mode==="empty"?[]:[plan]);
       }
-      if(name==="training_plan_requests") return json(mode==="empty"?[]:[{id:uuid(25),athlete_name:"Fixture Athlete",offer_name:"Half marathon plan",status:"pending"}]);
+      if(name==="training_plan_requests"){
+        if (url.searchParams.has("offer_key")) return json(null);
+        return json(mode==="empty"?[]:[{id:uuid(25),athlete_name:"Fixture Athlete",offer_name:"Half marathon plan",status:"pending"}]);
+      }
       if(name==="training_plan_email_sends"){
         assert.equal(url.searchParams.get("plan_id"),"eq."+plan.id);
         return json([{week_number:1},{week_number:4}]);
@@ -59,7 +82,7 @@ const app = http.createServer(async(req,res)=>{
           assert.equal(url.searchParams.get("week_number"),"eq.1");
           let body="";for await(const chunk of req)body+=chunk;
           const fields=JSON.parse(body);
-          assert.deepEqual(fields,{status:"modified",runner_note:"Felt good"});
+          assert.deepEqual(fields,{status:"modified",runner_note:"Felt good",actual_distance_km:9.5,actual_duration_minutes:38,actual_pace:"4:00/km"});
           patches++;
           if(failFirstSave) {
             failFirstSave=false;
@@ -124,12 +147,20 @@ const app = http.createServer(async(req,res)=>{
       assert.equal(await page.getByText("Unapproved workout",{exact:true}).count(),0);
       await page.getByRole("radio",{name:"Modified"}).click();
       await page.getByRole("textbox",{name:"Note for your coach"}).fill("Felt good");
+      assert.equal(await page.getByRole("textbox",{name:"Distance (km)"}).inputValue(),"8");
+      await page.getByRole("textbox",{name:"Duration (minutes)"}).fill("0");
+      await page.getByRole("button",{name:"Save workout check-in"}).click();
+      await page.getByText(/duration between/).waitFor();
+      assert.equal(patches,0);
+      await page.getByRole("textbox",{name:"Distance (km)"}).fill("9.5");
+      await page.getByRole("textbox",{name:"Duration (minutes)"}).fill("38");
+      await page.getByRole("textbox",{name:"Average pace"}).fill("4:00/km");
       await page.getByRole("button",{name:"Save workout check-in"}).click();
       await page.getByText(/Your note is still here/).waitFor();
       assert.equal(await page.getByRole("textbox",{name:"Note for your coach"}).inputValue(),"Felt good");
       await page.getByRole("button",{name:"Save workout check-in"}).click();
       await page.getByText("Workout check-in saved.").waitFor();
-      assert.equal(first.status,"modified");assert.equal(first.actual_distance_km,8);
+      assert.equal(first.status,"modified");assert.equal(first.actual_distance_km,9.5);
       assert.equal(patches,2);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
       await page.getByRole("button",{name:"Week 4"}).click();
@@ -149,6 +180,33 @@ const app = http.createServer(async(req,res)=>{
     await gp.getByText("Sign in to view your calls",{exact:true}).waitFor();
     await gp.getByRole("tab",{name:/Training Plans/}).click();
     await gp.getByText("Sign in to view your plans",{exact:true}).waitFor(); await guest.close();
+    mode="runner";
+    const extras=await context(390);const xp=await extras.newPage();xp.setDefaultTimeout(9000);
+    await xp.goto(origin+"/athletes/"+athleteId);
+    await xp.getByRole("button",{name:/Marathon coaching/}).click();
+    await xp.getByRole("heading",{name:"Marathon coaching"}).waitFor();
+    await xp.getByRole("button",{name:"Sample week",exact:true}).click();
+    await xp.getByText(/Sunday: long run/).waitFor();
+    const [offerPopup]=await Promise.all([xp.waitForEvent("popup"),xp.getByRole("button",{name:"Request on Reppd website"}).click()]);
+    await offerPopup.waitForURL(origin+"/fixture-athlete/training?offer="+offerKey);await offerPopup.close();
+    console.log("PASS: native athlete offer, sample week, exact website request handoff");
+    await xp.goto(origin+"/account");
+    await xp.getByRole("button",{name:"Delete account",exact:true}).click();
+    const submit=xp.getByRole("button",{name:"Permanently delete my account"});
+    await submit.waitFor();
+    assert.equal(await submit.isDisabled(),true);
+    await xp.getByRole("button",{name:"Keep my account"}).click();
+    await xp.getByRole("button",{name:"Delete account",exact:true}).click();
+    await submit.waitFor();
+    assert.equal(deletes,0);
+    await xp.getByRole("textbox",{name:"Type DELETE to confirm"}).fill("DELETE");
+    await submit.click();
+    await xp.getByText("Fixture service unavailable",{exact:true}).waitFor();
+    await submit.click();
+    await xp.getByRole("button",{name:"Log in",exact:true}).waitFor();
+    assert.equal(deletes,2);
+    await extras.close();
+    console.log("PASS: native deletion confirmation, cancel, mock error and success; no real deletion");
     assert.deepEqual(failures,[]);
     console.log("PASS: empty Calls and Plans, athlete context, and signed-out screens");
   } finally { await browser.close(); app.close(); }
