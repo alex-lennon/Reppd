@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { accountClient, accountsEnabled } from "@/lib/supabase/server";
 import { field } from "@/lib/account-validation";
 import { cookies } from "next/headers";
+import { passwordRecoveryReturnCookie } from "@/lib/password-recovery-return";
 import { safeReturn } from "@/lib/booking";
 import { requireAccount } from "@/lib/account";
 import { athleteInviteTokenForReturnPath, findActiveAthleteInvite } from "@/lib/athlete-invite-links";
@@ -148,6 +149,11 @@ export async function requestPasswordReset(
         error:
           "We couldn’t send a reset link. Please wait a few minutes and try again.",
       };
+    // Password recovery already requires the same browser for the PKCE flow.
+    // A separate cookie preserves the return without changing the production callback allowlist.
+    (await cookies()).set(passwordRecoveryReturnCookie, safeReturn(form.get("next")), {
+      httpOnly: true, sameSite: "lax", path: "/", secure: new URL(origin).protocol === "https:", maxAge: 3600,
+    });
     return {
       message:
         "If an account exists for that email, we’ve sent a password reset link. Open the latest email link in this same browser.",
@@ -241,6 +247,8 @@ export async function updatePassword(
 ): Promise<FormResult> {
   if (!accountsEnabled())
     return { error: "Accounts aren’t open yet. Please check back soon." };
+  const store = await cookies();
+  const next = safeReturn(store.get(passwordRecoveryReturnCookie)?.value);
   try {
     const password = form.get("password");
     if (
@@ -259,8 +267,9 @@ export async function updatePassword(
         error: "Your password couldn’t be updated. Request a new link.",
       };
     await client.auth.signOut();
+    store.delete(passwordRecoveryReturnCookie);
   } catch {
     return { error: "We couldn’t connect. Please try again." };
   }
-  redirect("/login?password=updated");
+  redirect(`/login?${new URLSearchParams({ password: "updated", next })}`);
 }

@@ -9,11 +9,13 @@ export function PasswordForm({
   enabled,
   resetFailed = false,
   inviteFailed = false,
+  next = "/",
 }: {
   mode: "request" | "update" | "invite";
   enabled: boolean;
   resetFailed?: boolean;
   inviteFailed?: boolean;
+  next?: string;
 }) {
   const updating = mode === "update";
   const inviting = mode === "invite";
@@ -42,7 +44,7 @@ export function PasswordForm({
         </aside>
       )}
       <section className={`auth-content${inviting ? "" : " password-content"}`}>
-        <Link href="/login" className="auth-back">
+        <Link href={inviting ? "/login" : `/login?${new URLSearchParams({ next })}`} className="auth-back">
           ← Back to login
         </Link>
         <div className={`auth-form-wrap${inviting ? "" : " password-form-wrap"}`}>
@@ -65,6 +67,7 @@ export function PasswordForm({
             <p className="form-notice">Accounts aren’t open yet.</p>
           )}
           <form action={action}>
+            {mode === "request" && <input type="hidden" name="next" value={next} />}
             {updating || inviting ? (
               <label>
                 {inviting ? "Create a password" : "New password"}

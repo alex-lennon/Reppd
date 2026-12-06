@@ -13,6 +13,7 @@ export default async function Home({
 
   return (
     <div className="page-wrap app-discovery-page">
+      <h1 className="sr-only">Find an athlete</h1>
       <AthleteDirectory key={query} athletes={athletes} initialQuery={query} />
     </div>
   );

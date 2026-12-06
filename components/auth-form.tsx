@@ -126,7 +126,7 @@ export function AuthForm({
               {pending ? "Please wait…" : signup ? "Create account" : "Log in"}
             </button>
             {!signup && enabled && (
-              <Link className="forgot-button" href="/forgot-password">
+              <Link className="forgot-button" href={`/forgot-password?next=${encodeURIComponent(next)}`}>
                 Forgot password?
               </Link>
             )}
