@@ -1,6 +1,6 @@
 # Live web → iPhone parity
 
-Reference: www.reppd.xyz at `39ea406994150ed920860393a49e06e37bc8b1a7`, verified December 6 Eastern (includes runner shortcuts, password recovery return, accessible home heading, and earlier coach inbox). This is a development checklist, not a claim about an installed build. **Fixture** = verified in an isolated browser rendering of React Native screens, not signed iOS. **Partial** = some native behavior; list the test or gap. **Web** = an explicit handoff, not native parity. **Missing** = no equivalent confirmed.
+Reference: www.reppd.xyz at `0c8ee04f669840c5d9c6d741b1bcc6c1cfb155b8`, verified December 6 Eastern (includes offline workout text files, runner shortcuts, and coach inbox). This is a development checklist, not a claim about an installed build. **Fixture** = verified in an isolated browser rendering of React Native screens, not signed iOS. **Partial** = some native behavior; list the test or gap. **Web** = an explicit handoff, not native parity. **Missing** = no equivalent confirmed.
 
 | Live website surface | App state | Remaining parity or verification |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Reference: www.reppd.xyz at `39ea406994150ed920860393a49e06e37bc8b1a7`, verified
 | Upcoming confirmed Calls and 15-minute join window | Fixture + Web media | Authenticated video-room handoff still needs sign-in continuity and real device-media QA. Existing mobile video token currently requires paid status and is not equivalent for free sessions. |
 | Call transcription consent, summary and exports | Missing in app | Existing mobile consent/token routes need scoped parity checks; native media/consent/summary not yet verified. |
 | Runner active Training Plans and request statuses | Fixture | Native exact request creation, cancellation and signed device testing remain. |
-| Approved workouts, status, note, metrics and coach reply | Native, fixture | Test persistence and network failure on iPhone. Web’s next-workout shortcut and across-week coach replies still need native equivalents. |
+| Approved workouts, status, note, metrics and coach reply | Native, fixture | Test persistence and network failure on iPhone. Next-workout and across-week coach reply shortcuts are native; the website’s offline text download does not have a native equivalent yet. |
 | Coach offer setup (multiple fixed choices, monthly setup), accept/decline and linked draft | Partial / Web | Native read-only requests and plan lists; offer setup, decisions, and draft creation stay on web. |
 | Coach templates and AM/PM builder, Edit/Continue draft, copy empty week | Web | Implement and check native saved drafts/templates with revision protection and exact offer linkage. |
 | Coach previews and approves weeks, email delivery, check-ins, workout replies and general notes | Partial / Web | Active-plan check-in queue and creating, editing and removing replies are native. Full cross-plan inbox, previews, sending weeks, and general notes remain web-only. |

@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ActionButton, AppScreen, Notice } from '@/components/common';
 import { getCurrentMember } from '@/lib/bookings';
@@ -61,10 +61,12 @@ function CheckInForm({ workout, onSaved }: { workout: Workout; onSaved: (next: W
   </View>;
 }
 
-function PlanWorkouts({ plan }: { plan: RunnerPlan }) {
+function PlanWorkouts({ plan, returnToTop }: { plan: RunnerPlan; returnToTop: () => void }) {
   const [weeks, setWeeks] = useState<ApprovedWeek[]>([]);
   const [week, setWeek] = useState<number | null>(null);
   const [openWorkout, setOpenWorkout] = useState<string | null>(null);
+  const [pinned, setPinned] = useState(false);
+  const [showReplies, setShowReplies] = useState(false);
   const [phase, setPhase] = useState<'loading' | 'loaded' | 'error'>('loading');
   const [retry, setRetry] = useState(0);
   useFocusEffect(useCallback(() => {
@@ -85,37 +87,74 @@ function PlanWorkouts({ plan }: { plan: RunnerPlan }) {
     action={<ActionButton title="Try again" secondary onPress={() => setRetry(n => n+1)} />} />;
   if (!weeks.length) return <Notice title="No approved weeks yet" body="Your workouts will appear here when your coach shares them." />;
   const shown = weeks.find(w => w.number === week) ?? weeks[0];
+  const shared = weeks.flatMap(w => w.workouts);
+  const next = shared.find(workout => workout.status === 'planned');
+  const replies = shared.filter(workout => workout.coach_reply?.trim()).reverse();
+  const pinnedWorkout = pinned ? shown.workouts.find(workout => workout.id === openWorkout) : undefined;
+  function jump(workout: Workout) {
+    setWeek(workout.week_number);
+    setPinned(true);
+    setOpenWorkout(workout.id);
+    requestAnimationFrame(returnToTop);
+  }
+  function details(workout: Workout) {
+    return <>
+      {workout.details ? <Text style={styles.copy}>{workout.details}</Text> : null}
+      {workout.coach_reply ? <Notice title="Coach reply" body={workout.coach_reply} /> : null}
+      <CheckInForm key={workout.id} workout={workout} onSaved={updated => setWeeks(items =>
+        items.map(w => ({ ...w, workouts: w.workouts.map(s => s.id === updated.id ? updated : s) })))} />
+    </>;
+  }
   return <View style={styles.stack}>
     {plan.coach_notes ? <Notice title="Coach note" body={plan.coach_notes} /> : null}
+    {next ? <View style={styles.stack}>
+      <ActionButton title="Go to next workout" onPress={() => jump(next)} />
+      <Text style={styles.copy}>{next.title} · Week {next.week_number} · {days[next.day_of_week]} {next.time_of_day}</Text>
+    </View> : null}
+    {pinnedWorkout ? <View style={styles.card}>
+      <Text accessibilityRole="header" style={styles.title}>{pinnedWorkout.title}</Text>
+      <Text style={styles.copy}>Week {shown.number} · {days[pinnedWorkout.day_of_week]} {pinnedWorkout.time_of_day}</Text>
+      {details(pinnedWorkout)}
+      <ActionButton title="Close workout" secondary onPress={() => { setOpenWorkout(null); setPinned(false); }} />
+    </View> : null}
+    {replies.length ? <View style={styles.stack}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: showReplies }}
+        style={styles.card} onPress={() => setShowReplies(open => !open)}>
+        <Text style={styles.title}>Coach replies ({replies.length})</Text>
+      </Pressable>
+      {showReplies && replies.map(workout => <View style={styles.card} key={workout.id}>
+        <Text style={styles.title}>{workout.title} · Week {workout.week_number}</Text>
+        <Text style={styles.copy}>{workout.coach_reply}</Text>
+        <ActionButton title={`Open workout: ${workout.title}`} secondary onPress={() => {
+          setShowReplies(false);
+          jump(workout);
+        }} />
+      </View>)}
+    </View> : null}
     <Text accessibilityRole="header" style={styles.section}>Approved weeks</Text>
     <View style={styles.options}>
       {weeks.map(w => <Pressable key={w.number} accessibilityRole="button" accessibilityState={{ selected: w.number === shown.number }}
-        style={[styles.option, w.number === shown.number && styles.selected]} onPress={() => { setWeek(w.number); setOpenWorkout(null); }}>
+        style={[styles.option, w.number === shown.number && styles.selected]} onPress={() => { if (w.number !== shown.number) { setWeek(w.number); setOpenWorkout(null); setPinned(false); } }}>
         <Text style={[styles.copy, w.number === shown.number && styles.selectedText]}>Week {w.number}</Text>
       </Pressable>)}
     </View>
     {!shown.workouts.length && <Text style={styles.copy}>No workouts in this week.</Text>}
     {shown.workouts.map(workout => {
-      const open = openWorkout === workout.id;
+      const open = openWorkout === workout.id && !pinned;
       return <View key={workout.id} style={styles.card}>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} style={styles.workoutTitle}
-          onPress={() => setOpenWorkout(open ? null : workout.id)}>
+          onPress={() => { setPinned(false); setOpenWorkout(open ? null : workout.id); }}>
           <Text style={styles.copy}>{days[workout.day_of_week]} · {workout.time_of_day}</Text>
           <Text style={styles.title}>{workout.title}</Text>
           <Text style={styles.copy}>{labels[workout.status]}</Text>
         </Pressable>
-        {open && <>
-          {workout.details ? <Text style={styles.copy}>{workout.details}</Text> : null}
-          {workout.coach_reply ? <Notice title="Coach reply" body={workout.coach_reply} /> : null}
-          <CheckInForm key={workout.id} workout={workout} onSaved={updated => setWeeks(items =>
-            items.map(w => ({ ...w, workouts: w.workouts.map(s => s.id === updated.id ? updated : s) })))} />
-        </>}
+        {open && details(workout)}
       </View>;
     })}
   </View>;
 }
 
-function RunnerTraining({ userId }: { userId: string }) {
+function RunnerTraining({ userId, returnToTop }: { userId: string; returnToTop: () => void }) {
   const router = useRouter();
   const [planList, setPlans] = useState<RunnerPlan[]>([]);
   const [requestList, setRequests] = useState<RunnerRequest[]>([]);
@@ -148,7 +187,7 @@ function RunnerTraining({ userId }: { userId: string }) {
   if (plan) return <View style={styles.stack}>
     <ActionButton title="Back to plans" secondary onPress={() => setPlanId(null)} />
     <Text accessibilityRole="header" style={styles.section}>{plan.title}</Text>
-    <PlanWorkouts key={plan.id} plan={plan} />
+    <PlanWorkouts key={plan.id} plan={plan} returnToTop={returnToTop} />
   </View>;
   return <View style={styles.stack}>
     {planList.length === 0 ? <Notice title="No training plan yet" body="When a coach shares a plan, you’ll see it here."
@@ -168,11 +207,12 @@ function RunnerTraining({ userId }: { userId: string }) {
 export default function TrainingPlansScreen() {
   const router = useRouter();
   const { user, loading } = useAuth();
-  return <AppScreen>
+  const scroll = useRef<ScrollView>(null);
+  return <AppScreen scrollRef={scroll}>
     <Text accessibilityRole="header" style={styles.heading}>Training Plans</Text>
     {loading ? <ActivityIndicator accessibilityLabel="Loading account" color={colors.ink} /> :
       !hasSupabaseConfig ? <Notice title="Training plans unavailable" body="This version isn’t connected to REPPD yet." /> :
-      user ? <RunnerTraining key={user.id} userId={user.id} /> :
+      user ? <RunnerTraining key={user.id} userId={user.id} returnToTop={() => scroll.current?.scrollTo({ y: 0, animated: false })} /> :
       <Notice title="Sign in to view your plans" body="See approved workouts and check in with your coach."
         action={<ActionButton title="Log in" onPress={() => router.push('/login')} />} />}
   </AppScreen>;

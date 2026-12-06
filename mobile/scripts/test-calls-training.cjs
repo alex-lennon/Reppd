@@ -25,7 +25,7 @@ const workout = (id,week,title) => ({id:uuid(id),plan_id:plan.id,week_number:wee
 let first, coachRows, coachPatches;
 let requestSeen, approvalFilter, patches, failFirstSave, mode, failCoachLoad = false, deletes = 0;
 const athleteId = uuid(2), offerKey = uuid(90);
-const second=workout(62,2,"Unapproved workout");
+const second={...workout(62,2,"Unapproved workout"),coach_reply:"Private unpublished reply"};
 const fourth=workout(64,4,"Week four strides");
 const token = [JSON.stringify({alg:"HS256",typ:"JWT"}),JSON.stringify({sub:user.id,exp:Math.floor(Date.now()/1000)+3600}),"fixture"].map(s=>Buffer.from(s).toString("base64url")).join(".");
 const failures=[];
@@ -218,7 +218,20 @@ const app = http.createServer(async(req,res)=>{
       await page.getByRole("tab",{name:/Training Plans/}).click();
       await page.getByText("Awaiting coach response",{exact:false}).waitFor();
       await page.getByRole("button",{name:/10K build/}).click();
-      await page.getByRole("button",{name:/Easy run/}).click();
+      const nextWorkout = page.getByRole("button",{name:"Go to next workout",exact:true});
+      await nextWorkout.waitFor();
+      await page.getByRole("button",{name:"Week 4",exact:true}).click();
+      await page.getByRole("button",{name:"Coach replies (1)",exact:true}).click();
+      await page.getByText("Good progress.",{exact:true}).waitFor();
+      assert.equal(await page.getByText("Private unpublished reply",{exact:true}).count(),0);
+      await page.getByRole("button",{name:"Open workout: Easy run",exact:true}).click();
+      await page.getByRole("heading",{name:"Easy run",exact:true}).waitFor();
+      await page.getByRole("button",{name:/Monday.*Easy run/}).waitFor();
+      assert.equal(await page.getByRole("button",{name:/Monday.*Week four strides/}).count(),0);
+      await page.getByRole("button",{name:"Close workout",exact:true}).click();
+      await page.getByRole("button",{name:"Week 4",exact:true}).click();
+      await nextWorkout.click();
+      await page.getByRole("heading",{name:"Easy run",exact:true}).waitFor();
       await page.getByText("Good progress.",{exact:true}).waitFor();
       assert.equal(approvalFilter,"in.(1,4)");
       assert.equal(await page.getByRole("button",{name:"Week 2"}).count(),0);
@@ -241,10 +254,14 @@ const app = http.createServer(async(req,res)=>{
       assert.equal(first.status,"modified");assert.equal(first.actual_distance_km,9.5);
       assert.equal(patches,2);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-      await page.getByRole("button",{name:"Week 4"}).click();
-      await page.getByRole("button",{name:/Week four strides/}).waitFor();
+      await page.getByText(/Week four strides · Week 4/).waitFor();
+      await page.getByRole("heading",{name:"Easy run",exact:true}).waitFor();
+      await nextWorkout.click();
+      await page.getByRole("heading",{name:"Week four strides",exact:true}).waitFor();
+      await page.getByRole("button",{name:/Monday.*Week four strides/}).waitFor();
+      assert.equal(await page.getByRole("button",{name:/Monday.*Easy run/}).count(),0);
       await ctx.close();
-      console.log(`PASS ${width}px: native screens render in phone harness; settled Calls, private booking detail, exact management/calendar handoffs, approved weeks, check-in retry, no overflow`);
+      console.log(`PASS ${width}px: native screens render in phone harness; settled Calls, private booking detail, exact management/calendar handoffs, approved weeks, next-workout and previous-reply jumps, check-in retry/advance, no overflow`);
     }
     mode="empty";
     const empty=await context(390);const ep=await empty.newPage();await ep.goto(origin+"/calls");
