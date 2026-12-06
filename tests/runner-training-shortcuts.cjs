@@ -1,6 +1,7 @@
 // Run against an isolated local Next build only (no real Supabase or outbound side effects).
 const assert = require("node:assert/strict");
 const http = require("node:http");
+const { readFile } = require("node:fs/promises");
 const { spawn } = require("node:child_process");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const app = "http://127.0.0.1:4782";
@@ -52,7 +53,7 @@ const fixture = http.createServer(async (req, res) => {
     }
     if (table === "training_plan_email_sends") {
       assert.equal(user, runner);
-      return json([{plan_id:plan.id,week_number:1},{plan_id:plan.id,week_number:3},{plan_id:plan.id,week_number:4},{plan_id:second.id,week_number:1}]);
+      return json([{plan_id:plan.id,week_number:1},{plan_id:plan.id,week_number:3},{plan_id:plan.id,week_number:4},{plan_id:second.id,week_number:1},{plan_id:second.id,week_number:2}]);
     }
     if (table === "training_plan_sessions") {
       assert.equal(user, runner);
@@ -104,9 +105,10 @@ async function main() {
     }
     for (const width of [390, 1440]) {
       checks = [
-        session(21,"Old recovery",{status:"completed",coach_reply:"Take it easy tomorrow."}),
+        session(21,"Old recovery",{status:"completed",coach_reply:"Take it easy tomorrow.", runner_note:"Runner private note", actual_distance_km:17.25}),
         session(22,"Unshared secret",{week_number:2,coach_reply:"Private draft reply"}),
-        session(23,"Shared tempo",{week_number:3}),
+        session(23,"Shared tempo",{week_number:3,details:"Tempo – 2 × 8 min.\nCool down gently."}),
+        session(26,"Evening walk",{week_number:3,time_of_day:"PM",status:"completed",details:"15 min relaxed."}),
         session(24,"Next long run",{week_number:4}),
         session(25,"Second plan strides",{plan_id:second.id}),
       ];
@@ -125,6 +127,28 @@ async function main() {
       assert.equal((await page.content()).includes("Private draft reply"), false);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 
+      assert.equal(await blankBox.getByRole("link",{name:/Download week/}).count(),0);
+      async function downloadWeek(box, number, filename) {
+        const [file] = await Promise.all([page.waitForEvent("download"),
+          box.getByRole("link",{name:`Download week ${number} for offline use`,exact:true}).click()]);
+        assert.equal(file.suggestedFilename(),filename);
+        return readFile(await file.path(),"utf8");
+      }
+      const tempo = await downloadWeek(planBox,3,"reppd-10k-plan-week-3.txt");
+      assert.equal(tempo,"10K plan · Week 3\n\nMonday AM: Shared tempo\nTempo – 2 × 8 min.\nCool down gently.\n\nMonday PM: Evening walk\n15 min relaxed.\n");
+      const race = await downloadWeek(raceBox,1,"reppd-race-prep-week-1.txt");
+      assert.match(race,/Second plan strides/);
+      assert.doesNotMatch(race,/Old recovery|Shared tempo|Unshared secret/);
+      await raceBox.getByText("Other approved weeks (1)",{exact:true}).click();
+      await raceBox.locator("summary").filter({hasText:/^Week 2/}).click();
+      await raceBox.getByText("No workouts this week.",{exact:true}).waitFor();
+      assert.equal(await raceBox.getByRole("link",{name:/Download week 2/}).count(),0);
+      await planBox.getByText("Other approved weeks (2)",{exact:true}).click();
+      await planBox.locator("summary").filter({hasText:/^Week 1/}).click();
+      const oldFile = await downloadWeek(planBox,1,"reppd-10k-plan-week-1.txt");
+      assert.match(oldFile,/Old recovery/);
+      assert.doesNotMatch(oldFile,/Take it easy|Runner private note|17\.25|Private draft reply|Unshared secret/);
+      assert.equal(await planBox.getByRole("link",{name:/Download week 2/}).count(),0);
       await planBox.getByText("Coach replies (1)",{exact:true}).click();
       await planBox.getByText("Take it easy tomorrow.",{exact:true}).waitFor();
       await planBox.getByRole("button",{name:"Open workout: Old recovery"}).click();
@@ -164,13 +188,19 @@ async function main() {
         failLoad=false;
       }
       await ctx.close();
-      console.log(`PASS ${width}px: scoped next workout, old reply jump, failed save retains input, success advances shortcut`);
+      console.log(`PASS ${width}px: scoped next workout, old reply jump, failed save retains input, success advances shortcut; plain-text downloads scoped to approved weeks`);
     }
     const different = await pageFor(other);
     await different.page.goto(app + path);
     await different.page.getByRole("heading",{name:"No training plan yet",exact:true}).waitFor();
     assert.equal((await different.page.content()).includes("Shared tempo"),false);
+    assert.equal(await different.page.getByRole("link",{name:/Download week/}).count(),0);
     await different.ctx.close();
+    const guest = await pageFor();
+    await guest.page.goto(app + path);
+    await guest.page.waitForURL(url => url.pathname === "/login");
+    assert.equal(await guest.page.getByRole("link",{name:/Download week/}).count(),0);
+    await guest.ctx.close();
     assert.deepEqual(problems, []);
     console.log("PASS: unavailable reads, unshared weeks omitted from HTML/data, and other runner sees no private plans");
   } catch (error) {

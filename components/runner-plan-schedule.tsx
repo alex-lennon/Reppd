@@ -73,7 +73,24 @@ function WeekSchedule({ sessions }: { sessions: Session[] }) {
 
 type Week = { number: number; sessions: Session[] };
 
-export function RunnerPlanSchedule({ planId, weeks }: { planId: string; weeks: Week[] }) {
+function WeekDownload({ planTitle, week }: { planTitle: string; week: Week }) {
+  if (!week.sessions.length) return null;
+  const oneLine = (value: string) => value.replace(/\s+/g, " ").trim();
+  // Export only the coach's shared workout prescription. Leave out check-ins,
+  // replies, personal notes, IDs and any account information.
+  const text = [
+    `${oneLine(planTitle)} · Week ${week.number}`,
+    ...week.sessions.map(({ day_of_week, time_of_day, title, details }) =>
+      [`${weekdays[day_of_week]} ${time_of_day}: ${oneLine(title)}`, details.trim()].filter(Boolean).join("\n")),
+  ].join("\n\n") + "\n";
+  const slug = planTitle.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 48).replace(/^-+|-+$/g, "");
+  return <a className={styles.downloadWeek}
+    href={`data:text/plain;charset=utf-8,${encodeURIComponent(text)}`}
+    download={`reppd-${slug || "plan"}-week-${week.number}.txt`}
+    aria-label={`Download week ${week.number} for offline use`}>Download week (.txt)</a>;
+}
+
+export function RunnerPlanSchedule({ planId, planTitle, weeks }: { planId: string; planTitle: string; weeks: Week[] }) {
   // Plans do not always have a calendar date; blank approved weeks do not block progress.
   const sessions = weeks.flatMap(week => week.sessions);
   const next = sessions.find(session => session.status === "planned");
@@ -107,6 +124,7 @@ export function RunnerPlanSchedule({ planId, weeks }: { planId: string; weeks: W
     <section className={styles.week} aria-labelledby={`featured-week-${planId}`}>
       <h3 id={`featured-week-${planId}`}>{heading}Week {featured.number}</h3>
       <WeekSchedule sessions={featured.sessions} />
+      <WeekDownload planTitle={planTitle} week={featured} />
     </section>
     {otherWeeks.length > 0 && <details className={styles.otherWeeks}>
       <summary>Other approved weeks ({otherWeeks.length})</summary>
@@ -114,6 +132,7 @@ export function RunnerPlanSchedule({ planId, weeks }: { planId: string; weeks: W
         {otherWeeks.map(week => <details key={week.number} className={styles.weekDisclosure}>
           <summary>Week {week.number} <span className={styles.muted}> · {week.sessions.length} {week.sessions.length === 1 ? "workout" : "workouts"}</span></summary>
           <WeekSchedule sessions={week.sessions} />
+          <WeekDownload planTitle={planTitle} week={week} />
         </details>)}
       </div>
     </details>}

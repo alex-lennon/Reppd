@@ -20,7 +20,7 @@ export function RunnerTrainingPlans({ plans, sessions, approvedWeeks }: { plans:
           <p className="app-eyebrow">{plan.duration_weeks} WEEK PLAN · {plan.support_days} DAYS SUPPORT</p>
           <h2>{plan.title}</h2>
         </header>
-        <RunnerPlanSchedule planId={plan.id} weeks={weeks} />
+        <RunnerPlanSchedule planId={plan.id} planTitle={plan.title} weeks={weeks} />
         {plan.coach_notes && <div className={styles.coachNote}><strong>Note from your coach</strong><p className={styles.details}>{plan.coach_notes}</p></div>}
       </article>;
     })}
