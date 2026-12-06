@@ -207,6 +207,7 @@ export async function updateRunnerCheckin(_: FormResult, form: FormData): Promis
   if (pace.length > 30 || (pace && !/^\d{1,2}:\d{2}(?:\/km)?$/i.test(pace))) return { error: "Enter pace as minutes:seconds per km, for example 4:30/km." };
   const { data, error } = await client.from("training_plan_sessions").update({ status, runner_note: note, actual_distance_km: distance, actual_duration_minutes: duration, actual_pace: pace }).eq("id", id).select("id").single();
   if (error || !data) return { error: "This workout could not be updated." };
+  revalidatePath("/training-plans");
   revalidatePath("/dashboard");
   return { message: "Workout check-in saved for your coach." };
 }

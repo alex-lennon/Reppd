@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { AccountForm } from "@/components/account-form";
+import { startTransition, useActionState, useState } from "react";
 import { updateRunnerCheckin } from "@/app/dashboard/athlete/plans/actions";
 import styles from "./runner-training-plans.module.css";
 
@@ -14,10 +13,50 @@ export type Session = {
 const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const checkInLabels = { planned: "Not checked in", completed: "Completed", modified: "Modified", missed: "Missed" };
 
+function RunnerCheckInForm({ session }: { session: Session }) {
+  const [result, submit, saving] = useActionState(updateRunnerCheckin, {});
+  const [status, setStatus] = useState(session.status === "planned" ? "completed" : session.status);
+  const [note, setNote] = useState(session.runner_note ?? "");
+  const [distance, setDistance] = useState(session.actual_distance_km?.toString() ?? "");
+  const [duration, setDuration] = useState(session.actual_duration_minutes?.toString() ?? "");
+  const [pace, setPace] = useState(session.actual_pace ?? "");
+  return <form action={submit} onSubmit={event => {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    startTransition(() => submit(fields));
+  }}>
+    <fieldset disabled={saving}>
+      <input type="hidden" name="session_id" value={session.id} />
+      <label>What happened?<select name="status" value={status} onChange={e => setStatus(e.target.value)}><option value="completed">Completed</option><option value="modified">Modified</option><option value="missed">Missed</option></select></label>
+      <label>Note for your coach<textarea name="runner_note" value={note} onChange={e => setNote(e.target.value)} maxLength={1000} rows={2} placeholder="How did it feel? Anything the coach should know?" /></label>
+      <div className={styles.metrics}>
+        <label>Distance (km)<input name="actual_distance_km" type="number" min="0" max="500" step="0.01" value={distance} onChange={e => setDistance(e.target.value)} placeholder="e.g. 8.5" /></label>
+        <label>Duration (minutes)<input name="actual_duration_minutes" type="number" min="1" max="1440" step="1" value={duration} onChange={e => setDuration(e.target.value)} placeholder="e.g. 42" /></label>
+        <label>Average pace<input name="actual_pace" value={pace} onChange={e => setPace(e.target.value)} placeholder="e.g. 4:30/km" maxLength={30} /></label>
+      </div>
+      <button className="button dark" type="submit">{saving ? "Saving…" : "Save workout check-in"}</button>
+    </fieldset>
+    {result.error && <p role="alert">{result.error} Your entries are still here.</p>}
+    {result.message && <p role="status">{result.message}</p>}
+  </form>;
+}
+
+const workoutId = (session: Session) => `workout-${session.plan_id}-${session.id}`;
+
+function openWorkout(session: Session) {
+  const target = document.getElementById(workoutId(session));
+  if (!(target instanceof HTMLDetailsElement)) return;
+  for (let node: HTMLElement | null = target; node; node = node.parentElement) {
+    if (node instanceof HTMLDetailsElement) node.open = true;
+  }
+  target.querySelector("summary")?.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "nearest", behavior: "instant" });
+}
+
 function WeekSchedule({ sessions }: { sessions: Session[] }) {
   if (!sessions.length) return <p className={styles.muted}>No workouts this week.</p>;
   return <div className={styles.schedule}>
-    {sessions.map(session => <details className={styles.workout} key={session.id}>
+    {sessions.map(session => <details id={workoutId(session)} className={styles.workout} key={session.id}>
       <summary>
         <span className={styles.when}>{weekdays[session.day_of_week]} · {session.time_of_day}</span>
         <strong>{session.title}</strong>
@@ -26,16 +65,7 @@ function WeekSchedule({ sessions }: { sessions: Session[] }) {
       <div className={styles.workoutBody}>
         {session.details && <p className={styles.details}>{session.details}</p>}
         {session.coach_reply && <p className={styles.details}><strong>Coach reply:</strong> {session.coach_reply}</p>}
-        <AccountForm action={updateRunnerCheckin} submit="Save workout check-in">
-          <input type="hidden" name="session_id" value={session.id} />
-          <label>What happened?<select name="status" defaultValue={session.status === "planned" ? "completed" : session.status}><option value="completed">Completed</option><option value="modified">Modified</option><option value="missed">Missed</option></select></label>
-          <label>Note for your coach<textarea name="runner_note" defaultValue={session.runner_note} maxLength={1000} rows={2} placeholder="How did it feel? Anything the coach should know?" /></label>
-          <div className={styles.metrics}>
-            <label>Distance (km)<input name="actual_distance_km" type="number" min="0" max="500" step="0.01" defaultValue={session.actual_distance_km ?? ""} placeholder="e.g. 8.5" /></label>
-            <label>Duration (minutes)<input name="actual_duration_minutes" type="number" min="1" max="1440" step="1" defaultValue={session.actual_duration_minutes ?? ""} placeholder="e.g. 42" /></label>
-            <label>Average pace<input name="actual_pace" defaultValue={session.actual_pace} placeholder="e.g. 4:30/km" maxLength={30} /></label>
-          </div>
-        </AccountForm>
+        <RunnerCheckInForm key={session.id} session={session} />
       </div>
     </details>)}
   </div>;
@@ -45,7 +75,10 @@ type Week = { number: number; sessions: Session[] };
 
 export function RunnerPlanSchedule({ planId, weeks }: { planId: string; weeks: Week[] }) {
   // Plans do not always have a calendar date; blank approved weeks do not block progress.
-  const unfinished = weeks.find(week => week.sessions.some(session => session.status === "planned"));
+  const sessions = weeks.flatMap(week => week.sessions);
+  const next = sessions.find(session => session.status === "planned");
+  const unfinished = weeks.find(week => week.number === next?.week_number);
+  const replies = sessions.filter(session => session.coach_reply?.trim()).reverse();
   const latest = weeks.findLast(week => week.sessions.length > 0) ?? weeks.at(-1);
   const suggested = unfinished ?? latest;
   // Hold the opened week in place across a check-in response, even if that save
@@ -57,6 +90,20 @@ export function RunnerPlanSchedule({ planId, weeks }: { planId: string; weeks: W
   if (!featured) return <p>No approved weeks yet. Your workouts will appear here when your coach shares them.</p>;
   const heading = featured === unfinished ? "Current week: " : featured === latest && !unfinished ? "Latest week: " : "";
   return <>
+    {next && <div className={styles.runnerShortcut}>
+      <button className="button dark" type="button" onClick={() => openWorkout(next)}>Go to next workout</button>
+      <p className={styles.muted}>{next.title} · Week {next.week_number} · {weekdays[next.day_of_week]} {next.time_of_day}</p>
+    </div>}
+    {replies.length > 0 && <details className={styles.runnerReplies}>
+      <summary>Coach replies ({replies.length})</summary>
+      <ul className={styles.replyList}>
+        {replies.map(reply => <li key={reply.id}>
+          <p><strong>{reply.title}</strong> · Week {reply.week_number}</p>
+          <p className={styles.details}>{reply.coach_reply}</p>
+          <button type="button" className={styles.openReply} onClick={() => openWorkout(reply)}>Open workout: {reply.title}</button>
+        </li>)}
+      </ul>
+    </details>}
     <section className={styles.week} aria-labelledby={`featured-week-${planId}`}>
       <h3 id={`featured-week-${planId}`}>{heading}Week {featured.number}</h3>
       <WeekSchedule sessions={featured.sessions} />

@@ -50,3 +50,13 @@
 .weekDisclosure > :not(summary) { margin: 0.25rem 0.55rem 0.55rem; }
 .coachNote { padding-top: 0.8rem; border-top: 1px solid #444; font-size: 0.875rem; }
 .coachNote p { margin-top: 0.35rem; }
+
+.runnerShortcut { display: grid; justify-items: center; gap: 0.35rem; }
+.runnerShortcut p, .replyList p { overflow-wrap: anywhere; }
+.runnerReplies { border: 1px solid #444; border-radius: 0.65rem; padding: 0 0.75rem; }
+.runnerReplies > summary { padding-block: 0.65rem; cursor: pointer; font-weight: 700; }
+.replyList { display: grid; gap: 0.6rem; padding: 0 0 0.6rem; list-style: none; }
+.replyList li { min-width: 0; padding-top: 0.5rem; border-top: 1px solid #444; }
+.openReply { min-height: 44px; max-width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-decoration: underline; overflow-wrap: anywhere; cursor: pointer; }
+.workout { scroll-margin-block: 1rem; }
+.workout summary:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
