@@ -22,7 +22,7 @@ const cards = [
   {...baseCall,id:uuid(56),title:"Other user's call",runner_id:uuid(3),starts_at:date(4),ends_at:date(25)},
 ];
 const workout = (id,week,title) => ({id:uuid(id),plan_id:plan.id,week_number:week,day_of_week:0,time_of_day:"AM",title,details:"Easy running, 20 min.",status:"planned",runner_note:"",actual_distance_km:8,actual_duration_minutes:35,actual_pace:"4:22/km",coach_reply:week===1?"Good progress.":""});
-let first;
+let first, coachRows, coachPatches;
 let requestSeen, approvalFilter, patches, failFirstSave, mode, failCoachLoad = false, deletes = 0;
 const athleteId = uuid(2), offerKey = uuid(90);
 const second=workout(62,2,"Unapproved workout");
@@ -109,6 +109,20 @@ const app = http.createServer(async(req,res)=>{
       if(name==="training_plan_sessions"){
         assert.equal(url.searchParams.get("plan_id"),"eq."+plan.id);
         if(req.method==="PATCH"){
+          if(mode==="coach") {
+            assert.equal(req.headers.authorization,"Bearer "+token);
+            const row=coachRows.find(row=>"eq."+row.id===url.searchParams.get("id"));
+            assert.ok(row && [first.id,fourth.id].includes(row.id));
+            assert.equal(url.searchParams.get("week_number"),"eq."+row.week_number);
+            assert.equal(url.searchParams.get("coach_reply"),"eq."+row.coach_reply);
+            let body="";for await(const chunk of req)body+=chunk;
+            const fields=JSON.parse(body);
+            assert.deepEqual(Object.keys(fields),["coach_reply"]);
+            coachPatches++;
+            if(coachPatches===1) return json({code:"FIXTURE",message:"Temporary test error"},400);
+            Object.assign(row,fields);
+            return json(row);
+          }
           assert.equal(url.searchParams.get("id"),"eq."+first.id);
           assert.equal(url.searchParams.get("week_number"),"eq.1");
           let body="";for await(const chunk of req)body+=chunk;
@@ -125,7 +139,7 @@ const app = http.createServer(async(req,res)=>{
         approvalFilter=url.searchParams.get("week_number");
         if(mode==="coach") {
           assert.equal(approvalFilter,"in.(1,4)");
-          return json([{...first,title:"Past checked run",coach_reply:"Nice work.",status:"completed"},{...second,title:"Unapproved private workout",status:"completed"},{...fourth,title:"Logged strides",status:"modified",runner_note:"Added one rep",actual_distance_km:0},{...fourth,id:uuid(75),title:"Unlogged session",runner_note:"",actual_distance_km:null,actual_duration_minutes:null,actual_pace:"",coach_reply:""}]);
+          return json(coachRows);
         }
         return json([first,second,fourth]);
       }
@@ -242,6 +256,8 @@ const app = http.createServer(async(req,res)=>{
       failCoachLoad=true;
       const coach=await context(width);const cp=await coach.newPage();cp.setDefaultTimeout(9000);await cp.goto(origin+"/training-plans");
       cp.on("pageerror",e=>failures.push(e));
+      coachPatches=0;
+      coachRows=[{...first,title:"Past checked run",coach_reply:"Nice work.",status:"completed"},{...second,title:"Unapproved private workout",status:"completed"},{...fourth,title:"Logged strides",status:"modified",runner_note:"Added one rep",actual_distance_km:0},{...fourth,id:uuid(75),title:"Unlogged session",runner_note:"",actual_distance_km:null,actual_duration_minutes:null,actual_pace:"",coach_reply:""}];
       await cp.getByText("Coaching workspace unavailable",{exact:true}).waitFor();
       failCoachLoad=false;
       await cp.getByRole("button",{name:"Try again"}).click();
@@ -258,11 +274,43 @@ const app = http.createServer(async(req,res)=>{
       assert.equal(await cp.getByText("Unlogged session",{exact:true}).count(),0);
       await cp.getByRole("button",{name:/Past replies/}).click();
       await cp.getByText("Your reply: Nice work.",{exact:true}).waitFor();
-      const [replyPopup]=await Promise.all([cp.waitForEvent("popup"),cp.getByRole("button",{name:"Write replies on website"}).click()]);
+      await cp.getByRole("button",{name:"Reply",exact:true}).click();
+      const draft=cp.getByRole("textbox",{name:"Reply to runner"});
+      const save=cp.getByRole("button",{name:"Save reply"});
+      assert.ok(await save.isDisabled());
+      await draft.fill("  Recover well.  ");
+      await save.click();
+      await cp.getByText(/Your draft is still here/).waitFor();
+      assert.equal(await draft.inputValue(),"  Recover well.  ");
+      await save.click();
+      await cp.getByText("Your reply: Recover well.",{exact:true}).waitFor();
+      assert.equal(coachPatches,2);
+      const pastCard=cp.getByText("Past checked run",{exact:true}).locator("..");
+      await pastCard.getByRole("button",{name:"Edit reply"}).click();
+      await draft.fill("Reduce the pace.");
+      await save.click();
+      await cp.getByText("Your reply: Reduce the pace.",{exact:true}).waitFor();
+      await pastCard.getByRole("button",{name:"Edit reply"}).click();
+      await draft.fill("Stale draft.");
+      coachRows[0].coach_reply="Another device saved a reply.";
+      await save.click();
+      await cp.getByText(/This check-in changed/).waitFor();
+      assert.equal(await draft.inputValue(),"Stale draft.");
+      assert.equal(coachPatches,3);
+      await pastCard.getByRole("button",{name:"Cancel",exact:true}).click();
+      const loggedCard=cp.getByText("Logged strides",{exact:true}).locator("..");
+      await loggedCard.getByRole("button",{name:"Edit reply"}).click();
+      await draft.fill("");
+      await save.click();
+      await cp.getByText("Reply removed.",{exact:true}).waitFor();
+      assert.equal(coachRows[2].coach_reply,"");
+      assert.equal(coachRows[2].runner_note,"Added one rep");
+      assert.equal(coachPatches,4);
+      const [replyPopup]=await Promise.all([cp.waitForEvent("popup"),cp.getByRole("button",{name:"View all check-ins on website"}).click()]);
       await replyPopup.waitForURL(origin+"/dashboard/athlete/plans#check-ins");await replyPopup.close();
       assert.equal(await cp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
       await coach.close();
-      console.log(`PASS ${width}px: native coach workspace, recovery, scoped requests and approved check-ins, exact web handoffs`);
+      console.log(`PASS ${width}px: native coach workspace, recovery, approved check-ins, reply create/edit/remove/retry and concurrent edit protection`);
     }
     const guest=await context(390,false);const gp=await guest.newPage();await gp.goto(origin+"/calls");
     await gp.getByText("Sign in to view your calls",{exact:true}).waitFor();

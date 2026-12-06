@@ -1,6 +1,6 @@
 # Live web → iPhone parity
 
-Reference: www.reppd.xyz at `8ed9ddcc06fb0e6977a27eac87bfe7df16d2c01d`, verified December 5 Eastern (includes coach check-in inbox and restored secondary header font). This is a development checklist, not a claim about an installed build. **Fixture** = verified in an isolated browser rendering of React Native screens, not signed iOS. **Partial** = some native behavior; list the test or gap. **Web** = an explicit handoff, not native parity. **Missing** = no equivalent confirmed.
+Reference: www.reppd.xyz at `39ea406994150ed920860393a49e06e37bc8b1a7`, verified December 6 Eastern (includes runner shortcuts, password recovery return, accessible home heading, and earlier coach inbox). This is a development checklist, not a claim about an installed build. **Fixture** = verified in an isolated browser rendering of React Native screens, not signed iOS. **Partial** = some native behavior; list the test or gap. **Web** = an explicit handoff, not native parity. **Missing** = no equivalent confirmed.
 
 | Live website surface | App state | Remaining parity or verification |
 | --- | --- | --- |
@@ -12,10 +12,10 @@ Reference: www.reppd.xyz at `8ed9ddcc06fb0e6977a27eac87bfe7df16d2c01d`, verified
 | Upcoming confirmed Calls and 15-minute join window | Fixture + Web media | Authenticated video-room handoff still needs sign-in continuity and real device-media QA. Existing mobile video token currently requires paid status and is not equivalent for free sessions. |
 | Call transcription consent, summary and exports | Missing in app | Existing mobile consent/token routes need scoped parity checks; native media/consent/summary not yet verified. |
 | Runner active Training Plans and request statuses | Fixture | Native exact request creation, cancellation and signed device testing remain. |
-| Approved workouts, status, note, metrics and coach reply | Native, fixture | Verify existing mobile test schema matches live privacy rules; test actual persistence and network failure on iPhone. |
+| Approved workouts, status, note, metrics and coach reply | Native, fixture | Test persistence and network failure on iPhone. Web’s next-workout shortcut and across-week coach replies still need native equivalents. |
 | Coach offer setup (multiple fixed choices, monthly setup), accept/decline and linked draft | Partial / Web | Native read-only requests and plan lists; offer setup, decisions, and draft creation stay on web. |
 | Coach templates and AM/PM builder, Edit/Continue draft, copy empty week | Web | Implement and check native saved drafts/templates with revision protection and exact offer linkage. |
-| Coach previews and approves weeks, email delivery, check-ins, workout replies and general notes | Partial / Web | Active-plan check-in queue and past replies are native read-only. Editing replies, full cross-plan inbox, previews, sending, and general notes remain web-only. |
+| Coach previews and approves weeks, email delivery, check-ins, workout replies and general notes | Partial / Web | Active-plan check-in queue and creating, editing and removing replies are native. Full cross-plan inbox, previews, sending weeks, and general notes remain web-only. |
 | Sign up, verify, complete profile, sign in/reset/update, sign out | Partial | Existing email auth; validate all callbacks, error recovery and provider parity on real iPhone. |
 | User settings/profile, change email, runner preferences, auth/privacy | Partial / Web | Native account, reset, and privacy link; preference editing and email changes not verified natively. |
 | Permanently delete account | Native screen + existing authenticated endpoint | Explicit typed confirmation; fixture only. Real disposable-user retention/deletion QA is a gate. |
@@ -24,6 +24,6 @@ Reference: www.reppd.xyz at `8ed9ddcc06fb0e6977a27eac87bfe7df16d2c01d`, verified
 | Owner commission, athlete/buyer search and roles, profile review, single-use invite link | Web / missing | Existing mobile dashboard endpoint does not implement current no-email single-use link flow. Do not substitute the legacy email invitation action. |
 | Athlete invite acceptance for existing/new account | Web / missing | Match short-lived link and verified account continuation without inventing roles or exposing tokens. |
 | Terms, safety, support/feedback, privacy | Partial / Web | Deep-link each page and verify navigation; feedback and other flows not natively verified. Marketing-only final submission/prelaunch are website-specific surfaces unless Alex wants them in the app. |
-| App Store packaging, signed build/device QA, accessibility, test team and listing | Blocked for full verification | No signing/App Store Connect access or bundle ID verified yet. Alex has active Apple membership. Do not create duplicate projects or ship a web wrapper. |
+| App Store packaging, signed build/device QA, accessibility, test team and listing | Blocked for full verification | Apple app and bundle ID are verified, but linking the existing Expo project, signing, TestFlight upload, and device QA are still pending. Do not create duplicate projects or ship a web wrapper. |
 
 No website code, production DB data, or payment setting was changed for this milestone.

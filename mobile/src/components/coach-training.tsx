@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ActionButton, Notice } from '@/components/common';
-import { getCoachCheckIns, getCoachTraining, type CoachPlan } from '@/lib/coach-training';
+import { getCoachCheckIns, getCoachTraining, saveCoachWorkoutReply, type CoachPlan } from '@/lib/coach-training';
 import type { Workout } from '@/lib/training';
 import { openReppdPath } from '@/lib/web';
 import { colors, spacing } from '@/theme';
@@ -10,7 +10,24 @@ const workspace = '/dashboard/athlete/plans';
 const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const status = { pending: 'Needs a response', accepted: 'Accepted', declined: 'Declined', cancelled: 'Cancelled' } as const;
 
-function CoachWorkout({ workout }: { workout: Workout }) {
+function CoachWorkout({ workout, save }: { workout: Workout; save: (text: string) => Promise<void> }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(workout.coach_reply);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  async function submit() {
+    if (saving) return;
+    setSaving(true);
+    setError('');
+    try {
+      await save(draft);
+      setEditing(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save. Your draft is still here.');
+    } finally {
+      setSaving(false);
+    }
+  }
   const metrics = [
     workout.actual_distance_km != null ? `${workout.actual_distance_km} km` : null,
     workout.actual_duration_minutes != null ? `${workout.actual_duration_minutes} min` : null,
@@ -22,6 +39,18 @@ function CoachWorkout({ workout }: { workout: Workout }) {
     {metrics ? <Text style={styles.copy}>{metrics}</Text> : null}
     {workout.runner_note ? <Text style={styles.copy}>Runner note: {workout.runner_note}</Text> : null}
     {workout.coach_reply ? <Text style={styles.copy}>Your reply: {workout.coach_reply}</Text> : null}
+    {editing ? <>
+      <TextInput accessibilityLabel="Reply to runner" multiline maxLength={1000} textAlignVertical="top" style={styles.input}
+        placeholder="Reply to runner" placeholderTextColor={colors.muted} value={draft} onChangeText={setDraft} editable={!saving} />
+      {workout.coach_reply ? <Text style={styles.copy}>Clear the text and save to remove this reply.</Text> : null}
+      {error ? <Text accessibilityRole="alert" style={styles.copy}>{error}</Text> : null}
+      <ActionButton title="Save reply" busy={saving} disabled={!draft.trim() && !workout.coach_reply} onPress={() => void submit()} />
+      <ActionButton title="Cancel" secondary disabled={saving} onPress={() => setEditing(false)} />
+    </> : <ActionButton title={workout.coach_reply ? 'Edit reply' : 'Reply'} secondary onPress={() => {
+      setDraft(workout.coach_reply);
+      setError('');
+      setEditing(true);
+    }} />}
   </View>;
 }
 
@@ -29,6 +58,7 @@ function CoachCheckIns({ plan, coachId, open }: { plan: CoachPlan; coachId: stri
   const [data, setData] = useState<Awaited<ReturnType<typeof getCoachCheckIns>>>();
   const [phase, setPhase] = useState<'loading'|'error'|'ready'>('loading');
   const [past, setPast] = useState(false);
+  const [savedMessage, setSavedMessage] = useState('');
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let current = true;
@@ -41,17 +71,32 @@ function CoachCheckIns({ plan, coachId, open }: { plan: CoachPlan; coachId: stri
   if (phase === 'loading') return <ActivityIndicator accessibilityLabel="Loading check-ins" color={colors.ink} />;
   if (phase === 'error' || !data) return <Notice title="Check-ins unavailable" body="Check your connection and try again."
     action={<ActionButton title="Try again" secondary onPress={() => setRetry(n => n+1)} />} />;
+  async function save(workout: Workout, text: string) {
+    setSavedMessage('');
+    const saved = await saveCoachWorkoutReply(coachId, plan, workout, text);
+    setData(current => {
+      if (!current) return current;
+      const awaiting = current.awaiting.filter(item => item.id !== saved.id);
+      const replied = current.replied.filter(item => item.id !== saved.id);
+      (saved.coach_reply ? replied : awaiting).unshift(saved);
+      return { awaiting, replied };
+    });
+    if (saved.coach_reply) setPast(true);
+    setSavedMessage(saved.coach_reply ? 'Reply saved.' : 'Reply removed.');
+  }
+  const card = (workout: Workout) => <CoachWorkout key={workout.id} workout={workout} save={text => save(workout, text)} />;
   return <View style={styles.stack}>
+    {savedMessage ? <Text accessibilityLiveRegion="polite" style={styles.copy}>{savedMessage}</Text> : null}
     <Text accessibilityRole="header" style={styles.heading}>Check-ins to reply to</Text>
-    {data.awaiting.length ? data.awaiting.map(workout => <CoachWorkout key={workout.id} workout={workout} />) :
+    {data.awaiting.length ? data.awaiting.map(card) :
       <Notice title="No check-ins awaiting a reply" body="New check-ins from shared workouts will appear here." />}
     {data.replied.length ? <>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: past }} onPress={() => setPast(x => !x)} style={styles.card}>
         <Text style={styles.title}>Past replies ({data.replied.length})</Text>
       </Pressable>
-      {past && data.replied.map(workout => <CoachWorkout key={workout.id} workout={workout} />)}
+      {past && data.replied.map(card)}
     </> : null}
-    <ActionButton title="Write replies on website" secondary onPress={() => open(workspace + '#check-ins')} />
+    <ActionButton title="View all check-ins on website" secondary onPress={() => open(workspace + '#check-ins')} />
   </View>;
 }
 
@@ -113,6 +158,7 @@ const styles = StyleSheet.create({
   heading: { color: colors.ink, fontSize: 24, lineHeight: 29, fontWeight: '800' },
   title: { color: colors.ink, fontSize: 19, lineHeight: 24, fontWeight: '800' },
   copy: { color: colors.muted, fontSize: 15, lineHeight: 22 },
+  input: { color: colors.ink, borderWidth: 1, borderColor: colors.line, borderRadius: 8, minHeight: 96, fontSize: 16, padding: spacing.sm },
   stack: { gap: spacing.md },
   card: { gap: spacing.sm, padding: spacing.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14 },
 });
