@@ -582,7 +582,6 @@ body {
   min-width: 0;
   flex: 1;
   border: 0;
-  outline: 0;
   font-size: 16px;
   color: var(--ink);
 }
