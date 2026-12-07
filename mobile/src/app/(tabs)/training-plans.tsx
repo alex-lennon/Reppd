@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ActionButton, AppScreen, Notice } from '@/components/common';
 import { getCurrentMember } from '@/lib/bookings';
@@ -9,7 +9,8 @@ import { CoachTraining } from '@/components/coach-training';
 import { useAuth } from '@/providers/auth';
 import { colors, spacing } from '@/theme';
 
-const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+import { workoutDays as days, workoutWeekExport } from '@/lib/workout-export';
+import { saveWorkoutExport } from '@/lib/save-workout-export';
 const labels = { planned:'Not checked in', completed:'Completed', modified:'Modified', missed:'Missed' } as const;
 const requests = { pending:'Awaiting coach response', accepted:'Accepted', declined:'Declined', cancelled:'Cancelled' } as const;
 
@@ -58,6 +59,29 @@ function CheckInForm({ workout, onSaved }: { workout: Workout; onSaved: (next: W
     }} />
     {result && <Text accessibilityLiveRegion="polite" accessibilityRole={result.error ? 'alert' : undefined}
       style={result.error ? styles.error : styles.complete}>{result.text}</Text>}
+  </View>;
+}
+
+function WeekExport({ planTitle, week }: { planTitle: string; week: ApprovedWeek }) {
+  const saving = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+
+  return <View style={styles.stack}>
+    <ActionButton title="Download week (.txt)" secondary busy={busy} onPress={() => {
+      if (saving.current) return;
+      const file = workoutWeekExport(planTitle, week);
+      if (!file) return;
+      saving.current = true;
+      setBusy(true);
+      setError(false);
+      void saveWorkoutExport(file).catch(() => setError(true)).finally(() => {
+        saving.current = false;
+        setBusy(false);
+      });
+    }} />
+    {Platform.OS === 'ios' ? <Text style={styles.copy}>Choose Save to Files to keep a copy offline.</Text> : null}
+    {error ? <Text accessibilityRole="alert" style={styles.error}>Could not open the download. Please try again.</Text> : null}
   </View>;
 }
 
@@ -138,7 +162,8 @@ function PlanWorkouts({ plan, returnToTop }: { plan: RunnerPlan; returnToTop: ()
         <Text style={[styles.copy, w.number === shown.number && styles.selectedText]}>Week {w.number}</Text>
       </Pressable>)}
     </View>
-    {!shown.workouts.length && <Text style={styles.copy}>No workouts in this week.</Text>}
+    {shown.workouts.length ? <WeekExport key={shown.number} planTitle={plan.title} week={shown} /> :
+      <Text style={styles.copy}>No workouts in this week.</Text>}
     {shown.workouts.map(workout => {
       const open = openWorkout === workout.id && !pinned;
       return <View key={workout.id} style={styles.card}>

@@ -104,7 +104,7 @@ const app = http.createServer(async(req,res)=>{
       }
       if(name==="training_plan_email_sends"){
         assert.equal(url.searchParams.get("plan_id"),"eq."+plan.id);
-        return json([{week_number:1},{week_number:4}]);
+        return json(mode==="runner" ? [{week_number:1},{week_number:3},{week_number:4}] : [{week_number:1},{week_number:4}]);
       }
       if(name==="training_plan_sessions"){
         assert.equal(url.searchParams.get("plan_id"),"eq."+plan.id);
@@ -220,7 +220,18 @@ const app = http.createServer(async(req,res)=>{
       await page.getByRole("button",{name:/10K build/}).click();
       const nextWorkout = page.getByRole("button",{name:"Go to next workout",exact:true});
       await nextWorkout.waitFor();
+      const downloadWeek = page.getByRole("button",{name:"Download week (.txt)",exact:true});
+      async function readWeekDownload(week) {
+        const [file] = await Promise.all([page.waitForEvent("download"), downloadWeek.click()]);
+        assert.equal(file.suggestedFilename(), `reppd-10k-build-week-${week}.txt`);
+        return fs.readFileSync(await file.path(),"utf8");
+      }
+      assert.equal(await readWeekDownload(1),"10K build · Week 1\n\nMonday AM: Easy run\nEasy running, 20 min.\n");
+      await page.getByRole("button",{name:"Week 3",exact:true}).click();
+      await page.getByText("No workouts in this week.",{exact:true}).waitFor();
+      assert.equal(await downloadWeek.count(),0);
       await page.getByRole("button",{name:"Week 4",exact:true}).click();
+      assert.equal(await readWeekDownload(4),"10K build · Week 4\n\nMonday AM: Week four strides\nEasy running, 20 min.\n");
       await page.getByRole("button",{name:"Coach replies (1)",exact:true}).click();
       await page.getByText("Good progress.",{exact:true}).waitFor();
       assert.equal(await page.getByText("Private unpublished reply",{exact:true}).count(),0);
@@ -233,7 +244,7 @@ const app = http.createServer(async(req,res)=>{
       await nextWorkout.click();
       await page.getByRole("heading",{name:"Easy run",exact:true}).waitFor();
       await page.getByText("Good progress.",{exact:true}).waitFor();
-      assert.equal(approvalFilter,"in.(1,4)");
+      assert.equal(approvalFilter,"in.(1,3,4)");
       assert.equal(await page.getByRole("button",{name:"Week 2"}).count(),0);
       assert.equal(await page.getByText("Unapproved workout",{exact:true}).count(),0);
       await page.getByRole("radio",{name:"Modified"}).click();
@@ -333,6 +344,7 @@ const app = http.createServer(async(req,res)=>{
     await gp.getByText("Sign in to view your calls",{exact:true}).waitFor();
     await gp.getByRole("tab",{name:/Training Plans/}).click();
     await gp.getByText("Sign in to view your plans",{exact:true}).waitFor();
+    assert.equal(await gp.getByRole("button",{name:"Download week (.txt)",exact:true}).count(),0);
     await gp.goto(origin+"/booking/"+uuid(51));
     await gp.getByText("Sign in to view this booking",{exact:true}).waitFor(); await guest.close();
     mode="runner";
