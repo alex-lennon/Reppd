@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useMemo, useState } from "react";
 import { copyTrainingWeek } from "@/lib/training-week-copy";
-import type { FormResult } from "@/app/auth/actions";
+import type { PlanSaveResult } from "@/app/dashboard/athlete/plans/actions";
 import styles from "./training-plan-builder.module.css";
 
 type Session = { week_number:number; day_of_week:number; time_of_day:"AM"|"PM"; title:string; details:string };
@@ -10,7 +10,7 @@ type Runner = { id:string; name:string };
 type InitialPlan = { runnerId: string; weeks?: number; request?: { id: string; name: string }; draft?: { id: string; revision: number; title: string; startsOn: string; supportDays: number; sessions: Session[] } };
 const days = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 function nextMonday(){const d=new Date();d.setDate(d.getDate()+((8-d.getDay())%7||7));return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
-export function TrainingPlanBuilder({ savePlan, templates, runners, defaultWeeks = 10, initialPlan }: { savePlan:(state:FormResult,data:FormData)=>Promise<FormResult>; templates:Template[]; runners:Runner[]; defaultWeeks?: number; initialPlan?: InitialPlan }) {
+export function TrainingPlanBuilder({ savePlan, templates, runners, defaultWeeks = 10, initialPlan }: { savePlan:(state:PlanSaveResult,data:FormData)=>Promise<PlanSaveResult>; templates:Template[]; runners:Runner[]; defaultWeeks?: number; initialPlan?: InitialPlan }) {
   const [state, action, pending] = useActionState(savePlan, {});
   const draft = initialPlan?.draft;
   const request = initialPlan?.request;
@@ -58,7 +58,9 @@ export function TrainingPlanBuilder({ savePlan, templates, runners, defaultWeeks
       <div className={styles.calendar}>{days.map((day,d)=><div className={styles.day} key={day}><h3>{day}</h3>{(["AM","PM"] as const).map(time=>{const idx=sessions.findIndex(s=>s.week_number===week&&s.day_of_week===d&&s.time_of_day===time);return <div className={styles.slot} key={time}><b>{time}</b>{idx<0?<button type="button" onClick={()=>addSlot(d,time)}>＋ Add session</button>:<><input aria-label={`${day} ${time} workout`} placeholder="Workout title" value={sessions[idx].title} onChange={e=>edit(idx,"title",e.target.value)}/><textarea aria-label={`${day} ${time} details`} placeholder="Distance, effort, reps, notes…" value={sessions[idx].details} onChange={e=>edit(idx,"details",e.target.value)}/><button type="button" onClick={()=>setSessions(sessions.filter((_,i)=>i!==idx))}>Remove</button></>}</div>})}</div>)}</div>
       <button className="button dark" disabled={pending}>{pending?"Saving…":"Save plan"}</button>
       {draft && <a href="/dashboard/athlete/plans#runner-drafts">Back to drafts</a>}
-      {state.error&&<p role="alert">{state.error}</p>}{state.message&&<p role="status">{state.message}</p>}
+      {state.error&&<p role="alert">{state.error}</p>}
+      {draft && state.recoverDraft && <p><a href={`/dashboard/athlete/plans?draft=${draft.id}#plan-builder`} target="_blank" rel="noopener noreferrer">Open latest version in a new tab</a></p>}
+      {state.message&&<p role="status">{state.message}</p>}
     </form>
   </section>;
 }

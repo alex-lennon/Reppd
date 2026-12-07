@@ -61,9 +61,10 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
     if (request.status === "accepted") runnerOptions.set(request.runner_id, { id: request.runner_id, name: request.runner_name });
   }
   const drafts = (plans ?? []).filter(plan => plan.status === "draft");
-  const editable = (plan: (typeof drafts)[number]) => !plan.draft_approval_started_at && !sentWeeks?.some(week => week.plan_id === plan.id);
-  const requestedDraft = params.draft && uuidPattern.test(params.draft)
-    ? drafts.find(plan => plan.id === params.draft && editable(plan)) : undefined;
+  const editable = (plan: (typeof drafts)[number]) => !approvalError && !plan.draft_approval_started_at && !sentWeeks?.some(week => week.plan_id === plan.id);
+  const linkedDraft = params.draft && uuidPattern.test(params.draft)
+    ? (plans ?? []).find(plan => plan.id === params.draft) : undefined;
+  const requestedDraft = linkedDraft?.status === "draft" && editable(linkedDraft) ? linkedDraft : undefined;
   const request = params.request && uuidPattern.test(params.request)
     ? (requests ?? []).find(item => item.id === params.request && item.status === "accepted") : undefined;
   const linkedPlans = new Map((plans ?? []).filter(plan => plan.request_id).map(plan => [plan.request_id, plan]));
@@ -93,6 +94,17 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
     draft: { id: requestedDraft.id, revision: requestedDraft.draft_revision, title: requestedDraft.title,
       startsOn: requestedDraft.starts_on, supportDays: requestedDraft.support_days, sessions: draftSessions.data ?? [] },
   } : request ? { runnerId: request.runner_id, weeks: request.duration_weeks ?? undefined, request: { id: request.id, name: request.offer_name } } : undefined;
+  const draftsHref = "/dashboard/athlete/plans#runner-drafts";
+  const draftReadFailed = Boolean(error || approvalError || draftSessions?.error);
+  const draftRecovery = params.draft && !initialPlan?.draft ? (
+    draftReadFailed
+      ? { message: "We couldn’t load this draft. Try again to open what was saved.", href: linkedDraft ? `/dashboard/athlete/plans?draft=${linkedDraft.id}#plan-builder` : draftsHref, label: linkedDraft ? "Try opening draft again" : "Reload runner drafts" }
+      : linkedDraft?.status === "active"
+        ? { message: "This draft has already been approved and is now active.", href: `/dashboard/athlete/plans#plan-${linkedDraft.id}`, label: "View active plan" }
+        : linkedDraft?.status === "draft" && !editable(linkedDraft)
+          ? { message: "Week one is awaiting delivery confirmation. The draft can’t be edited right now.", href: `/dashboard/athlete/plans#plan-${linkedDraft.id}`, label: "View draft status" }
+          : { message: "This draft is no longer available to edit.", href: draftsHref, label: "Back to runner drafts" }
+  ) : null;
   const activePlans = (plans ?? []).filter(plan => plan.status === "active");
   const activeSections = await Promise.all(activePlans.map(async plan => {
     const rows = await client.from("training_plan_sessions")
@@ -122,12 +134,16 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
     </div>}
     <TrainingPlanRequests requests={requestPlans} view="athlete" />
     {params.request && !request && <p role="alert">This training request could not be opened.</p>}
-    {params.draft && !initialPlan?.draft && <p role="alert">This draft could not be opened for editing.</p>}
+    {draftRecovery && <div className={styles.grid}><section id="plan-builder" aria-labelledby="draft-recovery">
+      <h2 id="draft-recovery">Can’t edit this draft</h2>
+      <p role="alert">{draftRecovery.message}</p>
+      <Link prefetch={false} className="button light" href={draftRecovery.href}>{draftRecovery.label}</Link>
+    </section></div>}
     {params.saved === "request" && initialPlan?.draft && <p role="status">Draft saved.</p>}
     {!error && (!params.request || request) && (!params.draft || initialPlan?.draft) && <TrainingPlanBuilder key={initialPlan?.draft?.id ?? request?.id ?? "new"} initialPlan={initialPlan} savePlan={savePlan} templates={templates} runners={runners} defaultWeeks={offer?.default_duration_weeks ?? 10}/>}
     <div className={styles.grid}>
       <section><h2>Saved templates ({templates.length})</h2><p>Reusable plans are kept here so you can import one when creating a runner’s plan.</p>{templates.length ? templates.map(plan => <p key={plan.id}><strong>{plan.title}</strong> · {plan.duration_weeks} weeks · template</p>) : <p>No saved templates yet. Create one in plan setup.</p>}</section>
-      <section id="runner-drafts"><h2>Runner drafts ({drafts.length})</h2><p>Drafts stay private until you approve and email week one.</p>{params.saved === "draft" && <p role="status">Draft updated.</p>}{drafts.length ? drafts.map(plan => <div key={plan.id} id={`plan-${plan.id}`}><p><strong>{plan.title}</strong> · {plan.duration_weeks} weeks</p>{editable(plan) ? <><Link className="button light" href={`/dashboard/athlete/plans?draft=${plan.id}#plan-builder`}>Edit draft</Link><Link className="button dark" href={previewHref(plan.id, 1)}>Preview week 1</Link></> : <p>Week one is awaiting delivery confirmation. If this doesn’t clear, contact support before sending again.</p>}</div>) : <p>No drafts waiting for approval.</p>}</section>
+      <section id="runner-drafts"><h2>Runner drafts ({drafts.length})</h2><p>Drafts stay private until you approve and email week one.</p>{params.saved === "draft" && <p role="status">Draft updated.</p>}{drafts.length ? drafts.map(plan => <div key={plan.id} id={`plan-${plan.id}`}><p><strong>{plan.title}</strong> · {plan.duration_weeks} weeks</p>{editable(plan) ? <><Link className="button light" href={`/dashboard/athlete/plans?draft=${plan.id}#plan-builder`}>Edit draft</Link><Link className="button dark" href={previewHref(plan.id, 1)}>Preview week 1</Link></> : <p>{approvalError ? "We couldn’t check this draft’s status. Refresh before editing." : "Week one is awaiting delivery confirmation. If this doesn’t clear, contact support before sending again."}</p>}</div>) : <p>No drafts waiting for approval.</p>}</section>
       {activeSections.map(({ plan, awaiting, history, failed }) => <section key={plan.id} id={`plan-${plan.id}`}>
         <p className="eyebrow">ACTIVE RUNNER PLAN · {plan.duration_weeks} WEEKS</p><h2>{plan.title}</h2>
         <h3>Weekly plan emails</h3>{Array.from({ length: plan.duration_weeks }, (_, i) => i + 1).map(week => {

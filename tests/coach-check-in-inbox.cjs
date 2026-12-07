@@ -14,7 +14,10 @@ const session = (n, title, opts) => ({
   title, status: "planned", runner_note: "", actual_distance_km: null, actual_duration_minutes: null,
   actual_pace: "", coach_reply: "", ...opts,
 });
-let checks, patchCount = 0, problems = [], failLoad;
+let checks, patchCount = 0, problems = [], failLoad, failDraft, draft, rpcCount, uncertainSave;
+const draftId = uuid(11);
+const locked = { ...plan,id:uuid(12),title:"Waiting for delivery",status:"draft",draft_approval_started_at:"2026-12-01T09:00:00Z" };
+const draftHref = id => `${path}?draft=${id}#plan-builder`;
 
 function signedIn(id) {
   const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -42,10 +45,25 @@ const fixture = http.createServer(async (req, res) => {
     const table = url.pathname.split("/").at(-1);
     const q = url.searchParams;
     if (table === "members") return json({ id: user, full_name: "Fixture", role: user === runner ? "runner" : "athlete", bio: "" });
+    if (table === "edit_training_plan_draft" && url.pathname === "/rest/v1/rpc/edit_training_plan_draft") {
+      assert.equal(user,coach);
+      assert.equal(req.method,"POST");
+      let body = ""; for await (const chunk of req) body += chunk;
+      const values = JSON.parse(body);
+      assert.equal(values.p_plan_id,draftId);
+      assert.equal(values.p_runner_id,runner);
+      assert.equal(values.p_coach_id,coach);
+      assert.equal(values.p_revision,3);
+      assert.equal(values.p_title,"Unsubmitted changes");
+      assert.equal(values.p_sessions[0].title,"Keep this workout edit");
+      ++rpcCount;
+      if (uncertainSave) return json({code:"FIXTURE",message:"No confirmation"},500);
+      return json(false);
+    }
     if (table === "training_plans") {
       if (!q.has("coach_id")) return json([]);
       assert.equal(q.get("coach_id"), "eq." + user);
-      return json(user === coach ? [plan] : []);
+      return json(user === coach ? [plan,draft,locked].filter(Boolean) : []);
     }
     if (table === "training_plan_email_sends") return json(user === coach ? [{ plan_id: plan.id, week_number: 1 }] : []);
     if (table === "training_plan_offers") return json([]);
@@ -65,6 +83,11 @@ const fixture = http.createServer(async (req, res) => {
         if (++patchCount === 1) return json({ code: "FIXTURE", message: "Temporary failure" }, 400);
         row.coach_reply = "Keep it easy.";
         return json({ id });
+      }
+      if (q.get("plan_id")==="eq."+draftId) {
+        return failDraft ? json({code:"FIXTURE",message:"Temporary draft failure"},500) : json([
+          {week_number:1,day_of_week:0,time_of_day:"AM",title:"Private saved workout",details:"4 × 800m"},
+        ]);
       }
       assert.equal(q.get("plan_id"), "eq." + plan.id);
       return failLoad ? json({ code: "FIXTURE", message: "Temporary read failure" }, 500) : json(checks);
@@ -109,6 +132,8 @@ async function main() {
         session(23, "Previous session", { status: "completed", coach_reply: "Nice one." }),
       ];
       patchCount = 0;
+      rpcCount = 0;
+      draft = {...plan,id:draftId,title:"Monday draft",status:"draft",draft_revision:3,starts_on:"2027-01-04",support_days:28};
       const { ctx, page } = await pageFor(coach, width);
       await page.goto(app + path);
       const inbox = page.locator("#check-ins");
@@ -138,13 +163,56 @@ async function main() {
         assert.equal(await inbox.getByText("You’re caught up.", { exact: false }).count(), 0);
         failLoad = false;
       }
+      await page.goto(app+draftHref(draftId));
+      await page.getByRole("heading",{name:"Edit runner draft"}).waitFor();
+      const title = page.getByLabel("Plan name");
+      const workout = page.getByRole("textbox",{name:"Monday AM workout",exact:true});
+      assert.equal(await title.inputValue(),"Monday draft");
+      await title.fill("Unsubmitted changes");
+      await workout.fill("Keep this workout edit");
+      draft = {...draft,title:"Saved by the other tab",draft_revision:4};
+      const savePlan=page.getByRole("button",{name:"Save plan",exact:true});
+      uncertainSave=true;
+      await savePlan.click();
+      await page.getByRole("alert").getByText(/couldn’t confirm the save/).waitFor();
+      assert.equal(await workout.inputValue(),"Keep this workout edit");
+      uncertainSave=false;
+      await savePlan.click();
+      await page.getByRole("alert").getByText(/This draft changed or was approved/).waitFor();
+      const [fresh]=await Promise.all([page.waitForEvent("popup"),page.getByRole("link",{name:"Open latest version in a new tab"}).click()]);
+      await fresh.getByRole("heading",{name:"Edit runner draft"}).waitFor();
+      assert.equal(await fresh.getByLabel("Plan name").inputValue(),"Saved by the other tab");
+      assert.equal(await fresh.locator('input[name="revision"]').inputValue(),"4");
+      assert.equal(await title.inputValue(),"Unsubmitted changes");
+      assert.equal(await workout.inputValue(),"Keep this workout edit");
+      assert.equal(rpcCount,2);
+      await fresh.close();
+      await page.goto(app+draftHref(plan.id));
+      await page.getByRole("alert").getByText(/already been approved/).waitFor();
+      assert.equal(await page.getByRole("link",{name:"View active plan"}).getAttribute("href"),path+"#plan-"+plan.id);
+      await page.goto(app+draftHref(locked.id));
+      await page.getByRole("alert").getByText(/awaiting delivery confirmation/).waitFor();
+      assert.equal(await page.getByRole("link",{name:"View draft status"}).getAttribute("href"),path+"#plan-"+locked.id);
+      assert.equal(await page.getByRole("heading",{name:"Edit runner draft"}).count(),0);
+      failDraft=true;
+      await page.goto(app+draftHref(draftId));
+      const retry=page.getByRole("link",{name:"Try opening draft again"});
+      await retry.waitFor();
+      assert.equal(await page.getByRole("textbox",{name:"Plan name"}).count(),0);
+      failDraft=false;
+      await retry.click();
+      await page.getByRole("heading",{name:"Edit runner draft"}).waitFor();
       await ctx.close();
-      console.log(`PASS ${width}px: checked-in workouts only, failed save retains reply, successful reply enters history`);
+      console.log(`PASS ${width}px: coach inbox regression and draft recovery after stale, approved, locked, and unavailable reads`);
     }
     const otherCoach = await pageFor(other);
     await otherCoach.page.goto(app + path);
     await otherCoach.page.getByRole("heading", { name: "No active plans yet" }).waitFor();
     assert.equal(await otherCoach.page.getByText("Legs felt good", { exact: false }).count(), 0);
+    await otherCoach.page.goto(app+draftHref(draftId));
+    await otherCoach.page.getByRole("link",{name:"Back to runner drafts"}).waitFor();
+    assert.equal(await otherCoach.page.getByRole("textbox",{name:"Plan name"}).count(),0);
+    assert.doesNotMatch(await otherCoach.page.content(),/Private saved workout|Saved by the other tab/);
     await otherCoach.ctx.close();
     const runnerPage = await pageFor(runner);
     await runnerPage.page.goto(app + path);

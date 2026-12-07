@@ -60,7 +60,8 @@ export async function saveTrainingOffer(_: FormResult, form: FormData): Promise<
   revalidatePath("/training-plans");
   return { message: "Training plan options saved." };
 }
-export async function savePlan(_: FormResult, form: FormData): Promise<FormResult> {
+export type PlanSaveResult = FormResult & { recoverDraft?: boolean };
+export async function savePlan(_: FormResult, form: FormData): Promise<PlanSaveResult> {
   const { client, user, profile } = await requireAccount();
   if (profile.role !== "athlete") return { error: "Coach access is required." };
   const title = String(form.get("title") ?? "").trim();
@@ -91,8 +92,8 @@ export async function savePlan(_: FormResult, form: FormData): Promise<FormResul
       p_coach_id: user.id, p_plan_id: draftId, p_runner_id: runnerId, p_revision: Number(revision),
       p_title: title, p_weeks: weeks, p_starts_on: startsOn, p_support_days: supportDays, p_sessions: workouts,
     });
-    if (error) return { error: "The draft could not be updated. No workouts were changed." };
-    if (updated !== true) return { error: "This draft changed or was approved. Open it again before editing." };
+    if (error) return { error: "We couldn’t confirm the save. Your edits are still here.", recoverDraft: true };
+    if (updated !== true) return { error: "This draft changed or was approved. Your edits are still here.", recoverDraft: true };
     revalidatePath("/dashboard/athlete/plans");
     redirect("/dashboard/athlete/plans?saved=draft#runner-drafts");
   }
