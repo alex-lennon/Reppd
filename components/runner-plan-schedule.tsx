@@ -73,6 +73,14 @@ function WeekSchedule({ sessions }: { sessions: Session[] }) {
 
 type Week = { number: number; sessions: Session[] };
 
+function WeekCheckIns({ sessions }: { sessions: Session[] }) {
+  if (!sessions.length) return null;
+  const logged = sessions.filter(session =>
+    session.status === "completed" || session.status === "modified" || session.status === "missed",
+  ).length;
+  return <span className={styles.muted}>Check-ins: {logged} of {sessions.length}</span>;
+}
+
 function WeekDownload({ planTitle, week }: { planTitle: string; week: Week }) {
   if (!week.sessions.length) return null;
   const oneLine = (value: string) => value.replace(/\s+/g, " ").trim();
@@ -123,6 +131,7 @@ export function RunnerPlanSchedule({ planId, planTitle, weeks }: { planId: strin
     </details>}
     <section className={styles.week} aria-labelledby={`featured-week-${planId}`}>
       <h3 id={`featured-week-${planId}`}>{heading}Week {featured.number}</h3>
+      <WeekCheckIns sessions={featured.sessions} />
       <WeekSchedule sessions={featured.sessions} />
       <WeekDownload planTitle={planTitle} week={featured} />
     </section>
@@ -130,7 +139,10 @@ export function RunnerPlanSchedule({ planId, planTitle, weeks }: { planId: strin
       <summary>Other approved weeks ({otherWeeks.length})</summary>
       <div className={styles.otherWeekList}>
         {otherWeeks.map(week => <details key={week.number} className={styles.weekDisclosure}>
-          <summary>Week {week.number} <span className={styles.muted}> · {week.sessions.length} {week.sessions.length === 1 ? "workout" : "workouts"}</span></summary>
+          <summary>Week {week.number}{" · "}{week.sessions.length
+            ? <WeekCheckIns sessions={week.sessions} />
+            : <span className={styles.muted}>No workouts</span>}
+          </summary>
           <WeekSchedule sessions={week.sessions} />
           <WeekDownload planTitle={planTitle} week={week} />
         </details>)}

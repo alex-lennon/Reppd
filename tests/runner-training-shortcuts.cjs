@@ -105,7 +105,7 @@ async function main() {
     }
     for (const width of [390, 1440]) {
       checks = [
-        session(21,"Old recovery",{status:"completed",coach_reply:"Take it easy tomorrow.", runner_note:"Runner private note", actual_distance_km:17.25}),
+        session(21,"Old recovery",{status:"missed",coach_reply:"Take it easy tomorrow.", runner_note:"Runner private note", actual_distance_km:17.25}),
         session(22,"Unshared secret",{week_number:2,coach_reply:"Private draft reply"}),
         session(23,"Shared tempo",{week_number:3,details:"Tempo – 2 × 8 min.\nCool down gently."}),
         session(26,"Evening walk",{week_number:3,time_of_day:"PM",status:"completed",details:"15 min relaxed."}),
@@ -120,6 +120,10 @@ async function main() {
       const blankBox = page.getByRole("heading", {name:"New plan", exact:true}).locator("xpath=../..");
       const shortcut = planBox.getByRole("button",{name:"Go to next workout"});
       await shortcut.waitFor();
+      const currentCheckIns = planBox.getByRole("region",{name:/Current week: Week 3/}).getByText("Check-ins: 1 of 2",{exact:true});
+      await currentCheckIns.waitFor();
+      await raceBox.getByText("Check-ins: 0 of 1",{exact:true}).waitFor();
+      assert.equal(await blankBox.getByText(/Check-ins:/).count(),0);
       await blankBox.getByText("No approved weeks yet.",{exact:false}).waitFor();
       assert.equal(await blankBox.getByRole("button",{name:"Go to next workout"}).count(),0);
       assert.equal(await raceBox.getByRole("button",{name:"Go to next workout"}).count(),1);
@@ -143,8 +147,11 @@ async function main() {
       await raceBox.locator("summary").filter({hasText:/^Week 2/}).click();
       await raceBox.getByText("No workouts this week.",{exact:true}).waitFor();
       assert.equal(await raceBox.getByRole("link",{name:/Download week 2/}).count(),0);
+      assert.doesNotMatch(await raceBox.locator("summary").filter({hasText:/^Week 2/}).innerText(),/Check-ins:/);
       await planBox.getByText("Other approved weeks (2)",{exact:true}).click();
-      await planBox.locator("summary").filter({hasText:/^Week 1/}).click();
+      const earlierWeek = planBox.locator("summary").filter({hasText:/^Week 1/});
+      assert.match(await earlierWeek.innerText(),/Check-ins: 1 of 1/);
+      await earlierWeek.click();
       const oldFile = await downloadWeek(planBox,1,"reppd-10k-plan-week-1.txt");
       assert.match(oldFile,/Old recovery/);
       assert.doesNotMatch(oldFile,/Take it easy|Runner private note|17\.25|Private draft reply|Unshared secret/);
@@ -169,11 +176,14 @@ async function main() {
       const save=focus.getByRole("button",{name:"Save workout check-in"});
       await save.click();
       await focus.getByRole("alert").getByText(/Your entries are still here/).waitFor();
+      await currentCheckIns.waitFor();
       assert.equal(await note.inputValue(),"Skipped the final rep.");
       assert.equal(await focus.getByLabel("What happened?").inputValue(),"modified");
       assert.equal(await focus.getByLabel("Distance (km)").inputValue(),"6.25");
       await save.click();
       await focus.getByRole("status").getByText(/Workout check-in saved/).waitFor();
+      await planBox.getByRole("region",{name:"Week 3",exact:true}).getByText("Check-ins: 2 of 2",{exact:true}).waitFor();
+      await raceBox.getByText("Check-ins: 0 of 1",{exact:true}).waitFor();
       assert.equal(await focus.getAttribute("open"),"");
       assert.equal(patchCount,2);
       await planBox.getByText(/Next long run · Week 4/).waitFor();
@@ -188,13 +198,14 @@ async function main() {
         failLoad=false;
       }
       await ctx.close();
-      console.log(`PASS ${width}px: scoped next workout, old reply jump, failed save retains input, success advances shortcut; plain-text downloads scoped to approved weeks`);
+      console.log(`PASS ${width}px: scoped next workout, old reply jump, failed save retains input and check-in count, success updates count and advances shortcut; plain-text downloads scoped to approved weeks`);
     }
     const different = await pageFor(other);
     await different.page.goto(app + path);
     await different.page.getByRole("heading",{name:"No training plan yet",exact:true}).waitFor();
     assert.equal((await different.page.content()).includes("Shared tempo"),false);
     assert.equal(await different.page.getByRole("link",{name:/Download week/}).count(),0);
+    assert.equal(await different.page.getByText(/Check-ins:/).count(),0);
     await different.ctx.close();
     const guest = await pageFor();
     await guest.page.goto(app + path);
