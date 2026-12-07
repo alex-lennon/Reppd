@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { ActionButton, AppScreen, Eyebrow, Notice } from '@/components/common';
 import { bookingPaymentMessage, callAccess, getBookingDetail, type BookingDetail } from '@/lib/bookings';
+import { bookingCalendarEvent, type BookingCalendarEvent } from '@/lib/booking-calendar';
+import { openBookingCalendar, supportsBookingCalendar } from '@/lib/open-booking-calendar';
 import { cancellationRefund } from '@/lib/booking-refund-policy';
 import { openReppdPath } from '@/lib/web';
 import { useAuth } from '@/providers/auth';
@@ -15,6 +17,32 @@ const localTime = (value: string | number) => {
   const timestamp = typeof value === 'number' ? value : Date.parse(value);
   return Number.isFinite(timestamp) ? dateTime.format(timestamp) : 'Date unavailable';
 };
+
+function CalendarButton({ event, openWebsite }: { event: BookingCalendarEvent; openWebsite: () => void }) {
+  const opening = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [state, setState] = useState<'saved' | 'failed'>();
+  const webButton = <ActionButton title="Add to calendar on website" secondary onPress={openWebsite} />;
+
+  if (!supportsBookingCalendar) return webButton;
+  return <>
+    <ActionButton title="Add to calendar" secondary busy={busy} onPress={() => {
+      if (opening.current) return;
+      opening.current = true;
+      setBusy(true);
+      setState(undefined);
+      void openBookingCalendar(event)
+        .then(saved => { if (saved) setState('saved'); })
+        .catch(() => setState('failed'))
+        .finally(() => { opening.current = false; setBusy(false); });
+    }} />
+    {state === 'saved' && <Text accessibilityLiveRegion="polite" style={styles.body}>Added to your calendar.</Text>}
+    {state === 'failed' && <>
+      <Text accessibilityRole="alert" style={styles.body}>Could not open your calendar. Try again or use the website.</Text>
+      {webButton}
+    </>}
+  </>;
+}
 
 export default function BookingDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -80,6 +108,7 @@ export default function BookingDetailScreen() {
         ? cancellationRefund({ initiatedByAthlete: false, startsAt: booking.starts_at, bookedAt: booking.created_at, now: new Date(now), pricePence: booking.price_pence })
         : null;
       const call = callAccess(booking, now);
+      const event = bookingCalendarEvent(booking, user.id);
       return <>
         <View style={styles.panel}>
           <Eyebrow>{booking.status.replaceAll('_', ' ')}</Eyebrow>
@@ -113,7 +142,7 @@ export default function BookingDetailScreen() {
           {call.state === 'soon' && <Text style={styles.body}>Join from {localTime(call.opensAt)}.</Text>}
           {call.state === 'ended' && <Text style={styles.body}>This session has ended.</Text>}
           {call.state === 'ready' && <ActionButton title="Join private video call" onPress={() => open(`/video/${encodeURIComponent(booking.id)}`)} />}
-          <ActionButton title="Add to calendar on website" secondary onPress={() => open(`${bookingPath}/calendar`)} />
+          {event && <CalendarButton key={`${booking.id}:${user.id}:${event.startDate}`} event={event} openWebsite={() => open(`${bookingPath}/calendar`)} />}
         </View>}
         {!!booking.notes && <Notice title="Booking notes" body={booking.notes} />}
         {booking.summary_status === 'ready' && <ActionButton title="View call summary on website" secondary onPress={() => open(`/calls/${encodeURIComponent(booking.id)}/summary`)} />}

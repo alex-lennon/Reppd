@@ -206,9 +206,11 @@ const app = http.createServer(async(req,res)=>{
       await page.getByRole("button",{name:"Back to bookings"}).click();
       await page.getByText("Cancelled call",{exact:true}).locator("..").getByRole("button",{name:"Booking details"}).click();
       await page.getByText("Refund issued: £25.00",{exact:true}).waitFor();
+      assert.equal(await page.getByRole("button",{name:/Add to calendar/}).count(),0);
       assert.equal(await page.getByRole("button",{name:/Cancel on website/}).count(),0);
       await page.goto(origin+"/booking/"+uuid(56));
       await page.getByText("Booking not available",{exact:true}).waitFor();
+      assert.equal(await page.getByRole("button",{name:/Add to calendar/}).count(),0);
       assert.equal(await page.getByText("Other booking private notes",{exact:true}).count(),0);
       await page.goto(origin+"/booking/"+uuid(52));
       await page.getByText("£0.00 · Free session. No payment required.",{exact:true}).waitFor();
