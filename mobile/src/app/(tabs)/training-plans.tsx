@@ -1,3 +1,4 @@
+import { TrainingRequestCancel } from '@/components/training-request-cancel';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -223,7 +224,13 @@ function RunnerTraining({ userId, returnToTop }: { userId: string; returnToTop: 
     {requestList.length > 0 && <>
       <Text accessibilityRole="header" style={styles.section}>Training requests</Text>
       {requestList.map(r => <View key={r.id} style={styles.card}>
-        <Text style={styles.title}>{r.offer_name}</Text><Text style={styles.copy}>{r.athlete_name} · {requests[r.status] ?? 'Status unavailable'}</Text>
+        <Text style={styles.title}>{r.offer_name}</Text>
+        <Text accessibilityLiveRegion="polite" style={styles.copy}>{r.athlete_name} · {requests[r.status] ?? 'Status unavailable'}</Text>
+        {r.status === 'pending' ? <TrainingRequestCancel id={r.id} onRefresh={async () => {
+          const fresh = await getRunnerTraining(userId);
+          setRequests(fresh.requests);
+        }}
+          onCancelled={() => setRequests(rows => rows.map(row => row.id === r.id ? { ...row, status: 'cancelled' } : row))} /> : null}
       </View>)}
     </>}
   </View>;

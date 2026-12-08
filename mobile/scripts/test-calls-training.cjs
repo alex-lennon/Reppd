@@ -2,12 +2,17 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
+const { spawn } = require("node:child_process");
 // App/browser integration fixture. Use only a web export compiled for this
 // loopback Supabase origin; never run an export configured for real accounts.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 if (!process.argv[2]) throw new Error('Pass the isolated Expo web export directory.');
 const root = path.resolve(process.argv[2]);
 const origin = "http://127.0.0.1:4761";
+const backendOrigin = "http://127.0.0.1:4790";
+const backendDir = process.env.REPPD_TRAINING_REQUESTS_BACKEND;
+let backend, trainingRow, trainingCalls = 0, unavailable = false, lostRequest = false, offerPrice = 5000;
+const apiPath = "/api/mobile/training-requests";
 const uuid = i => `00000000-0000-4000-8000-${String(i).padStart(12,"0")}`;
 const user = { id:uuid(1), email:"runner@example.invalid", aud:"authenticated", role:"authenticated" };
 const plan={id:uuid(20), title:"10K build", duration_weeks:4, coach_notes:"Keep easy days easy."};
@@ -32,8 +37,21 @@ const failures=[];
 const app = http.createServer(async(req,res)=>{
   try {
     const url=new URL(req.url,origin), name=url.pathname.split("/").pop();
-    const json=(value,status=200)=>{res.writeHead(status,{"content-type":"application/json"});res.end(JSON.stringify(value));};
+    const json=(value,status=200)=>{res.writeHead(status,{"content-type":"application/json","cache-control":"no-store"});res.end(JSON.stringify(value));};
     if(url.pathname.startsWith("/auth/")) return json(user);
+    if (url.pathname === apiPath) {
+      assert.ok(backendDir, "unexpected request in default-off test");
+      assert.equal(req.method, "POST");
+      assert.equal(req.headers.authorization, "Bearer " + token);
+      trainingCalls++;
+      if (unavailable) return json({code:"WEB_ONLY"},404);
+      if (lostRequest) { lostRequest = false; return json({},503); }
+      let body = ""; for await (const chunk of req) body += chunk;
+      const response = await fetch(backendOrigin + apiPath, {
+        method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body,
+      });
+      return json(await response.json(), response.status);
+    }
     if(url.pathname === "/api/mobile/account/delete") {
       assert.equal(req.method, "POST");
       assert.equal(req.headers.authorization, "Bearer " + token);
@@ -54,7 +72,7 @@ const app = http.createServer(async(req,res)=>{
       if(name==="session_types") return json([]);
       if(name==="training_plan_products") {
         assert.equal(url.searchParams.get("athlete_id"),"eq."+athleteId);
-        return json([{id:offerKey,name:"Marathon coaching",duration_weeks:8,price_pence:5000}]);
+        return json([{id:offerKey,name:"Marathon coaching",duration_weeks:8,price_pence:offerPrice}]);
       }
       if(name==="training_plan_offers") return json({monthly_price_pence:10000});
       if(name==="members") {
@@ -95,11 +113,34 @@ const app = http.createServer(async(req,res)=>{
         return json(mode==="empty"?[]:[plan]);
       }
       if(name==="training_plan_requests"){
+        if (req.method === "POST" || req.method === "PATCH") {
+          assert.ok(backendDir);
+          assert.equal(req.headers.authorization, "Bearer fixture-server");
+          let body = ""; for await (const chunk of req) body += chunk;
+          const fields = JSON.parse(body);
+          if (req.method === "POST") {
+            assert.equal(fields.runner_id, user.id);
+            assert.equal(fields.athlete_id, athleteId);
+            assert.equal(fields.offer_key, offerKey);
+            assert.equal(fields.price_pence, offerPrice);
+            assert.deepEqual(fields.runner_note, "8-week build");
+            if (trainingRow?.status === "pending") return json({code:"23505",message:"Pending exists"},409);
+            trainingRow = {...fields, id:uuid(95), status:"pending"};
+            return json([],201);
+          }
+          assert.equal(url.searchParams.get("runner_id"),"eq."+user.id);
+          assert.equal(url.searchParams.get("status"),"eq.pending");
+          assert.deepEqual(fields,{status:"cancelled"});
+          if (!trainingRow || url.searchParams.get("id") !== "eq."+trainingRow.id || trainingRow.status !== "pending") return json([]);
+          trainingRow.status = "cancelled";
+          return json([{id:trainingRow.id}]);
+        }
         if(mode==="coach") {
           assert.equal(url.searchParams.get("athlete_id"),"eq."+user.id);
           return json([{id:uuid(30),athlete_id:user.id,runner_name:"Fixture Runner",offer_name:"Autumn training",runner_note:"Help with easy runs.",duration_weeks:4,status:"pending"},{id:uuid(31),athlete_id:athleteId,offer_name:"Private other request",status:"pending"}]);
         }
-        if (url.searchParams.has("offer_key")) return json(null);
+        if (url.searchParams.has("offer_key")) return json(trainingRow?.status === "pending" ? {id:trainingRow.id} : null);
+        if (trainingRow) return json([trainingRow]);
         return json(mode==="empty"?[]:[{id:uuid(25),athlete_name:"Fixture Athlete",offer_name:"Half marathon plan",status:"pending"}]);
       }
       if(name==="training_plan_email_sends"){
@@ -151,6 +192,8 @@ const app = http.createServer(async(req,res)=>{
     if(!fs.existsSync(file)||!fs.statSync(file).isFile()){
       if(fs.existsSync(file+".html"))file+=".html";
       else if (/^\/booking\/[^/]+$/.test(url.pathname)) file=path.join(root,"booking","[id].html");
+      else if (/^\/athletes\/[^/]+$/.test(url.pathname)) file=path.join(root,"athletes","[id].html");
+      else if (/^\/athletes\/training\/[^/]+$/.test(url.pathname)) file=path.join(root,"athletes","training","[id].html");
       else file=path.join(root,"index.html");
     }
     const type={".html":"text/html",".js":"text/javascript",".css":"text/css",".jpg":"image/jpeg",".png":"image/png"}[path.extname(file)]??"application/octet-stream";
@@ -159,6 +202,19 @@ const app = http.createServer(async(req,res)=>{
 });
 (async()=>{
   await new Promise(resolve=>app.listen(4761,"127.0.0.1",resolve));
+  if (backendDir) {
+    backend = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "4790"], {
+      cwd: backendDir,
+      env: {...process.env, REPPD_ACCOUNTS_ENABLED:"true", NEXT_PUBLIC_SUPABASE_URL:origin, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"fake-publishable",
+        SUPABASE_SECRET_KEY:"fixture-server", REPPD_MOBILE_TRAINING_REQUESTS:"true", NEXT_TELEMETRY_DISABLED:"1"},
+      stdio: "inherit",
+    });
+    for (let i = 0; i < 30; i++) {
+      if (await fetch(backendOrigin + "/robots.txt").then(() => true, () => false)) break;
+      if (i === 29 || backend.exitCode !== null) throw new Error("Backend did not start");
+      await new Promise(r => setTimeout(r, 200));
+    }
+  }
   const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM});
   async function context(width, signedIn=true) {
     const ctx=await browser.newContext({viewport:{width,height:844}});
@@ -219,6 +275,13 @@ const app = http.createServer(async(req,res)=>{
       await page.getByRole("button",{name:"Back to bookings"}).click();
       await page.getByRole("tab",{name:/Training Plans/}).click();
       await page.getByText("Awaiting coach response",{exact:false}).waitFor();
+      if (!backendDir) {
+        assert.equal(await page.getByRole("button",{name:"Cancel request",exact:true}).count(),0);
+        const [requestFallback] = await Promise.all([page.waitForEvent("popup"),
+          page.getByRole("button",{name:"Manage request on Reppd website"}).click()]);
+        await requestFallback.waitForURL(origin+"/training-plans#training-requests");
+        await requestFallback.close();
+      }
       await page.getByRole("button",{name:/10K build/}).click();
       const nextWorkout = page.getByRole("button",{name:"Go to next workout",exact:true});
       await nextWorkout.waitFor();
@@ -356,6 +419,77 @@ const app = http.createServer(async(req,res)=>{
     await xp.getByRole("heading",{name:"Marathon coaching"}).waitFor();
     await xp.getByRole("button",{name:"Sample week",exact:true}).click();
     await xp.getByText(/Sunday: long run/).waitFor();
+    if (backendDir) {
+      for (const width of [320,390]) {
+        offerPrice = 5000; trainingRow = null; trainingCalls = 0; unavailable = false; lostRequest = true;
+        const requestCtx = await context(width);
+        const page = await requestCtx.newPage(); page.setDefaultTimeout(10000);
+        page.on("pageerror", e=>failures.push(e));
+        const text = page.getByRole("textbox",{name:"Message to your coach"});
+        const send = page.getByRole("button",{name:"Send training request"});
+        const offerUrl = origin + "/athletes/training/" + athleteId + "?offer=" + offerKey;
+        const openOffer = async () => {
+          await page.goto(origin + "/athletes/" + athleteId);
+          await page.getByRole("button",{name:/Marathon coaching/}).click();
+          await page.waitForURL(offerUrl);
+        };
+        await openOffer();
+        await text.fill("8-week build");
+        await send.click();
+        await page.getByText(/couldn’t confirm your request/).waitFor();
+        assert.equal(await text.inputValue(),"8-week build");
+        assert.equal(trainingCalls,1);
+        assert.equal(trainingRow,null);
+        offerPrice = 5500;
+        await send.click();
+        await page.getByText(/This offer changed/).waitFor();
+        assert.equal(await send.isDisabled(),true);
+        assert.equal(trainingRow,null);
+        await page.getByRole("button",{name:"Reload offer"}).click();
+        await page.getByText("£55 · 8 weeks",{exact:true}).waitFor();
+        assert.equal(await text.inputValue(),"8-week build");
+        await send.click();
+        await page.getByText(/Request sent/).waitFor();
+        assert.equal(trainingRow.status,"pending");
+        await page.getByRole("button",{name:"View request"}).click();
+        const cancel = page.getByRole("button",{name:"Cancel request",exact:true});
+        const confirm = page.getByRole("button",{name:"Confirm cancellation",exact:true});
+        await cancel.click();
+        await page.getByRole("button",{name:"Keep request",exact:true}).click();
+        assert.equal(trainingCalls,3);
+        await cancel.click();
+        trainingRow.status = "accepted";
+        await confirm.click();
+        await page.getByText(/may already have a response/).waitFor();
+        await page.getByRole("button",{name:"Refresh training requests",exact:true}).click();
+        await page.getByText(/Accepted/).filter({visible:true}).waitFor().catch(async e=>{ console.error(await page.locator("body").innerText()); throw e; });
+        assert.equal(await cancel.count(),0);
+        trainingRow.status = "pending";
+        await page.reload();
+        await cancel.click();
+        await confirm.click();
+        await page.getByText(/Cancelled/).filter({visible:true}).waitFor();
+        assert.equal(trainingRow.status,"cancelled");
+        assert.equal(await cancel.count(),0);
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+        await openOffer();
+        await text.fill("Private unsent message");
+        unavailable = true;
+        await send.click();
+        await page.getByText("Private unsent message",{exact:true}).waitFor();
+        assert.equal(trainingRow.status,"cancelled");
+        const [fallback] = await Promise.all([page.waitForEvent("popup"),page.getByRole("button",{name:"Request on Reppd website"}).click()]);
+        await fallback.waitForURL(origin + "/fixture-athlete/training?offer=" + offerKey);
+        assert.equal(new URL(fallback.url()).searchParams.has("note"),false);
+        await fallback.close();
+        assert.equal(trainingCalls,6);
+        await requestCtx.close();
+      }
+      trainingRow = null; offerPrice = 5000;
+      unavailable = true;
+      await xp.getByRole("button",{name:"Send training request"}).click();
+      console.log("PASS 320/390px: in-app requests against local backend; retry, offer change, cancel confirmation, conflict, and exact fallback");
+    }
     const [offerPopup]=await Promise.all([xp.waitForEvent("popup"),xp.getByRole("button",{name:"Request on Reppd website"}).click()]);
     await offerPopup.waitForURL(origin+"/fixture-athlete/training?offer="+offerKey);await offerPopup.close();
     console.log("PASS: native athlete offer, sample week, exact website request handoff");
@@ -378,5 +512,5 @@ const app = http.createServer(async(req,res)=>{
     console.log("PASS: native deletion confirmation, cancel, mock error and success; no real deletion");
     assert.deepEqual(failures,[]);
     console.log("PASS: empty Calls and Plans, athlete context, and signed-out screens");
-  } finally { await browser.close(); app.close(); }
-})().catch(err=>{console.error(err,failures);process.exit(1);});
+  } finally { await browser.close(); backend?.kill(); app.close(); }
+})().catch(err=>{backend?.kill();console.error(err,failures);process.exit(1);});

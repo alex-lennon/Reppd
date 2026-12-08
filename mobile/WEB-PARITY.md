@@ -1,17 +1,17 @@
 # Live web → iPhone parity
 
-Reference: www.reppd.xyz at `b6f83176ad4224b8e51757de9e41b4dd6f2f6140`, verified December 7 Eastern (includes offline workout text files, runner shortcuts, and coach inbox). This is a development checklist, not a claim about an installed build. **Fixture** = verified in an isolated browser rendering of React Native screens, not signed iOS. **Partial** = some native behavior; list the test or gap. **Web** = an explicit handoff, not native parity. **Missing** = no equivalent confirmed.
+Reference: www.reppd.xyz at `b6f83176ad4224b8e51757de9e41b4dd6f2f6140`, verified December 8 Eastern (includes offline workout text files, runner shortcuts, and coach inbox). This is a development checklist, not a claim about an installed build. **Fixture** = verified in an isolated browser rendering of React Native screens, not signed iOS. **Partial** = some native behavior; list the test or gap. **Web** = an explicit handoff, not native parity. **Missing** = no equivalent confirmed.
 
 | Live website surface | App state | Remaining parity or verification |
 | --- | --- | --- |
 | Home, athlete directory, search, approved athlete profiles and call prices | Fixture | Verify actual iPhone layout, assets, navigation and accessibility. |
-| A specific athlete’s fixed and monthly training offers, price, sample week and pending state | Native listing/details, request is Web | Request creation and cancellation currently use website-only actions; implement an authorized mobile interface and verify both roles without charges. |
+| A specific athlete’s fixed and monthly training offers, price, sample week and pending state | Native listing/details; request flow behind a development flag | Runner can send a reviewed offer and optional note through the protected candidate API. Default is website handoff until separately approved backend and signed-device validation. |
 | Calendar, week navigation, explicit dates/times and local timezone | Fixture | Verify longer date sequences, slot lost/retry, and accessibility on device. |
 | Reserve/book checkout, free or paid, success and payment status | Partial | Native reserve/payment paths exist; verify age/supervision, profile prerequisites, zero-price registration, Stripe authentication, retry/idempotency and receipts in sandbox. No real charges. |
 | Bookings for runner/athlete, cancellation/refunds, reschedule, calendar, prep/video/notes | Partial | Native booking details show participant, local times, payment/refund, booking notes, proposed time and join timing. On iOS 17+, confirmed bookings can open the system calendar editor without reading calendars; older iOS, Android and web use the original calendar download route. Cancellation/reschedule and summary use specific web routes; coach confirm/decline uses the web list. Native booking mutations and device verification remain. |
 | Upcoming confirmed Calls and 15-minute join window | Fixture + Web media | Authenticated video-room handoff still needs sign-in continuity and real device-media QA. Existing mobile video token currently requires paid status and is not equivalent for free sessions. |
 | Call transcription consent, summary and exports | Missing in app | Existing mobile consent/token routes need scoped parity checks; native media/consent/summary not yet verified. |
-| Runner active Training Plans and request statuses | Fixture | Native exact request creation, cancellation and signed device testing remain. |
+| Runner active Training Plans and request statuses | Fixture | Pending cancellation has a confirmation step in development; accepted requests remain unchanged. Default is website handoff. Signed-device testing and backend approval remain. |
 | Approved workouts, status, note, metrics and coach reply | Native, fixture | Test persistence and network failure on iPhone. Next-workout and across-week coach reply shortcuts are native. |
 | Offline download of a shared workout week | Native file-share integration, fixture tested | Verify iPhone Save to Files, opening the saved copy in airplane mode, and cancelling then retrying the share sheet. Only the selected approved week’s workout instructions are exported. |
 | Coach offer setup (multiple fixed choices, monthly setup), accept/decline and linked draft | Partial / Web | Native read-only requests and plan lists; offer setup, decisions, and draft creation stay on web. |
@@ -28,3 +28,23 @@ Reference: www.reppd.xyz at `b6f83176ad4224b8e51757de9e41b4dd6f2f6140`, verified
 | App Store packaging, signed build/device QA, accessibility, test team and listing | Blocked for full verification | Apple app and bundle ID are verified, but linking the existing Expo project, signing, TestFlight upload, and device QA are still pending. Do not create duplicate projects or ship a web wrapper. |
 
 No website code, production DB data, or payment setting was changed for this milestone.
+
+
+## In-app training request validation
+
+The iPhone build setting `EXPO_PUBLIC_REPPD_NATIVE_TRAINING_REQUESTS`
+defaults off. The separate service candidate
+`codex/reppd-mobile-training-requests-api` at
+`193b6a2ce65b3a2ee118f5866bda2788950c9862` independently defaults off.
+Do not point a device or public beta at an enabled production service before
+approval. No training payment or live message is part of this flow.
+
+For an isolated browser check, compile both the backend candidate and the Expo
+web export with the Supabase origin `http://127.0.0.1:4761` and a synthetic
+key; set the Expo site's origin to that same loopback address. Use
+`REPPD_TRAINING_REQUESTS_BACKEND=/path/to/compiled-api` with
+`node scripts/test-calls-training.cjs /path/to/isolated-web-export`.
+The harness runs the real local training request route against synthetic data.
+Also run with a flag-off export (clear the Expo cache when changing flags) and without a backend to confirm the website
+handoffs. Test real iPhone retry, background/foreground and pending cancellation
+against isolated accounts before any production release.
