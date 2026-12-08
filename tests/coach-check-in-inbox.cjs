@@ -68,7 +68,7 @@ const fixture = http.createServer(async (req, res) => {
     if (table === "training_plan_email_sends") return json(user === coach ? [{ plan_id: plan.id, week_number: 1 }] : []);
     if (table === "training_plan_offers") return json([]);
     if (table === "training_plan_week_deliveries" || table === "bookings") return json([]);
-    if (table === "training_plan_requests") return json(user === coach ? [{
+    if (table === "training_plan_requests") return json(user === coach && q.get("status") !== "eq.pending" ? [{
       id: uuid(14), runner_id: runner, runner_name: "Fixture Runner", athlete_name: "Fixture Coach",
       offer_name: "10K plan", duration_weeks: 2, price_pence: 0, runner_note: "", status: "accepted",
     }] : []);

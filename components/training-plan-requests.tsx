@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AccountForm } from "@/components/account-form";
 import { respondToTrainingRequest } from "@/app/training-plans/request-actions";
 import { money } from "@/lib/athletes";
+import { ReloadTrainingRequests } from "./reload-training-requests";
 import styles from "./training-plan-requests.module.css";
 
 type Request = {
@@ -21,11 +22,17 @@ const statusLabel: Record<string, string> = {
   pending: "Pending", accepted: "Accepted", declined: "Declined", cancelled: "Cancelled",
 };
 
-export function TrainingPlanRequests({ requests, view }: { requests: Request[]; view: "runner" | "athlete" }) {
-  if (!requests.length) return null;
+export function TrainingPlanRequests({ requests, view, incomplete = false }: {
+  requests: Request[]; view: "runner" | "athlete"; incomplete?: boolean;
+}) {
+  if (!requests.length && !incomplete) return null;
   return <section id="training-requests" className={styles.panel} aria-label="Training requests">
     <h2>Training requests</h2>
-    <div className={styles.list}>
+    {incomplete && <div className={styles.loadError}>
+      <p role="alert">{requests.length ? "Some training requests couldn’t be loaded." : "Training requests couldn’t be loaded."}</p>
+      <ReloadTrainingRequests />
+    </div>}
+    {requests.length > 0 && <div className={styles.list}>
       {requests.map(request => <article className={styles.card} key={request.id}>
         <h3>{request.offer_name}</h3>
         <p>{view === "runner" ? request.athlete_name : request.runner_name} · {request.duration_weeks
@@ -44,6 +51,6 @@ export function TrainingPlanRequests({ requests, view }: { requests: Request[]; 
             </AccountForm>)}
         </div>}
       </article>)}
-    </div>
+    </div>}
   </section>;
 }

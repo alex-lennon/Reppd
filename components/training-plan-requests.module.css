@@ -40,3 +40,9 @@
   margin: 0;
   border: 0;
 }
+.loadError {
+  margin: 0 auto 1rem;
+}
+.loadError p {
+  margin: 0 0 0.5rem;
+}

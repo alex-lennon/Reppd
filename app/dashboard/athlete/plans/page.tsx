@@ -10,6 +10,7 @@ import { uuidPattern } from "@/lib/training-offers";
 import { CoachCheckInWorkout, type CoachCheckIn } from "@/components/coach-check-in-workout";
 import { organiseCheckIns } from "@/lib/training-check-ins";
 import { TrainingPlanBuilder } from "@/components/training-plan-builder";
+import { listTrainingRequests } from "@/lib/training-request-list";
 import styles from "../../dashboard.module.css";
 
 export const dynamic = "force-dynamic";
@@ -19,13 +20,12 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   const { client, user, profile } = await requireAccount();
   if (profile.role !== "athlete") redirect("/dashboard");
-  const [{ data: plans, error }, { data: sentWeeks, error: approvalError }, { data: offer }, { data: bookings }, { data: requests }, { data: pendingDeliveries, error: pendingError }] = await Promise.all([
+  const [{ data: plans, error }, { data: sentWeeks, error: approvalError }, { data: offer }, { data: bookings }, { requests, incomplete: requestReadFailed }, { data: pendingDeliveries, error: pendingError }] = await Promise.all([
     client.from("training_plans").select("id,title,duration_weeks,status,runner_id,coach_notes,starts_on,support_days,draft_revision,draft_approval_started_at,request_id").eq("coach_id", user.id).in("status", ["template", "draft", "active", "completed"]).order("created_at", { ascending: false }),
     client.from("training_plan_email_sends").select("plan_id,week_number").limit(1000),
     client.from("training_plan_offers").select("default_duration_weeks").eq("athlete_id", user.id).maybeSingle(),
     client.from("bookings").select("runner_id,runner_name").eq("athlete_id", user.id).not("runner_id", "is", null),
-    client.from("training_plan_requests").select("id,runner_id,runner_name,athlete_name,offer_name,duration_weeks,price_pence,runner_note,status")
-      .eq("athlete_id", user.id).order("created_at", { ascending: false }).limit(50),
+    listTrainingRequests(client, "athlete", user.id),
     client.from("training_plan_week_deliveries").select("plan_id,week_number"),
   ]);
   if (params.preview !== undefined) {
@@ -132,8 +132,8 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
         </div>)}
       </section>
     </div>}
-    <TrainingPlanRequests requests={requestPlans} view="athlete" />
-    {params.request && !request && <p role="alert">This training request could not be opened.</p>}
+    <TrainingPlanRequests requests={requestPlans} view="athlete" incomplete={requestReadFailed} />
+    {params.request && !request && !requestReadFailed && <p role="alert">This training request could not be opened.</p>}
     {draftRecovery && <div className={styles.grid}><section id="plan-builder" aria-labelledby="draft-recovery">
       <h2 id="draft-recovery">Can’t edit this draft</h2>
       <p role="alert">{draftRecovery.message}</p>
