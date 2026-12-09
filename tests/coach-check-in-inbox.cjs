@@ -56,6 +56,8 @@ const fixture = http.createServer(async (req, res) => {
       assert.equal(values.p_revision,3);
       assert.equal(values.p_title,"Unsubmitted changes");
       assert.equal(values.p_sessions[0].title,"Keep this workout edit");
+      assert.equal(values.p_weeks, 4);
+      assert.equal(values.p_sessions.find(session => session.week_number === 4)?.title, "Private later workout");
       ++rpcCount;
       if (uncertainSave) return json({code:"FIXTURE",message:"No confirmation"},500);
       return json(false);
@@ -87,6 +89,7 @@ const fixture = http.createServer(async (req, res) => {
       if (q.get("plan_id")==="eq."+draftId) {
         return failDraft ? json({code:"FIXTURE",message:"Temporary draft failure"},500) : json([
           {week_number:1,day_of_week:0,time_of_day:"AM",title:"Private saved workout",details:"4 × 800m"},
+          {week_number:4,day_of_week:2,time_of_day:"PM",title:"Private later workout",details:"Easy hills"},
         ]);
       }
       assert.equal(q.get("plan_id"), "eq." + plan.id);
@@ -133,7 +136,7 @@ async function main() {
       ];
       patchCount = 0;
       rpcCount = 0;
-      draft = {...plan,id:draftId,title:"Monday draft",status:"draft",draft_revision:3,starts_on:"2027-01-04",support_days:28};
+      draft = {...plan,id:draftId,title:"Monday draft",status:"draft",duration_weeks:8,draft_revision:3,starts_on:"2027-01-04",support_days:28};
       const { ctx, page } = await pageFor(coach, width);
       await page.goto(app + path);
       const inbox = page.locator("#check-ins");
@@ -172,6 +175,30 @@ async function main() {
       await workout.fill("Keep this workout edit");
       draft = {...draft,title:"Saved by the other tab",draft_revision:4};
       const savePlan=page.getByRole("button",{name:"Save plan",exact:true});
+      const jump=page.getByRole("combobox",{name:"Jump to week"});
+      const duration=page.getByRole("spinbutton",{name:"Weeks"});
+      await jump.selectOption("8");
+      assert.equal(await jump.inputValue(),"8");
+      assert.ok(await page.getByRole("button",{name:"Next →",exact:true}).isDisabled());
+      await duration.fill("5");
+      assert.equal(await jump.inputValue(),"5");
+      assert.equal(await savePlan.isEnabled(),true);
+      await duration.fill("2");
+      assert.equal(await jump.inputValue(),"2");
+      const warning=page.getByRole("status").getByText(/Week 4 still has sessions/);
+      await warning.waitFor();
+      assert.ok(await savePlan.isDisabled());
+      assert.equal(rpcCount,0);
+      await page.getByRole("button",{name:"Restore to 4 weeks",exact:true}).click();
+      assert.equal(await jump.inputValue(),"4");
+      assert.equal(await duration.inputValue(),"4");
+      assert.equal(await warning.count(),0);
+      assert.equal(await page.getByRole("textbox",{name:"Wednesday PM workout",exact:true}).inputValue(),"Private later workout");
+      assert.equal(await page.getByRole("textbox",{name:"Wednesday PM details",exact:true}).inputValue(),"Easy hills");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await jump.selectOption("1");
+      assert.equal(await workout.inputValue(),"Keep this workout edit");
+      assert.equal(await savePlan.isEnabled(),true);
       uncertainSave=true;
       await savePlan.click();
       await page.getByRole("alert").getByText(/couldn’t confirm the save/).waitFor();
@@ -203,7 +230,7 @@ async function main() {
       await retry.click();
       await page.getByRole("heading",{name:"Edit runner draft"}).waitFor();
       await ctx.close();
-      console.log(`PASS ${width}px: coach inbox regression and draft recovery after stale, approved, locked, and unavailable reads`);
+      console.log(`PASS ${width}px: jump to week, safe shortening, coach inbox and draft recovery`);
     }
     const otherCoach = await pageFor(other);
     await otherCoach.page.goto(app + path);

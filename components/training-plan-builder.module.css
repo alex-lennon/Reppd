@@ -15,7 +15,7 @@
 .controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px; }
 .controls label { display: grid; align-content: start; gap: 7px; min-width: 0; font-size: 13px; }
 .controls label span { font-size: 11px; color: #c8c8c8; }
-.controls input, .controls select, .slot input, .slot textarea {
+.controls input, .controls select, .slot input, .slot textarea, .weekPicker select {
   width: 100%;
   min-width: 0;
   min-height: 44px;
@@ -37,7 +37,14 @@
   padding: 12px 0;
   border-block: 1px solid #444;
 }
-.weekNav strong { font-size: 12px; }
+.weekPicker { display: inline-flex; align-items: center; gap: .4rem; font-size: 12px; }
+.weekPicker select { width: auto; }
+.durationWarning { margin-block: .75rem; }
+.durationWarning p { margin: 0 0 .5rem; }
+@media (max-width: 400px) {
+  .weekNav { gap: 6px; }
+  .weekNav button, .weekPicker select { padding-inline: 8px; }
+}
 .calendar { display: grid; grid-template-columns: repeat(7, minmax(140px, 1fr)); gap: 8px; overflow-x: auto; padding-bottom: 10px; }
 .day { min-width: 0; padding: 12px; border: 1px solid #777; border-radius: 10px; background: #000; }
 .day h3 { margin: 0 0 12px; font-size: 15px; }
