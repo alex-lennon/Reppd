@@ -222,6 +222,17 @@ const app = http.createServer(async(req,res)=>{
     if(signedIn)await ctx.addInitScript(({ token,user })=>localStorage.setItem("sb-127-auth-token",JSON.stringify({access_token:token,refresh_token:"fixture",expires_at:Math.floor(Date.now()/1000)+3600,token_type:"bearer",user})),{token,user});
     return ctx;
   }
+  async function checkAccountHelp(page) {
+    await page.goto(origin + "/account");
+    await page.getByRole("heading", { name: "Help and legal" }).waitFor();
+    for (const [name, path] of [["Get help","/support"],["Safety","/safety"],["Privacy policy","/privacy"],["Terms of service","/terms"]]) {
+      const [popup] = await Promise.all([page.waitForEvent("popup"),page.getByRole("link",{name,exact:true}).click()]);
+      await popup.waitForURL(origin+path);
+      await popup.close();
+    }
+    assert.equal(new URL(page.url()).pathname,"/account");
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  }
   try {
     for(const width of [320,390]){
       first=workout(61,1,"Easy run");
@@ -229,6 +240,15 @@ const app = http.createServer(async(req,res)=>{
       const ctx=await context(width);
       const page=await ctx.newPage();page.setDefaultTimeout(7500);
       page.on('pageerror',e=>failures.push(e));
+      await checkAccountHelp(page);
+      const guest = await context(width,false);
+      const guestPage = await guest.newPage();
+      guestPage.setDefaultTimeout(7500);
+      await checkAccountHelp(guestPage);
+      await guestPage.getByRole("button", {name:"Log in",exact:true}).waitFor();
+      assert.equal(await guestPage.getByRole("button", {name:"Delete account",exact:true}).count(),0);
+      await guest.close();
+      console.log(`PASS ${width}px: signed-in and signed-out Account support and legal links`);
       await page.goto(origin+"/calls");
       await page.getByText("Race planning",{exact:true}).waitFor();
       await page.getByText("Later free call",{exact:true}).waitFor();

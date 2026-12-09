@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ActionButton, AppScreen, Eyebrow, Notice, Wordmark } from '@/components/common';
 import { useAuth } from '@/providers/auth';
@@ -7,7 +7,36 @@ import { hasSupabaseConfig, supabase } from '@/lib/supabase';
 import { getCurrentMember } from '@/lib/bookings';
 import type { Member } from '@/lib/types';
 import { openReppdPath } from '@/lib/web';
-import { colors } from '@/theme';
+import { colors, spacing } from '@/theme';
+
+const helpLinks = [
+  ['Get help', '/support'],
+  ['Safety', '/safety'],
+  ['Privacy policy', '/privacy'],
+  ['Terms of service', '/terms'],
+] as const;
+
+function HelpAndLegal() {
+  const [error, setError] = useState('');
+  return <View style={styles.help}>
+    <Text accessibilityRole="header" style={styles.helpHeading}>Help and legal</Text>
+    {helpLinks.map(([label, path]) => <Pressable
+      key={path}
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      accessibilityHint="Opens on the Reppd website"
+      style={({ pressed }) => [styles.helpLink, pressed && styles.helpLinkPressed]}
+      onPress={() => {
+        setError('');
+        void openReppdPath(path).catch(() => setError('Could not open this page. Please try again.'));
+      }}
+    >
+      <Text style={styles.linkLabel}>{label}</Text>
+      <Text aria-hidden style={styles.linkLabel}>↗</Text>
+    </Pressable>)}
+    {error ? <Text accessibilityRole="alert" style={styles.helpError}>{error}</Text> : null}
+  </View>;
+}
 
 export default function AccountScreen() {
   const { user, loading: authLoading } = useAuth();
@@ -38,8 +67,8 @@ export default function AccountScreen() {
   };
 
   if (authLoading || loading) return <AppScreen><ActivityIndicator color={colors.accent} /></AppScreen>;
-  if (!hasSupabaseConfig) return <AppScreen><Wordmark /><Eyebrow>ACCOUNT</Eyebrow><Notice title="Set up your account connection" body="Add the Supabase settings to this app to sign in." /></AppScreen>;
-  if (!user) return <AppScreen><Wordmark /><Eyebrow>ACCOUNT</Eyebrow><Text style={styles.heading}>Your REPPD, in one place.</Text><Text style={styles.copy}>Sign in to keep track of your sessions and account.</Text><ActionButton title="Log in" onPress={() => router.push('/login')} /><ActionButton title="Create an account" secondary onPress={() => router.push('/signup')} /></AppScreen>;
+  if (!hasSupabaseConfig) return <AppScreen><Wordmark /><Eyebrow>ACCOUNT</Eyebrow><Notice title="Set up your account connection" body="Add the Supabase settings to this app to sign in." /><HelpAndLegal /></AppScreen>;
+  if (!user) return <AppScreen><Wordmark /><Eyebrow>ACCOUNT</Eyebrow><Text style={styles.heading}>Your REPPD, in one place.</Text><Text style={styles.copy}>Sign in to keep track of your sessions and account.</Text><ActionButton title="Log in" onPress={() => router.push('/login')} /><ActionButton title="Create an account" secondary onPress={() => router.push('/signup')} /><HelpAndLegal /></AppScreen>;
 
   return <AppScreen>
     <Wordmark />
@@ -50,11 +79,9 @@ export default function AccountScreen() {
     <ActionButton title="Manage account on web ↗" onPress={() => void openReppdPath('/dashboard')} />
     <ActionButton title="Reset password" secondary onPress={() => router.push('/forgot-password')} />
     <ActionButton title="Log out" secondary busy={signingOut} onPress={() => void signOut()} />
-    <ActionButton title="Privacy policy" secondary onPress={() => {
-      void openReppdPath('/privacy').catch(() => setError('The privacy policy could not be opened.'));
-    }} />
     <ActionButton title="Delete account" secondary onPress={() => router.push('/delete-account')} />
     <Text style={styles.fine}>Profile changes and athlete payout settings are managed on REPPD web.</Text>
+    <HelpAndLegal />
   </AppScreen>;
 }
 
@@ -62,5 +89,11 @@ const styles = StyleSheet.create({
   heading: { color: colors.ink, fontSize: 36, lineHeight: 39, letterSpacing: -1.5, fontWeight: '900' },
   email: { color: colors.muted, fontSize: 15 },
   copy: { color: colors.muted, fontSize: 15, lineHeight: 22 },
+  help: { gap: spacing.xs },
+  helpHeading: { color: colors.ink, fontSize: 20, fontWeight: '800', marginBottom: spacing.xs },
+  helpLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: spacing.sm },
+  helpLinkPressed: { opacity: 0.7 },
+  linkLabel: { color: colors.ink, fontSize: 15, flexShrink: 1 },
+  helpError: { color: colors.danger, fontSize: 14, marginTop: spacing.sm },
   fine: { color: colors.muted, fontSize: 12, lineHeight: 18 },
 });

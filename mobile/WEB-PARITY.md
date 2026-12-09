@@ -24,7 +24,7 @@ Reference: www.reppd.xyz at `b6f83176ad4224b8e51757de9e41b4dd6f2f6140`, verified
 | Athlete payouts, booking notifications, earnings | Web / missing | Existing mobile payout and device token endpoints require sandbox parity verification; no real payments or push sends in fixtures. |
 | Owner commission, athlete/buyer search and roles, profile review, single-use invite link | Web / missing | Existing mobile dashboard endpoint does not implement current no-email single-use link flow. Do not substitute the legacy email invitation action. |
 | Athlete invite acceptance for existing/new account | Web / missing | Match short-lived link and verified account continuation without inventing roles or exposing tokens. |
-| Terms, safety, support/feedback, privacy | Partial / Web | Deep-link each page and verify navigation; feedback and other flows not natively verified. Marketing-only final submission/prelaunch are website-specific surfaces unless Alex wants them in the app. |
+| Terms, safety, support/feedback, privacy | Account links → Web | Account opens Support, Safety, Privacy and Terms without requiring sign-in, using the same public site pages. Native feedback and real-device browser return are not yet verified. Marketing-only final submission/prelaunch are website-specific surfaces unless Alex wants them in the app. |
 | App Store packaging, signed build/device QA, accessibility, test team and listing | Blocked for full verification | Apple app and bundle ID are verified, but linking the existing Expo project, signing, TestFlight upload, and device QA are still pending. Do not create duplicate projects or ship a web wrapper. |
 
 No website code, production DB data, or payment setting was changed for this milestone.
