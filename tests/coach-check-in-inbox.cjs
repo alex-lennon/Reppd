@@ -16,6 +16,7 @@ const session = (n, title, opts) => ({
 });
 let checks, patchCount = 0, problems = [], failLoad, failDraft, draft, rpcCount, uncertainSave;
 const draftId = uuid(11);
+const template = { ...plan, id: uuid(13), title: "Race template", runner_id: null, status: "template", duration_weeks: 3 };
 const locked = { ...plan,id:uuid(12),title:"Waiting for delivery",status:"draft",draft_approval_started_at:"2026-12-01T09:00:00Z" };
 const draftHref = id => `${path}?draft=${id}#plan-builder`;
 
@@ -63,7 +64,7 @@ const fixture = http.createServer(async (req, res) => {
     if (table === "training_plans") {
       if (!q.has("coach_id")) return json([]);
       assert.equal(q.get("coach_id"), "eq." + user);
-      return json(user === coach ? [plan,draft,locked].filter(Boolean) : []);
+      return json(user === coach ? [plan,draft,locked,template].filter(Boolean) : []);
     }
     if (table === "training_plan_email_sends") return json(user === coach ? [{ plan_id: plan.id, week_number: 1 }] : []);
     if (table === "training_plan_offers") return json([]);
@@ -83,6 +84,10 @@ const fixture = http.createServer(async (req, res) => {
         if (++patchCount === 1) return json({ code: "FIXTURE", message: "Temporary failure" }, 400);
         row.coach_reply = "Keep it easy.";
         return json({ id });
+      }
+      if (q.get("plan_id")==="in.("+template.id+")") {
+        assert.equal(req.method, "GET");
+        return json([{plan_id:template.id,week_number:1,day_of_week:0,time_of_day:"AM",title:"Template intervals",details:"5 × 800m"}]);
       }
       if (q.get("plan_id")==="eq."+draftId) {
         return failDraft ? json({code:"FIXTURE",message:"Temporary draft failure"},500) : json([
@@ -168,6 +173,33 @@ async function main() {
       const title = page.getByLabel("Plan name");
       const workout = page.getByRole("textbox",{name:"Monday AM workout",exact:true});
       assert.equal(await title.inputValue(),"Monday draft");
+      await title.fill("Unsubmitted changes");
+      await workout.fill("Keep this workout edit");
+      const useTemplate = page.getByLabel("Use template");
+      await useTemplate.selectOption(template.id);
+      await page.getByText(/Loading this template replaces/).waitFor();
+      assert.equal(await workout.inputValue(),"Keep this workout edit");
+      assert.equal(await title.inputValue(),"Unsubmitted changes");
+      await page.getByRole("button",{name:"Cancel template"}).click();
+      assert.equal(await useTemplate.inputValue(),"");
+      assert.equal(await workout.inputValue(),"Keep this workout edit");
+      assert.equal(await title.inputValue(),"Unsubmitted changes");
+      await useTemplate.selectOption(template.id);
+      const replace=page.getByRole("button",{name:"Replace with template"});
+      await replace.click();
+      await page.getByText("Template loaded. Save the plan to keep these changes.").waitFor();
+      assert.equal(await workout.inputValue(),"Template intervals");
+      assert.equal(await title.inputValue(),"Race template (copy)");
+      assert.equal(await page.getByLabel("Weeks",{exact:true}).inputValue(),"3");
+      assert.equal(await page.locator('input[name="runner_id"]').inputValue(),runner);
+      assert.equal(await page.locator('input[name="draft_id"]').inputValue(),draftId);
+      assert.equal(await page.locator('input[name="revision"]').inputValue(),"3");
+      assert.equal(rpcCount,0);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+      // Reopening before saving still shows the old saved draft.
+      await page.reload();
+      await page.getByRole("heading",{name:"Edit runner draft"}).waitFor();
+      assert.equal(await workout.inputValue(),"Private saved workout");
       await title.fill("Unsubmitted changes");
       await workout.fill("Keep this workout edit");
       draft = {...draft,title:"Saved by the other tab",draft_revision:4};

@@ -77,3 +77,7 @@
 }
 .copyWeek label { display: grid; gap: .4rem; }
 .copyWeek select { min-height: 2.75rem; }
+
+.templateChoice { border: 1px solid #777; border-radius: 10px; padding: 12px; margin-bottom: 1rem; }
+.templateChoice p { margin: 0 0 10px; font-size: 13px; }
+.templateChoice > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
