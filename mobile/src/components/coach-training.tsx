@@ -4,6 +4,7 @@ import { ActionButton, Notice } from '@/components/common';
 import { getCoachCheckIns, getCoachTraining, saveCoachWorkoutReply, type CoachPlan } from '@/lib/coach-training';
 import type { Workout } from '@/lib/training';
 import { openReppdPath } from '@/lib/web';
+import { bookingIdPattern } from '@/lib/bookings';
 import { colors, spacing } from '@/theme';
 
 const workspace = '/dashboard/athlete/plans';
@@ -137,16 +138,24 @@ export function CoachTraining({ userId }: { userId: string }) {
             <Text style={styles.title}>{request.offer_name}</Text>
             <Text style={styles.copy}>{request.runner_name} · {status[request.status]}{request.duration_weeks ? ` · ${request.duration_weeks} weeks` : ''}</Text>
             {request.runner_note ? <Text style={styles.copy}>{request.runner_note}</Text> : null}
+            {request.status === 'accepted' && bookingIdPattern.test(request.id) ?
+              <ActionButton title="Open accepted request on website" secondary onPress={() => {
+                // Use the exact request, rather than the runner or the latest local draft.
+                // The website chooses whether to open a linked draft, plan, or builder.
+                open(`${workspace}?request=${encodeURIComponent(request.id)}#plan-builder`);
+              }} /> : null}
           </View>)}
           {data.requests.length > 0 && <ActionButton title="Manage requests on website" secondary onPress={() => open(workspace + '#training-requests')} />}
           <Text accessibilityRole="header" style={styles.heading}>Runner plans and templates</Text>
           {!data.plans.length ? <Text style={styles.copy}>No plans yet.</Text> : data.plans.map(item =>
             <Pressable key={item.id} accessibilityRole="button" style={styles.card} onPress={() => {
               if (item.status === 'active') setSelected(item.id);
-              else open(workspace + (item.status === 'draft' ? `#plan-${encodeURIComponent(item.id)}` : ''));
+              else if (item.status === 'draft' && bookingIdPattern.test(item.id))
+                open(`${workspace}?draft=${encodeURIComponent(item.id)}#plan-builder`);
+              else open(workspace);
             }}>
               <Text style={styles.title}>{item.title}</Text>
-              <Text style={styles.copy}>{item.duration_weeks} weeks · {item.status === 'active' ? 'View check-ins' : item.status === 'draft' ? 'Draft on website' : 'Template on website'}</Text>
+              <Text style={styles.copy}>{item.duration_weeks} weeks · {item.status === 'active' ? 'View check-ins' : item.status === 'draft' ? 'Open draft on website' : 'Template on website'}</Text>
             </Pressable>)}
         </>}
       <ActionButton title="Build or share plans on website" secondary onPress={() => open(workspace)} />

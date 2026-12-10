@@ -137,7 +137,7 @@ const app = http.createServer(async(req,res)=>{
         }
         if(mode==="coach") {
           assert.equal(url.searchParams.get("athlete_id"),"eq."+user.id);
-          return json([{id:uuid(30),athlete_id:user.id,runner_name:"Fixture Runner",offer_name:"Autumn training",runner_note:"Help with easy runs.",duration_weeks:4,status:"pending"},{id:uuid(31),athlete_id:athleteId,offer_name:"Private other request",status:"pending"}]);
+          return json([{id:uuid(30),athlete_id:user.id,runner_name:"Fixture Runner",offer_name:"Autumn training",runner_note:"Help with easy runs.",duration_weeks:4,status:"pending"},{id:uuid(31),athlete_id:athleteId,offer_name:"Private other request",status:"accepted"},{id:uuid(32),athlete_id:user.id,runner_name:"Fixture Runner",offer_name:"First accepted request",status:"accepted"},{id:uuid(33),athlete_id:user.id,runner_name:"Fixture Runner",offer_name:"Second accepted request",status:"accepted"}]);
         }
         if (url.searchParams.has("offer_key")) return json(trainingRow?.status === "pending" ? {id:trainingRow.id} : null);
         if (trainingRow) return json([trainingRow]);
@@ -380,6 +380,18 @@ const app = http.createServer(async(req,res)=>{
       assert.equal(await cp.getByText("Private other coach plan",{exact:true}).count(),0);
       const [requestPopup]=await Promise.all([cp.waitForEvent("popup"),cp.getByRole("button",{name:"Manage requests on website"}).click()]);
       await requestPopup.waitForURL(origin+"/dashboard/athlete/plans#training-requests");await requestPopup.close();
+      const requestButton = title => cp.getByText(title,{exact:true}).locator("..").getByRole("button",{name:"Open accepted request on website"});
+      assert.equal(await requestButton("Autumn training").count(),0);
+      assert.equal(await cp.getByRole("button",{name:"Open accepted request on website"}).count(),2);
+      for (const [title, id] of [["First accepted request",32],["Second accepted request",33]]) {
+        const [popup] = await Promise.all([cp.waitForEvent("popup"),requestButton(title).click()]);
+        await popup.waitForURL(origin+"/dashboard/athlete/plans?request="+uuid(id)+"#plan-builder");
+        await popup.close();
+      }
+      const [draftPopup] = await Promise.all([cp.waitForEvent("popup"),cp.getByRole("button",{name:/Next block draft/}).click()]);
+      await draftPopup.waitForURL(origin+"/dashboard/athlete/plans?draft="+uuid(81)+"#plan-builder");
+      await draftPopup.close();
+      console.log(`PASS ${width}px: exact accepted request and draft website handoffs`);
       await cp.getByRole("button",{name:/10K build/}).click();
       await cp.getByText("Logged strides",{exact:true}).waitFor();
       await cp.getByText(/Runner note: Added one rep/).waitFor();
