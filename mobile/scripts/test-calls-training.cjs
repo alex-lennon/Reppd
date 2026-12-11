@@ -222,6 +222,12 @@ const app = http.createServer(async(req,res)=>{
     if(signedIn)await ctx.addInitScript(({ token,user })=>localStorage.setItem("sb-127-auth-token",JSON.stringify({access_token:token,refresh_token:"fixture",expires_at:Math.floor(Date.now()/1000)+3600,token_type:"bearer",user})),{token,user});
     return ctx;
   }
+  async function checkAccountHandoff(page, name, path) {
+    const [popup] = await Promise.all([page.waitForEvent("popup"),page.getByRole("button",{name,exact:true}).click()]);
+    await popup.waitForURL(origin+path);
+    await popup.close();
+    assert.equal(new URL(page.url()).pathname,"/account");
+  }
   async function checkAccountHelp(page) {
     await page.goto(origin + "/account");
     await page.getByRole("heading", { name: "Help and legal" }).waitFor();
@@ -241,14 +247,24 @@ const app = http.createServer(async(req,res)=>{
       const page=await ctx.newPage();page.setDefaultTimeout(7500);
       page.on('pageerror',e=>failures.push(e));
       await checkAccountHelp(page);
+      await checkAccountHandoff(page,"Settings on website","/settings");
+      await checkAccountHandoff(page,"Account on website","/account");
+      assert.equal(await page.getByRole("button",{name:"Athlete workspace on website",exact:true}).count(),0);
+      mode="coach";
+      await page.reload();
+      await checkAccountHandoff(page,"Athlete workspace on website","/dashboard/athlete");
+      mode="runner";
       const guest = await context(width,false);
       const guestPage = await guest.newPage();
       guestPage.setDefaultTimeout(7500);
       await checkAccountHelp(guestPage);
       await guestPage.getByRole("button", {name:"Log in",exact:true}).waitFor();
       assert.equal(await guestPage.getByRole("button", {name:"Delete account",exact:true}).count(),0);
+      for (const name of ["Settings on website","Account on website","Athlete workspace on website"]) {
+        assert.equal(await guestPage.getByRole("button",{name,exact:true}).count(),0);
+      }
       await guest.close();
-      console.log(`PASS ${width}px: signed-in and signed-out Account support and legal links`);
+      console.log(`PASS ${width}px: Account support and legal links; scoped website settings and athlete workspace handoffs`);
       await page.goto(origin+"/calls");
       await page.getByText("Race planning",{exact:true}).waitFor();
       await page.getByText("Later free call",{exact:true}).waitFor();

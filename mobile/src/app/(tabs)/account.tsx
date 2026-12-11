@@ -45,6 +45,7 @@ export default function AccountScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
+  const [webError, setWebError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -58,6 +59,11 @@ export default function AccountScreen() {
     });
     return () => { active = false; };
   }, [user]);
+
+  const openAccountPage = (path: '/account' | '/settings' | '/dashboard/athlete') => {
+    setWebError('');
+    void openReppdPath(path).catch(() => setWebError('Could not open the Reppd website. Please try again.'));
+  };
 
   const signOut = async () => {
     setSigningOut(true); setError('');
@@ -76,11 +82,13 @@ export default function AccountScreen() {
     <Text style={styles.heading}>{member?.full_name || 'Your account'}</Text>
     <Text style={styles.email}>{user.email || 'Signed in'}</Text>
     {error ? <Notice title="Account issue" body={error} /> : <Notice title={member?.role === 'athlete' ? 'Athlete account' : 'Runner account'} body={member?.role === 'athlete' ? 'Your athlete tools, availability and payout settings are managed securely on REPPD web.' : 'Manage your personal details and privacy choices on REPPD web.'} />}
-    <ActionButton title="Manage account on web ↗" onPress={() => void openReppdPath('/dashboard')} />
+    <ActionButton title="Settings on website" onPress={() => openAccountPage('/settings')} />
+    {member?.role === 'athlete' && <ActionButton title="Athlete workspace on website" secondary onPress={() => openAccountPage('/dashboard/athlete')} />}
+    <ActionButton title="Account on website" secondary onPress={() => openAccountPage('/account')} />
+    {webError ? <Text accessibilityRole="alert" style={styles.helpError}>{webError}</Text> : null}
     <ActionButton title="Reset password" secondary onPress={() => router.push('/forgot-password')} />
     <ActionButton title="Log out" secondary busy={signingOut} onPress={() => void signOut()} />
     <ActionButton title="Delete account" secondary onPress={() => router.push('/delete-account')} />
-    <Text style={styles.fine}>Profile changes and athlete payout settings are managed on REPPD web.</Text>
     <HelpAndLegal />
   </AppScreen>;
 }
@@ -95,5 +103,4 @@ const styles = StyleSheet.create({
   helpLinkPressed: { opacity: 0.7 },
   linkLabel: { color: colors.ink, fontSize: 15, flexShrink: 1 },
   helpError: { color: colors.danger, fontSize: 14, marginTop: spacing.sm },
-  fine: { color: colors.muted, fontSize: 12, lineHeight: 18 },
 });
