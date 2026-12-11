@@ -13,6 +13,8 @@ Website reference at kickoff: `d9f1aed1befcdeedd036ffe78499c96b19cc8e27`, the De
 
 ## Before submission
 
+Use [the listing draft and review evidence checklist](APP-STORE-LISTING-DRAFT.md) as a starting point, not as submitted or verified store metadata.
+
 Verify [Apple's App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/), [current upload requirements](https://developer.apple.com/app-store/submitting/), [account deletion guidance](https://developer.apple.com/support/offering-account-deletion-in-your-app/), and actual app behavior before answering privacy disclosures and age rating. Use a dedicated, working App Review demo account with only synthetic data; use current device screenshots and an accurate listing. [Expo upload instructions](https://docs.expo.dev/submit/ios/) cover App Store Connect upload; that is not the same as submitting for review, approval, or releasing. Verify the public listing only after Apple review and publication.
 
 ## 4 December: native design checkpoint
