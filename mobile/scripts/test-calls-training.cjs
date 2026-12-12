@@ -38,6 +38,15 @@ const app = http.createServer(async(req,res)=>{
   try {
     const url=new URL(req.url,origin), name=url.pathname.split("/").pop();
     const json=(value,status=200)=>{res.writeHead(status,{"content-type":"application/json","cache-control":"no-store"});res.end(JSON.stringify(value));};
+    if(url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {
+      assert.equal(req.method,"POST");
+      let body=""; for await(const chunk of req) body+=chunk;
+      const {email,password}=JSON.parse(body);
+      assert.equal(email,user.email);
+      if(password==="fixture-wrong") return json({error_code:"invalid_credentials",msg:"Invalid login credentials"},400);
+      assert.equal(password,"fixture-password");
+      return json({user,access_token:token,refresh_token:"fixture",token_type:"bearer",expires_in:3600});
+    }
     if(url.pathname.startsWith("/auth/")) return json(user);
     if (url.pathname === apiPath) {
       assert.ok(backendDir, "unexpected request in default-off test");
@@ -77,7 +86,7 @@ const app = http.createServer(async(req,res)=>{
       if(name==="training_plan_offers") return json({monthly_price_pence:10000});
       if(name==="members") {
         assert.equal(url.searchParams.get("id"),"eq."+user.id);
-        return json({id:user.id,role:mode==="coach"?"athlete":"runner",full_name:"Fixture runner"});
+        return json({id:user.id,role:mode==="coach"?"athlete":"runner",full_name:"Fixture runner",date_of_birth:"1995-01-01"});
       }
       if(name==="bookings"){
         requestSeen=url.searchParams;
@@ -228,6 +237,32 @@ const app = http.createServer(async(req,res)=>{
     await popup.close();
     assert.equal(new URL(page.url()).pathname,"/account");
   }
+  async function submitFixtureLogin(width, startPath, targetPath, checkRetry = false) {
+    const guest = await context(width,false);
+    try {
+      const page=await guest.newPage();
+      page.setDefaultTimeout(7500);
+      page.on('pageerror',e=>failures.push(e));
+      await page.goto(origin + startPath);
+      if (startPath!=="/login") await page.getByRole("button",{name:"Log in",exact:true}).click();
+      await page.waitForURL(origin+"/login");
+      const email=page.getByRole("textbox",{name:"Email address"});
+      const password=page.getByLabel("Password",{exact:true});
+      const submit=page.getByRole("button",{name:"Log in",exact:true});
+      await email.fill(user.email);
+      if (checkRetry) {
+        await password.fill("fixture-wrong");
+        await submit.click();
+        await page.getByText("Could not log in",{exact:true}).waitFor();
+        assert.equal(await email.inputValue(),user.email);
+      }
+      await password.fill("fixture-password");
+      await submit.click();
+      await page.waitForURL(origin+targetPath);
+      if (targetPath==="/account") await page.getByText("Fixture runner",{exact:true}).waitFor();
+      else await page.getByText("Race planning",{exact:true}).waitFor();
+    } finally { await guest.close(); }
+  }
   async function checkAccountHelp(page) {
     await page.goto(origin + "/account");
     await page.getByRole("heading", { name: "Help and legal" }).waitFor();
@@ -246,6 +281,9 @@ const app = http.createServer(async(req,res)=>{
       const ctx=await context(width);
       const page=await ctx.newPage();page.setDefaultTimeout(7500);
       page.on('pageerror',e=>failures.push(e));
+      await submitFixtureLogin(width,"/login","/account",true);
+      await submitFixtureLogin(width,"/calls","/calls");
+      console.log(`PASS ${width}px: direct sign-in opens Account; sign-in from Calls returns there; failed login keeps email`);
       await checkAccountHelp(page);
       await checkAccountHandoff(page,"Settings on website","/settings");
       await checkAccountHandoff(page,"Account on website","/account");

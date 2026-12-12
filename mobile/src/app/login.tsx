@@ -23,7 +23,8 @@ export default function LoginScreen() {
         const { data: member } = await supabase.from('members').select('full_name,date_of_birth').eq('id', authData.user.id).maybeSingle();
         if (!member?.full_name?.trim() || !member.date_of_birth) { router.replace('/complete-profile'); return; }
       }
-      router.back();
+      if (router.canGoBack()) router.back();
+      else router.replace('/(tabs)/account');
     } catch {
       setError('We could not connect. Check your connection and try again.');
     } finally {
