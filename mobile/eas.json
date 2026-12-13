@@ -13,12 +13,20 @@
       "distribution": "internal",
       "environment": "preview"
     },
+    "testflight": {
+      "distribution": "store",
+      "environment": "preview",
+      "autoIncrement": true
+    },
     "production": {
       "autoIncrement": true,
       "environment": "production"
     }
   },
   "submit": {
+    "testflight": {
+      "ios": { "ascAppId": "6823652914" }
+    },
     "production": {
       "ios": { "ascAppId": "6823652914" }
     }

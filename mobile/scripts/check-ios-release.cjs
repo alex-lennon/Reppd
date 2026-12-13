@@ -22,6 +22,21 @@ function checkIosRelease(app, eas, verifiedProject) {
       (production?.ios?.autoIncrement ?? production?.autoIncrement) !== true) {
     blockers.push('Production iOS profile must increment the remote build number.');
   }
+  const beta = eas.build?.testflight;
+  if (beta?.environment !== 'preview' || beta.distribution !== 'store' || beta.extends ||
+      beta.developmentClient || beta.ios?.developmentClient || beta.ios?.simulator ||
+      beta.ios?.distribution || beta.ios?.environment || beta.ios?.buildConfiguration ||
+      beta.env || beta.ios?.env) {
+    blockers.push('TestFlight must use the preview environment and store device signing without build overrides.');
+  }
+  if (beta?.autoIncrement !== true || beta.ios?.autoIncrement !== undefined) {
+    blockers.push('TestFlight must increment the remote iOS build number.');
+  }
+  const betaSubmit = eas.submit?.testflight;
+  if (betaSubmit?.ios?.ascAppId !== '6823652914' || betaSubmit.extends ||
+      betaSubmit.ios.groups !== undefined) {
+    blockers.push('TestFlight upload must target the existing Reppd Apple record without assigning groups.');
+  }
   if (!verifiedProject || !app.extra?.eas?.projectId ||
       app.extra.eas.projectId !== verifiedProject.projectId ||
       app.owner !== verifiedProject.owner || app.slug !== verifiedProject.slug) {
