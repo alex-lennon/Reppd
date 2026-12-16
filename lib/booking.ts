@@ -28,7 +28,7 @@ export function ukLabel(value: string) {
 }
 export function safeReturn(value: unknown) {
   if (typeof value !== "string") return "/";
-  if (["/", "/account", "/bookings", "/calls", "/settings"].includes(value)) return value;
+  if (["/", "/account", "/bookings", "/calls", "/settings", "/training-plans"].includes(value)) return value;
   // Keep a specific public offer through login and profile completion, without allowing arbitrary redirects.
   const offerPath = /^\/[a-z0-9][a-z0-9-]{0,79}\/training\?offer=(?:monthly|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})/i;
   if (value.match(offerPath)?.[0] === value) return value;

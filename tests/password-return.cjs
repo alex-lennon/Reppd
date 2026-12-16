@@ -11,13 +11,21 @@ const callback = app + "/auth/callback?next=/update-password";
 const user = { id:"00000000-0000-4000-8000-000000000002", email, aud:"authenticated", role:"authenticated", app_metadata:{}, user_metadata:{} };
 const b64 = v => Buffer.from(JSON.stringify(v)).toString("base64url");
 const token = `${b64({alg:"HS256",typ:"JWT"})}.${b64({sub:user.id,exp:Math.floor(Date.now()/1000)+3600})}.fixture`;
-let resetRequests = 0, updates = 0;
+let resetRequests = 0, updates = 0, logins = 0;
 const problems = [];
 const fixture = http.createServer(async (req,res) => {
   const url=new URL(req.url,db);
   const json=(value,status=200)=>{res.writeHead(status,{"content-type":"application/json"});res.end(JSON.stringify(value));};
   try {
     const body=async()=>{let text="";for await (const chunk of req) text+=chunk;return JSON.parse(text);};
+    if(url.pathname==="/auth/v1/token" && url.searchParams.get("grant_type")==="password") {
+      assert.equal(req.method,"POST");
+      const values=await body();
+      assert.equal(values.email,email);
+      assert.equal(values.password,"Synthetic-test-password-1");
+      logins++;
+      return json({access_token:token,refresh_token:"test-only",token_type:"bearer",expires_in:3600,user});
+    }
     if(url.pathname==="/auth/v1/recover") {
       assert.equal(req.method,"POST");
       assert.equal(url.searchParams.get("redirect_to"),callback);
@@ -41,6 +49,11 @@ const fixture = http.createServer(async (req,res) => {
     }
     if(url.pathname==="/auth/v1/logout") return json({});
     if(url.pathname==="/auth/v1/.well-known/jwks.json") return json({keys:[]});
+    if(url.pathname==="/rest/v1/members" && url.searchParams.get("id")==="eq."+user.id) {
+      assert.equal(req.headers.authorization,"Bearer "+token);
+      const profile={id:user.id,full_name:"Fixture Runner",role:"runner",bio:null,date_of_birth:"1990-01-01"};
+      return json(req.headers.accept?.includes("vnd.pgrst.object+json")?profile:[profile]);
+    }
     if(url.pathname.startsWith("/rest/")) return json([]);
     throw Error("Unexpected fixture route " + url.pathname);
   } catch(e) {problems.push(e);return json({message:"Fixture assertion failed"},400);}
@@ -99,10 +112,29 @@ const fixture = http.createServer(async (req,res) => {
       assert.equal((await ctx.cookies()).some(c=>c.name==="reppd_password_return"),false);
       await page.goto(app+"/forgot-password?next="+encodeURIComponent("https://example.invalid/other"));
       assert.equal(await page.getByRole("link",{name:/Back to login/}).getAttribute("href"),"/login?next=%2F");
+      await page.goto(app+"/");
+      await page.getByRole("navigation",{name:"Main navigation"}).getByRole("link",{name:"Training plans",exact:true}).click();
+      const wants=(path,next="/training-plans")=>u=>u.pathname===path&&u.searchParams.get("next")===next;
+      await page.waitForURL(wants("/login"));
+      await page.getByRole("link",{name:"Create account",exact:true}).click();
+      await page.waitForURL(wants("/signup"));
+      assert.equal(await page.locator('input[name="next"]').inputValue(),"/training-plans");
+      await page.getByRole("link",{name:"Log in",exact:true}).click();
+      await page.waitForURL(wants("/login"));
+      await page.getByRole("button",{name:"Log in",exact:true}).click();
+      assert.equal(await page.getByRole("link",{name:"Forgot password?"}).getAttribute("href"),"/forgot-password?next=%2Ftraining-plans");
+      await page.waitForLoadState("networkidle");
+      await page.getByLabel("Email",{exact:true}).fill(email);
+      await page.getByLabel("Password",{exact:true}).fill("Synthetic-test-password-1");
+      await page.getByRole("button",{name:"Log in",exact:true}).click();
+      await page.waitForURL(u=>u.pathname==="/training-plans");
+      await page.getByRole("heading",{name:"No training plan yet"}).waitFor();
+      await page.goto(app+"/signup?next="+encodeURIComponent("/training-plans/../settings"));
+      assert.equal(await page.locator('input[name="next"]').inputValue(),"/");
       await ctx.close();
-      console.log(`PASS ${width}px: hidden semantic heading, Account return through reset and Back, unsafe external target rejected`);
+      console.log(`PASS ${width}px: Account return through reset and Back; Training Plans login/signup return; unsafe targets rejected`);
     }
-    assert.equal(resetRequests,2);assert.equal(updates,2);assert.deepEqual(problems,[]);
-    console.log("PASS: only loopback recovery and password updates; no real emails, account changes or data writes");
+    assert.equal(resetRequests,2);assert.equal(updates,2);assert.equal(logins,2);assert.deepEqual(problems,[]);
+    console.log("PASS: only loopback recovery, password updates and login; no real emails, account changes or data writes");
   }catch(error){console.error(serverLog);throw error;}finally{await browser?.close();child.kill();fixture.closeAllConnections();fixture.close();}
 })().catch(error=>{console.error(error,problems);process.exitCode=1;});

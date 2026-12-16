@@ -9,7 +9,7 @@ export const metadata = { title: "Training plans" };
 
 export default async function TrainingPlansPage({ searchParams }: { searchParams: Promise<{ request?: string }> }) {
   const { request } = await searchParams;
-  const { client, user, profile } = await requireAccount();
+  const { client, user, profile } = await requireAccount("/training-plans");
   if (profile.role === "athlete") redirect("/dashboard/athlete/plans");
   if (profile.role !== "runner") redirect("/dashboard");
   const [{ data: plans, error }, { data: requests }] = await Promise.all([

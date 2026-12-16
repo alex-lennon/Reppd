@@ -1,12 +1,15 @@
 import { redirect } from "next/navigation";
 import { accountClient } from "./supabase/server";
-export async function requireAccount() {
+import { safeReturn } from "./booking";
+
+export async function requireAccount(returnTo?: string) {
   const client = await accountClient();
   const {
     data: { user },
     error,
   } = await client.auth.getUser();
-  if (error || !user) redirect("/login");
+  if (error || !user)
+    redirect(returnTo ? `/login?${new URLSearchParams({ next: safeReturn(returnTo) })}` : "/login");
   const { data: profile, error: profileError } = await client
     .from("members")
     .select("id,full_name,role,bio")
