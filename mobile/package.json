@@ -40,6 +40,7 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
+    "eas-build-pre-install": "node scripts/check-ios-preview-env.cjs --eas-hook",
     "start": "expo start",
     "typecheck": "tsc --noEmit",
     "reset-project": "node ./scripts/reset-project.js",

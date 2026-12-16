@@ -45,8 +45,16 @@ function checkIosPreviewEnvironment(env, verified) {
 }
 
 if (require.main === module) {
-  const [previewSite, previewSupabase, productionSupabase] = process.argv.slice(2);
-  const blockers = checkIosPreviewEnvironment(process.env, { previewSite, previewSupabase, productionSupabase });
+  const env = process.env;
+  const [first, previewSupabase, productionSupabase] = process.argv.slice(2);
+  const isHook = first === '--eas-hook';
+  if (isHook && env.EAS_BUILD_PROFILE !== 'testflight') process.exit(0);
+  const verified = isHook ? {
+    previewSite: env.REPPD_VERIFIED_PREVIEW_SITE_ORIGIN,
+    previewSupabase: env.REPPD_VERIFIED_PREVIEW_SUPABASE_ORIGIN,
+    productionSupabase: env.REPPD_VERIFIED_PRODUCTION_SUPABASE_ORIGIN,
+  } : { previewSite: first, previewSupabase, productionSupabase };
+  const blockers = checkIosPreviewEnvironment(env, verified);
   if (blockers.length > 0) {
     for (const blocker of blockers) console.error(`Not ready: ${blocker}`);
     process.exitCode = 1;

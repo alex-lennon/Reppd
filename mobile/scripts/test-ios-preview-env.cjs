@@ -50,3 +50,34 @@ test('blocks elevated keys and flag-on config without printing supplied values',
   assert.match(result.stderr, /TRAINING_REQUESTS off/);
   assert.doesNotMatch(result.stderr + result.stdout, /fixture_never_print/);
 });
+
+const hookArgs = [path.join(__dirname, 'check-ios-preview-env.cjs'), '--eas-hook'];
+const worker = {
+  ...sample,
+  EAS_BUILD_PROFILE: 'testflight',
+  REPPD_VERIFIED_PREVIEW_SITE_ORIGIN: verified.previewSite,
+  REPPD_VERIFIED_PREVIEW_SUPABASE_ORIGIN: verified.previewSupabase,
+  REPPD_VERIFIED_PRODUCTION_SUPABASE_ORIGIN: verified.productionSupabase,
+};
+const runHook = (env) => spawnSync(process.execPath, hookArgs, { encoding: 'utf8', env });
+
+test('TestFlight worker guard refuses absent, mismatched or production configuration', () => {
+  for (const env of [
+    { EAS_BUILD_PROFILE: 'testflight' },
+    { ...worker, REPPD_VERIFIED_PREVIEW_SITE_ORIGIN: '' },
+    { ...worker, EXPO_PUBLIC_REPPD_SITE_URL: 'https://www.reppd.xyz' },
+    { ...worker, EXPO_PUBLIC_SUPABASE_URL: verified.productionSupabase },
+    { ...worker, EXPO_PUBLIC_REPPD_NATIVE_TRAINING_REQUESTS: 'true' },
+  ]) {
+    assert.equal(runHook(env).status, 1);
+  }
+});
+
+test('worker guard allows configured TestFlight, and does not change other profiles', () => {
+  assert.equal(runHook(worker).status, 0);
+  for (const profile of ['development', 'preview', 'production', '']) {
+    const result = runHook({ EAS_BUILD_PROFILE: profile });
+    assert.equal(result.status, 0);
+    assert.equal(result.stdout + result.stderr, '');
+  }
+});
