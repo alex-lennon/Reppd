@@ -28,6 +28,7 @@ const cards = [
 ];
 const workout = (id,week,title) => ({id:uuid(id),plan_id:plan.id,week_number:week,day_of_week:0,time_of_day:"AM",title,details:"Easy running, 20 min.",status:"planned",runner_note:"",actual_distance_km:8,actual_duration_minutes:35,actual_pace:"4:22/km",coach_reply:week===1?"Good progress.":""});
 let first, coachRows, coachPatches;
+let heldBookings, bookingError = false;
 let requestSeen, approvalFilter, patches, failFirstSave, mode, failCoachLoad = false, deletes = 0;
 const athleteId = uuid(2), offerKey = uuid(90);
 const second={...workout(62,2,"Unapproved workout"),coach_reply:"Private unpublished reply"};
@@ -107,6 +108,18 @@ const app = http.createServer(async(req,res)=>{
         if (url.searchParams.has("runner_id")) {
           assert.equal(url.searchParams.get("runner_id"), "eq."+user.id);
           return json(cards.filter(card => card.runner_id === user.id));
+        }
+        if (url.searchParams.has("athlete_id")) {
+          assert.equal(url.searchParams.get("athlete_id"), "eq."+user.id);
+          if (heldBookings) {
+            const hold=heldBookings;
+            heldBookings=undefined;
+            hold.started();
+            await hold.until;
+            res.once("finish",hold.finished);
+          }
+          if (bookingError) return json({code:"FIXTURE",message:"Isolated bookings retry"},503);
+          return json([{...baseCall,id:uuid(57),title:"Hosted booking",athlete_id:user.id,runner_id:athleteId,starts_at:date(8),ends_at:date(38)}]);
         }
         return json(mode==="empty"?[]:cards);
       }
@@ -420,6 +433,47 @@ const app = http.createServer(async(req,res)=>{
     await ep.getByText("No training plan yet",{exact:true}).waitFor();await empty.close();
     mode="coach";
     for (const width of [320,390]) {
+      const bookingsCtx=await context(width);
+      const bp=await bookingsCtx.newPage();
+      bp.setDefaultTimeout(7500);
+      let release;
+      try {
+        await bp.goto(origin+"/bookings");
+        const hosted=bp.getByRole("button",{name:"BOOKED WITH YOU",exact:true});
+        const byYou=bp.getByRole("button",{name:"BOOKED BY YOU",exact:true});
+        const runnerCard=bp.getByText("Race planning",{exact:true});
+        const coachCard=bp.getByText("Hosted booking",{exact:true});
+        await runnerCard.waitFor();
+        let started, finished;
+        const startedRequest=new Promise(resolve=>{started=resolve;});
+        const finishedRequest=new Promise(resolve=>{finished=resolve;});
+        const until=new Promise(resolve=>{release=resolve;});
+        heldBookings={started,finished,until};
+        await hosted.click();
+        await Promise.race([startedRequest, bp.waitForTimeout(6500).then(()=>{throw Error("Hosted bookings never started");})]);
+        assert.equal(await runnerCard.count(),0);
+        await byYou.click();
+        await runnerCard.waitFor();
+        release();
+        await Promise.race([finishedRequest, bp.waitForTimeout(6500).then(()=>{throw Error("Hosted bookings never finished");})]);
+        await bp.waitForLoadState("networkidle");
+        assert.equal(await runnerCard.count(),1);
+        assert.equal(await coachCard.count(),0);
+        bookingError=true;
+        await hosted.click();
+        await bp.getByText("Bookings unavailable",{exact:true}).waitFor();
+        assert.equal(await runnerCard.count(),0);
+        bookingError=false;
+        await bp.getByRole("button",{name:"Try again",exact:true}).click();
+        await coachCard.waitFor();
+        assert.equal(await runnerCard.count(),0);
+      } finally {
+        release?.();
+        heldBookings=undefined;
+        bookingError=false;
+        await bookingsCtx.close();
+      }
+      console.log(`PASS ${width}px: slow hosted bookings never replace runner bookings; hosted retry restores the right list`);
       failCoachLoad=true;
       const coach=await context(width);const cp=await coach.newPage();cp.setDefaultTimeout(9000);await cp.goto(origin+"/training-plans");
       cp.on("pageerror",e=>failures.push(e));
