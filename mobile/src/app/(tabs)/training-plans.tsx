@@ -246,7 +246,7 @@ export default function TrainingPlansScreen() {
       !hasSupabaseConfig ? <Notice title="Training plans unavailable" body="This version isn’t connected to REPPD yet." /> :
       user ? <RunnerTraining key={user.id} userId={user.id} returnToTop={() => scroll.current?.scrollTo({ y: 0, animated: false })} /> :
       <Notice title="Sign in to view your plans" body="See approved workouts and check in with your coach."
-        action={<ActionButton title="Log in" onPress={() => router.push('/login')} />} />}
+        action={<ActionButton title="Log in" onPress={() => router.push({ pathname: '/login', params: { returnTab: 'training-plans' } })} />} />}
   </AppScreen>;
 }
 

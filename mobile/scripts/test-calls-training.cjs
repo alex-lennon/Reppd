@@ -28,7 +28,7 @@ const cards = [
 ];
 const workout = (id,week,title) => ({id:uuid(id),plan_id:plan.id,week_number:week,day_of_week:0,time_of_day:"AM",title,details:"Easy running, 20 min.",status:"planned",runner_note:"",actual_distance_km:8,actual_duration_minutes:35,actual_pace:"4:22/km",coach_reply:week===1?"Good progress.":""});
 let first, coachRows, coachPatches;
-let heldBookings, bookingError = false;
+let heldBookings, bookingError = false, profileIncomplete = false;
 let requestSeen, approvalFilter, patches, failFirstSave, mode, failCoachLoad = false, deletes = 0;
 const athleteId = uuid(2), offerKey = uuid(90);
 const second={...workout(62,2,"Unapproved workout"),coach_reply:"Private unpublished reply"};
@@ -85,9 +85,16 @@ const app = http.createServer(async(req,res)=>{
         return json([{id:offerKey,name:"Marathon coaching",duration_weeks:8,price_pence:offerPrice}]);
       }
       if(name==="training_plan_offers") return json({monthly_price_pence:10000});
+      if(name==="complete_my_profile") {
+        assert.equal(req.method,"POST");
+        let body=""; for await(const chunk of req) body+=chunk;
+        assert.deepEqual(JSON.parse(body),{p_full_name:"Fixture runner",p_birth_date:"1995-01-01"});
+        profileIncomplete=false;
+        return json(null);
+      }
       if(name==="members") {
         assert.equal(url.searchParams.get("id"),"eq."+user.id);
-        return json({id:user.id,role:mode==="coach"?"athlete":"runner",full_name:"Fixture runner",date_of_birth:"1995-01-01"});
+        return json({id:user.id,role:mode==="coach"?"athlete":"runner",full_name:"Fixture runner",date_of_birth:profileIncomplete ? null : "1995-01-01"});
       }
       if(name==="bookings"){
         requestSeen=url.searchParams;
@@ -250,15 +257,15 @@ const app = http.createServer(async(req,res)=>{
     await popup.close();
     assert.equal(new URL(page.url()).pathname,"/account");
   }
-  async function submitFixtureLogin(width, startPath, targetPath, checkRetry = false) {
+  async function submitFixtureLogin(width, startPath, targetPath, checkRetry = false, incomplete = false) {
     const guest = await context(width,false);
     try {
       const page=await guest.newPage();
       page.setDefaultTimeout(7500);
       page.on('pageerror',e=>failures.push(e));
       await page.goto(origin + startPath);
-      if (startPath!=="/login") await page.getByRole("button",{name:"Log in",exact:true}).click();
-      await page.waitForURL(origin+"/login");
+      if (!startPath.startsWith("/login")) await page.getByRole("button",{name:"Log in",exact:true}).click();
+      await page.waitForURL(u=>u.pathname==="/login");
       const email=page.getByRole("textbox",{name:"Email address"});
       const password=page.getByLabel("Password",{exact:true});
       const submit=page.getByRole("button",{name:"Log in",exact:true});
@@ -270,11 +277,18 @@ const app = http.createServer(async(req,res)=>{
         assert.equal(await email.inputValue(),user.email);
       }
       await password.fill("fixture-password");
+      profileIncomplete=incomplete;
       await submit.click();
+      if (incomplete) {
+        await page.waitForURL(u=>u.pathname==="/complete-profile");
+        await page.getByLabel("Date of birth · YYYY-MM-DD",{exact:true}).fill("1995-01-01");
+        await page.getByRole("button",{name:"SAVE & CONTINUE",exact:true}).click();
+      }
       await page.waitForURL(origin+targetPath);
       if (targetPath==="/account") await page.getByText("Fixture runner",{exact:true}).waitFor();
+      else if(targetPath==="/training-plans") await page.getByRole("heading",{name:"Training Plans",exact:true}).waitFor();
       else await page.getByText("Race planning",{exact:true}).waitFor();
-    } finally { await guest.close(); }
+    } finally { profileIncomplete=false; await guest.close(); }
   }
   async function checkAccountHelp(page) {
     await page.goto(origin + "/account");
@@ -296,7 +310,10 @@ const app = http.createServer(async(req,res)=>{
       page.on('pageerror',e=>failures.push(e));
       await submitFixtureLogin(width,"/login","/account",true);
       await submitFixtureLogin(width,"/calls","/calls");
-      console.log(`PASS ${width}px: direct sign-in opens Account; sign-in from Calls returns there; failed login keeps email`);
+      await submitFixtureLogin(width,"/bookings","/bookings",false,true);
+      await submitFixtureLogin(width,"/training-plans","/training-plans",false,true);
+      await submitFixtureLogin(width,"/login?returnTab=https%3A%2F%2Fexample.invalid","/account");
+      console.log(`PASS ${width}px: direct login opens Account; Calls returns to Calls; Bookings and Plans survive profile setup; external return ignored`);
       await checkAccountHelp(page);
       await checkAccountHandoff(page,"Settings on website","/settings");
       await checkAccountHandoff(page,"Account on website","/account");

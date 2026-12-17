@@ -79,7 +79,7 @@ export default function CallsScreen() {
       !hasSupabaseConfig ? <Notice title="Calls unavailable" body="This version isn’t connected to REPPD yet." /> :
       user ? <UpcomingCalls key={user.id} userId={user.id} /> :
       <Notice title="Sign in to view your calls" body="Your booked video sessions will appear here."
-        action={<ActionButton title="Log in" onPress={() => router.push('/login')} />} />}
+        action={<ActionButton title="Log in" onPress={() => router.push({ pathname: '/login', params: { returnTab: 'calls' } })} />} />}
   </AppScreen>;
 }
 

@@ -14,7 +14,7 @@ export default function BookingsScreen() {
   const router = useRouter();
   if (authLoading) return <AppScreen><ActivityIndicator color={colors.accent} /></AppScreen>;
   if (!hasSupabaseConfig) return <AppScreen><Eyebrow>YOUR REPPD</Eyebrow><Text style={styles.heading}>Bookings live here.</Text><Notice title="Connect your account" body="Add the Supabase settings to this app to sign in and view bookings." /></AppScreen>;
-  if (!user) return <AppScreen><Eyebrow>YOUR REPPD</Eyebrow><Text style={styles.heading}>Your next conversation starts here.</Text><Text style={styles.copy}>Sign in to see upcoming sessions, payment status and call links.</Text><ActionButton title="Log in" onPress={() => router.push('/login')} /><ActionButton title="Create an account" secondary onPress={() => router.push('/signup')} /></AppScreen>;
+  if (!user) return <AppScreen><Eyebrow>YOUR REPPD</Eyebrow><Text style={styles.heading}>Your next conversation starts here.</Text><Text style={styles.copy}>Sign in to see upcoming sessions, payment status and call links.</Text><ActionButton title="Log in" onPress={() => router.push({ pathname: '/login', params: { returnTab: 'bookings' } })} /><ActionButton title="Create an account" secondary onPress={() => router.push('/signup')} /></AppScreen>;
 
   return <SignedInBookings key={user.id} userId={user.id} />;
 }

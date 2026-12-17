@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text } from 'react-native';
-import { Link, useRouter } from 'expo-router';
+import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { ActionButton, AppScreen, Eyebrow, Notice, Wordmark } from '@/components/common';
 import { Field } from '@/components/account/field';
 import { hasSupabaseConfig, supabase } from '@/lib/supabase';
@@ -8,6 +8,10 @@ import { colors, spacing } from '@/theme';
 
 export default function LoginScreen() {
   const router = useRouter();
+  const { returnTab } = useLocalSearchParams<{ returnTab?: string | string[] }>();
+  const destination = returnTab === 'bookings' || returnTab === 'calls' || returnTab === 'training-plans'
+    ? `/(tabs)/${returnTab}` as const
+    : undefined;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -21,9 +25,13 @@ export default function LoginScreen() {
       if (authError) { setError('Unable to log in. Check your details and confirm your email address.'); return; }
       if (authData.user) {
         const { data: member } = await supabase.from('members').select('full_name,date_of_birth').eq('id', authData.user.id).maybeSingle();
-        if (!member?.full_name?.trim() || !member.date_of_birth) { router.replace('/complete-profile'); return; }
+        if (!member?.full_name?.trim() || !member.date_of_birth) {
+          router.replace(destination ? { pathname: '/complete-profile', params: { next: destination } } : '/complete-profile');
+          return;
+        }
       }
-      if (router.canGoBack()) router.back();
+      if (destination) router.replace(destination);
+      else if (router.canGoBack()) router.back();
       else router.replace('/(tabs)/account');
     } catch {
       setError('We could not connect. Check your connection and try again.');
