@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text } from 'react-native';
-import { Link, useRouter } from 'expo-router';
+import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { ActionButton, AppScreen, Eyebrow, Notice, Wordmark } from '@/components/common';
 import { Field } from '@/components/account/field';
+import { authReturnTab } from '@/lib/auth-return';
 import { authRedirectUrl } from '@/lib/auth-links';
 import { hasSupabaseConfig, supabase } from '@/lib/supabase';
 import { openReppdPath } from '@/lib/web';
@@ -10,6 +11,8 @@ import { colors, spacing } from '@/theme';
 
 export default function SignupScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ returnTab?: string | string[] }>();
+  const returnTab = authReturnTab(params.returnTab);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,8 +35,11 @@ export default function SignupScreen() {
         },
       });
       if (signUpError) { setError('We could not create your account. Check your details or try again later.'); return; }
-      if (data.session) router.replace('/complete-profile');
-      else setEmailSent(true);
+      if (data.session) {
+        router.replace(returnTab
+          ? { pathname: '/complete-profile', params: { next: `/(tabs)/${returnTab}` } }
+          : '/complete-profile');
+      } else setEmailSent(true);
     } catch {
       setError('We could not connect. Please try again.');
     } finally {
@@ -56,7 +62,7 @@ export default function SignupScreen() {
       <ActionButton title="Continue signup on website ↗" secondary onPress={() => void openReppdPath('/signup')} />
       {busy && <ActivityIndicator color={colors.accent} />}
     </>}
-    <Link href="/login" asChild><Pressable accessibilityRole="link"><Text style={styles.link}>Already have an account? Log in ↗</Text></Pressable></Link>
+    <Link dismissTo href={returnTab ? { pathname: '/login', params: { returnTab } } : '/login'} asChild><Pressable accessibilityRole="link"><Text style={styles.link}>Already have an account? Log in ↗</Text></Pressable></Link>
     {emailSent && <ActionButton title="Back to discover" secondary onPress={() => router.replace('/(tabs)')} />}
   </AppScreen></KeyboardAvoidingView>;
 }

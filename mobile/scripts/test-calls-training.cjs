@@ -48,6 +48,16 @@ const app = http.createServer(async(req,res)=>{
       assert.equal(password,"fixture-password");
       return json({user,access_token:token,refresh_token:"fixture",token_type:"bearer",expires_in:3600});
     }
+    if(url.pathname === "/auth/v1/signup") {
+      assert.equal(req.method,"POST");
+      let body=""; for await(const chunk of req) body+=chunk;
+      const {email,password}=JSON.parse(body);
+      assert.equal(email,user.email);
+      assert.equal(password,"fixture-signup-password");
+      assert.equal(new URL(url.searchParams.get("redirect_to")).searchParams.get("next"),"signup-confirmed");
+      assert.equal(new URL(url.searchParams.get("redirect_to")).searchParams.has("returnTab"),false);
+      return json({user,access_token:token,refresh_token:"fixture",token_type:"bearer",expires_in:3600});
+    }
     if(url.pathname.startsWith("/auth/")) return json(user);
     if (url.pathname === apiPath) {
       assert.ok(backendDir, "unexpected request in default-off test");
@@ -257,7 +267,7 @@ const app = http.createServer(async(req,res)=>{
     await popup.close();
     assert.equal(new URL(page.url()).pathname,"/account");
   }
-  async function submitFixtureLogin(width, startPath, targetPath, checkRetry = false, incomplete = false) {
+  async function submitFixtureLogin(width, startPath, targetPath, checkRetry = false, incomplete = false, detour) {
     const guest = await context(width,false);
     try {
       const page=await guest.newPage();
@@ -266,19 +276,36 @@ const app = http.createServer(async(req,res)=>{
       await page.goto(origin + startPath);
       if (!startPath.startsWith("/login")) await page.getByRole("button",{name:"Log in",exact:true}).click();
       await page.waitForURL(u=>u.pathname==="/login");
-      const email=page.getByRole("textbox",{name:"Email address"});
-      const password=page.getByLabel("Password",{exact:true});
-      const submit=page.getByRole("button",{name:"Log in",exact:true});
-      await email.fill(user.email);
-      if (checkRetry) {
-        await password.fill("fixture-wrong");
-        await submit.click();
-        await page.getByText("Could not log in",{exact:true}).waitFor();
-        assert.equal(await email.inputValue(),user.email);
+      if (detour === "signup" || detour === "signup-session") {
+        await page.getByText("New to REPPD? Create an account ↗",{exact:true}).click();
+        await page.waitForURL(u=>u.pathname==="/signup" && u.searchParams.get("returnTab")===targetPath.slice(1));
+        if (detour === "signup") await page.getByText("Already have an account? Log in ↗",{exact:true}).click();
       }
-      await password.fill("fixture-password");
+      if (detour === "reset") {
+        await page.getByText("Forgot your password? Reset it here ↗",{exact:true}).click();
+        await page.waitForURL(u=>u.pathname==="/forgot-password" && u.searchParams.get("returnTab")===targetPath.slice(1));
+        await page.getByText("Back to log in ↗",{exact:true}).click();
+      }
       profileIncomplete=incomplete;
-      await submit.click();
+      if (detour === "signup-session") {
+        await page.getByRole("textbox",{name:"Email address"}).fill(user.email);
+        await page.getByLabel("Password · 12 characters minimum",{exact:true}).fill("fixture-signup-password");
+        await page.getByRole("button",{name:"Create account",exact:true}).click();
+      } else {
+        if (detour) await page.waitForURL(u=>u.pathname==="/login" && u.searchParams.get("returnTab")===targetPath.slice(1));
+        const email=page.getByRole("textbox",{name:"Email address"});
+        const password=page.getByLabel("Password",{exact:true});
+        const submit=page.getByRole("button",{name:"Log in",exact:true});
+        await email.fill(user.email);
+        if (checkRetry) {
+          await password.fill("fixture-wrong");
+          await submit.click();
+          await page.getByText("Could not log in",{exact:true}).waitFor();
+          assert.equal(await email.inputValue(),user.email);
+        }
+        await password.fill("fixture-password");
+        await submit.click();
+      }
       if (incomplete) {
         await page.waitForURL(u=>u.pathname==="/complete-profile");
         await page.getByLabel("Date of birth · YYYY-MM-DD",{exact:true}).fill("1995-01-01");
@@ -309,11 +336,11 @@ const app = http.createServer(async(req,res)=>{
       const page=await ctx.newPage();page.setDefaultTimeout(7500);
       page.on('pageerror',e=>failures.push(e));
       await submitFixtureLogin(width,"/login","/account",true);
-      await submitFixtureLogin(width,"/calls","/calls");
-      await submitFixtureLogin(width,"/bookings","/bookings",false,true);
-      await submitFixtureLogin(width,"/training-plans","/training-plans",false,true);
+      await submitFixtureLogin(width,"/calls","/calls",false,false,"reset");
+      await submitFixtureLogin(width,"/bookings","/bookings",false,true,"signup");
+      await submitFixtureLogin(width,"/training-plans","/training-plans",false,true,"signup-session");
       await submitFixtureLogin(width,"/login?returnTab=https%3A%2F%2Fexample.invalid","/account");
-      console.log(`PASS ${width}px: direct login opens Account; Calls returns to Calls; Bookings and Plans survive profile setup; external return ignored`);
+      console.log(`PASS ${width}px: direct login opens Account; password-help and signup detours preserve tabs; immediate signup session returns after profile setup; external return ignored`);
       await checkAccountHelp(page);
       await checkAccountHandoff(page,"Settings on website","/settings");
       await checkAccountHandoff(page,"Account on website","/account");

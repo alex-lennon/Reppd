@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text } from 'react-native';
-import { Link } from 'expo-router';
+import { Link, useLocalSearchParams } from 'expo-router';
 import { ActionButton, AppScreen, Eyebrow, Notice, Wordmark } from '@/components/common';
 import { Field } from '@/components/account/field';
+import { authReturnTab } from '@/lib/auth-return';
 import { authRedirectUrl } from '@/lib/auth-links';
 import { hasSupabaseConfig, supabase } from '@/lib/supabase';
 import { colors, spacing } from '@/theme';
 import { openReppdPath } from '@/lib/web';
 
 export default function ForgotPasswordScreen() {
+  const params = useLocalSearchParams<{ returnTab?: string | string[] }>();
+  const returnTab = authReturnTab(params.returnTab);
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -42,7 +45,7 @@ export default function ForgotPasswordScreen() {
       <ActionButton title="Reset password on website ↗" secondary onPress={() => void openReppdPath('/forgot-password')} />
       {busy && <ActivityIndicator color={colors.accent} />}
     </>}
-    <Link href="/login" asChild><Pressable accessibilityRole="link"><Text style={styles.link}>Back to log in ↗</Text></Pressable></Link>
+    <Link dismissTo href={returnTab ? { pathname: '/login', params: { returnTab } } : '/login'} asChild><Pressable accessibilityRole="link"><Text style={styles.link}>Back to log in ↗</Text></Pressable></Link>
   </AppScreen></KeyboardAvoidingView>;
 }
 
