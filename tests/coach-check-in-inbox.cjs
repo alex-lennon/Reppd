@@ -15,7 +15,9 @@ const session = (n, title, opts) => ({
   actual_pace: "", coach_reply: "", ...opts,
 });
 let checks, patchCount = 0, problems = [], failLoad, failDraft, draft, rpcCount, uncertainSave;
+let emptyPreview;
 const draftId = uuid(11);
+const previewHref = id => `${path}?preview=${id}&week=1`;
 const locked = { ...plan,id:uuid(12),title:"Waiting for delivery",status:"draft",draft_approval_started_at:"2026-12-01T09:00:00Z" };
 const draftHref = id => `${path}?draft=${id}#plan-builder`;
 
@@ -85,7 +87,7 @@ const fixture = http.createServer(async (req, res) => {
         return json({ id });
       }
       if (q.get("plan_id")==="eq."+draftId) {
-        return failDraft ? json({code:"FIXTURE",message:"Temporary draft failure"},500) : json([
+        return failDraft ? json({code:"FIXTURE",message:"Temporary draft failure"},500) : emptyPreview && q.has("week_number") ? json([]) : json([
           {week_number:1,day_of_week:0,time_of_day:"AM",title:"Private saved workout",details:"4 × 800m"},
         ]);
       }
@@ -163,6 +165,26 @@ async function main() {
         assert.equal(await inbox.getByText("You’re caught up.", { exact: false }).count(), 0);
         failLoad = false;
       }
+      emptyPreview = true;
+      await page.locator("#plan-" + draftId).getByRole("link", {name:"Preview week 1"}).click();
+      await page.getByText("Add at least one workout before approving this week.").waitFor();
+      assert.equal(await page.getByRole("button",{name:/Approve week/}).count(),0);
+      await page.getByRole("link",{name:"Edit draft",exact:true}).click();
+      await page.getByRole("heading",{name:"Edit runner draft"}).waitFor();
+      failDraft = true;
+      await page.goto(app+previewHref(draftId));
+      const retryPreview=page.getByRole("link",{name:"Reload preview"});
+      await page.getByRole("alert").getByText(/workouts couldn’t be loaded/).waitFor();
+      await retryPreview.waitFor();
+      assert.equal(await page.getByRole("button",{name:/Approve week/}).count(),0);
+      failDraft = false;
+      emptyPreview = false;
+      await retryPreview.click();
+      await page.getByRole("heading",{name:"Private saved workout"}).waitFor();
+      await page.goto(app+previewHref(locked.id));
+      await page.getByRole("status").getByText(/Delivery is awaiting confirmation/).waitFor();
+      assert.equal(await page.getByRole("link",{name:"Edit draft",exact:true}).count(),0);
+      assert.equal(await page.getByRole("button",{name:/Approve week/}).count(),0);
       await page.goto(app+draftHref(draftId));
       await page.getByRole("heading",{name:"Edit runner draft"}).waitFor();
       const title = page.getByLabel("Plan name");
@@ -203,7 +225,7 @@ async function main() {
       await retry.click();
       await page.getByRole("heading",{name:"Edit runner draft"}).waitFor();
       await ctx.close();
-      console.log(`PASS ${width}px: coach inbox regression and draft recovery after stale, approved, locked, and unavailable reads`);
+      console.log(`PASS ${width}px: coach inbox, draft recovery, and empty/failed/locked week previews`);
     }
     const otherCoach = await pageFor(other);
     await otherCoach.page.goto(app + path);
@@ -212,6 +234,11 @@ async function main() {
     await otherCoach.page.goto(app+draftHref(draftId));
     await otherCoach.page.getByRole("link",{name:"Back to runner drafts"}).waitFor();
     assert.equal(await otherCoach.page.getByRole("textbox",{name:"Plan name"}).count(),0);
+    assert.doesNotMatch(await otherCoach.page.content(),/Private saved workout|Saved by the other tab/);
+    await otherCoach.page.goto(app+previewHref(draftId));
+    await otherCoach.page.getByRole("alert").getByText(/isn’t available to preview/).waitFor();
+    assert.equal(await otherCoach.page.getByRole("link",{name:"Edit draft",exact:true}).count(),0);
+    assert.equal(await otherCoach.page.getByRole("button",{name:/Approve week/}).count(),0);
     assert.doesNotMatch(await otherCoach.page.content(),/Private saved workout|Saved by the other tab/);
     await otherCoach.ctx.close();
     const runnerPage = await pageFor(runner);

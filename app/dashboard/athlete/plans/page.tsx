@@ -28,9 +28,11 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
       .eq("athlete_id", user.id).order("created_at", { ascending: false }).limit(50),
     client.from("training_plan_week_deliveries").select("plan_id,week_number"),
   ]);
+  const previewHref = (id: string, week: number) => `/dashboard/athlete/plans?preview=${id}&week=${week}`;
   if (params.preview !== undefined) {
     const week = Number(params.week);
-    const plan = uuidPattern.test(params.preview) && Number.isInteger(week) && week >= 1
+    const validPreview = uuidPattern.test(params.preview) && Number.isInteger(week) && week >= 1;
+    const plan = validPreview
       ? (plans ?? []).find(p => p.id === params.preview && p.runner_id && week <= p.duration_weeks
         && (p.status === "active" || (p.status === "draft" && week === 1))) : undefined;
     const sent = plan && sentWeeks?.some(item => item.plan_id === plan.id && item.week_number === week);
@@ -46,10 +48,12 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
       else preview = buildTrainingWeekPreview(plan.title, week, rows.data ?? []);
     }
     return <div className={`${styles.page} ${styles.trainingPlansPage}`}>
-      <TrainingWeekPreview plan={plan} week={week} state={state} preview={preview} />
+      <TrainingWeekPreview plan={plan} week={week} state={state} preview={preview}
+        retryHref={validPreview ? previewHref(params.preview, week) : undefined}
+        editDraftHref={plan?.status === "draft" && state === "ready"
+          ? `/dashboard/athlete/plans?draft=${plan.id}#plan-builder` : undefined} />
     </div>;
   }
-  const previewHref = (id: string, week: number) => `/dashboard/athlete/plans?preview=${id}&week=${week}`;
   const templatePlans = (plans ?? []).filter(plan => plan.status === "template");
   const { data: templateSessions } = templatePlans.length ? await client.from("training_plan_sessions").select("plan_id,week_number,day_of_week,time_of_day,title,details").in("plan_id", templatePlans.map(plan => plan.id)) : { data: [] };
   const templates = templatePlans.map(plan => ({ id: plan.id, title: plan.title, duration_weeks: plan.duration_weeks, sessions: (templateSessions ?? []).filter(session => session.plan_id === plan.id).map(({ plan_id: _planId, ...session }) => session) }));
