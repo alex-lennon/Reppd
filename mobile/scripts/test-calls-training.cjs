@@ -16,6 +16,7 @@ const apiPath = "/api/mobile/training-requests";
 const uuid = i => `00000000-0000-4000-8000-${String(i).padStart(12,"0")}`;
 const user = { id:uuid(1), email:"runner@example.invalid", aud:"authenticated", role:"authenticated" };
 const plan={id:uuid(20), title:"10K build", duration_weeks:4, coach_notes:"Keep easy days easy."};
+const anotherPlan={...plan,id:uuid(83),title:"Another runner block",runner_id:uuid(84),request_id:uuid(33)};
 const date = min => new Date(Date.now()+min*60_000).toISOString();
 const baseCall = {title:"Race planning",athlete_id:uuid(2),runner_id:user.id,athlete_name:"Fixture Athlete",runner_name:"Fixture Runner",status:"confirmed",payment_status:"paid",price_pence:3500};
 const cards = [
@@ -29,7 +30,7 @@ const cards = [
 const workout = (id,week,title) => ({id:uuid(id),plan_id:plan.id,week_number:week,day_of_week:0,time_of_day:"AM",title,details:"Easy running, 20 min.",status:"planned",runner_note:"",actual_distance_km:8,actual_duration_minutes:35,actual_pace:"4:22/km",coach_reply:week===1?"Good progress.":""});
 let first, coachRows, coachPatches;
 let heldBookings, bookingError = false, profileIncomplete = false;
-let requestSeen, approvalFilter, patches, failFirstSave, mode, failCoachLoad = false, deletes = 0;
+let requestSeen, approvalFilter, patches, failFirstSave, mode, failCoachLoad = false, failSecondCoachPlan = false, deletes = 0;
 const athleteId = uuid(2), offerKey = uuid(90);
 const second={...workout(62,2,"Unapproved workout"),coach_reply:"Private unpublished reply"};
 const fourth=workout(64,4,"Week four strides");
@@ -145,7 +146,7 @@ const app = http.createServer(async(req,res)=>{
           assert.equal(url.searchParams.get("coach_id"),"eq."+user.id);
           assert.equal(url.searchParams.get("status"),"in.(active,draft,template)");
           if (failCoachLoad) return json({code:"FIXTURE",message:"Isolated retry"},400);
-          return json([{...plan,coach_id:user.id,runner_id:athleteId,status:"active"},{...plan,id:uuid(81),title:"Next block draft",coach_id:user.id,status:"draft"},{...plan,id:uuid(82),title:"Private other coach plan",coach_id:athleteId,status:"active"}]);
+          return json([{...plan,coach_id:user.id,runner_id:athleteId,status:"active",request_id:uuid(32)},{...anotherPlan,coach_id:user.id,status:"active"},{...plan,id:uuid(81),title:"Next block draft",coach_id:user.id,status:"draft"},{...plan,id:uuid(82),title:"Private other coach plan",coach_id:athleteId,status:"active"}]);
         }
         assert.equal(url.searchParams.get("runner_id"),"eq."+user.id);
         assert.equal(url.searchParams.get("status"),"eq.active");
@@ -176,23 +177,29 @@ const app = http.createServer(async(req,res)=>{
         }
         if(mode==="coach") {
           assert.equal(url.searchParams.get("athlete_id"),"eq."+user.id);
-          return json([{id:uuid(30),athlete_id:user.id,runner_name:"Fixture Runner",offer_name:"Autumn training",runner_note:"Help with easy runs.",duration_weeks:4,status:"pending"},{id:uuid(31),athlete_id:athleteId,offer_name:"Private other request",status:"accepted"},{id:uuid(32),athlete_id:user.id,runner_name:"Fixture Runner",offer_name:"First accepted request",status:"accepted"},{id:uuid(33),athlete_id:user.id,runner_name:"Fixture Runner",offer_name:"Second accepted request",status:"accepted"}]);
+          return json([{id:uuid(30),athlete_id:user.id,runner_name:"Fixture Runner",offer_name:"Autumn training",runner_note:"Help with easy runs.",duration_weeks:4,status:"pending"},{id:uuid(31),athlete_id:athleteId,offer_name:"Private other request",status:"accepted"},{id:uuid(32),athlete_id:user.id,runner_name:"Fixture Runner",offer_name:"First accepted request",status:"accepted"},{id:uuid(33),athlete_id:user.id,runner_name:"Other fixture runner",offer_name:"Second accepted request",status:"accepted"}]);
         }
         if (url.searchParams.has("offer_key")) return json(trainingRow?.status === "pending" ? {id:trainingRow.id} : null);
         if (trainingRow) return json([trainingRow]);
         return json(mode==="empty"?[]:[{id:uuid(25),athlete_name:"Fixture Athlete",offer_name:"Half marathon plan",status:"pending"}]);
       }
       if(name==="training_plan_email_sends"){
+        if(mode==="coach" && url.searchParams.get("plan_id")==="eq."+anotherPlan.id) {
+          if(failSecondCoachPlan) return json({code:"FIXTURE",message:"Isolated second plan error"},503);
+          return json([{week_number:2}]);
+        }
         assert.equal(url.searchParams.get("plan_id"),"eq."+plan.id);
         return json(mode==="runner" ? [{week_number:1},{week_number:3},{week_number:4}] : [{week_number:1},{week_number:4}]);
       }
       if(name==="training_plan_sessions"){
-        assert.equal(url.searchParams.get("plan_id"),"eq."+plan.id);
+        const requestedPlan=url.searchParams.get("plan_id");
+        assert.ok(requestedPlan==="eq."+plan.id || (mode==="coach" && requestedPlan==="eq."+anotherPlan.id));
         if(req.method==="PATCH"){
           if(mode==="coach") {
             assert.equal(req.headers.authorization,"Bearer "+token);
             const row=coachRows.find(row=>"eq."+row.id===url.searchParams.get("id"));
-            assert.ok(row && [first.id,fourth.id].includes(row.id));
+            assert.ok(row && [first.id,fourth.id,uuid(85)].includes(row.id));
+            assert.equal(requestedPlan,"eq."+row.plan_id);
             assert.equal(url.searchParams.get("week_number"),"eq."+row.week_number);
             assert.equal(url.searchParams.get("coach_reply"),"eq."+row.coach_reply);
             let body="";for await(const chunk of req)body+=chunk;
@@ -218,7 +225,7 @@ const app = http.createServer(async(req,res)=>{
         }
         approvalFilter=url.searchParams.get("week_number");
         if(mode==="coach") {
-          assert.equal(approvalFilter,"in.(1,4)");
+          assert.equal(approvalFilter,requestedPlan==="eq."+anotherPlan.id?"in.(2)":"in.(1,4)");
           return json(coachRows);
         }
         return json([first,second,fourth]);
@@ -505,7 +512,8 @@ const app = http.createServer(async(req,res)=>{
         assert.equal(await coachCard.count(),0);
         bookingError=true;
         await hosted.click();
-        await bp.getByText("Bookings unavailable",{exact:true}).waitFor();
+        // PostgREST retries 503 GETs with 1s + 2s + 4s backoff.
+        await bp.getByText("Bookings unavailable",{exact:true}).waitFor({timeout:15000});
         assert.equal(await runnerCard.count(),0);
         bookingError=false;
         await bp.getByRole("button",{name:"Try again",exact:true}).click();
@@ -522,7 +530,7 @@ const app = http.createServer(async(req,res)=>{
       const coach=await context(width);const cp=await coach.newPage();cp.setDefaultTimeout(9000);await cp.goto(origin+"/training-plans");
       cp.on("pageerror",e=>failures.push(e));
       coachPatches=0;
-      coachRows=[{...first,title:"Past checked run",coach_reply:"Nice work.",status:"completed"},{...second,title:"Unapproved private workout",status:"completed"},{...fourth,title:"Logged strides",status:"modified",runner_note:"Added one rep",actual_distance_km:0},{...fourth,id:uuid(75),title:"Unlogged session",runner_note:"",actual_distance_km:null,actual_duration_minutes:null,actual_pace:"",coach_reply:""}];
+      coachRows=[{...first,title:"Past checked run",coach_reply:"Nice work.",status:"completed"},{...second,title:"Unapproved private workout",status:"completed"},{...fourth,title:"Logged strides",status:"modified",runner_note:"Added one rep",actual_distance_km:0},{...fourth,id:uuid(75),title:"Unlogged session",runner_note:"",actual_distance_km:null,actual_duration_minutes:null,actual_pace:"",coach_reply:""},{...fourth,id:uuid(85),plan_id:anotherPlan.id,week_number:2,title:"Other runner intervals",status:"completed",coach_reply:""},{...fourth,id:uuid(86),plan_id:uuid(82),week_number:2,title:"Private other runner workout",status:"completed",coach_reply:""}];
       await cp.getByText("Coaching workspace unavailable",{exact:true}).waitFor();
       failCoachLoad=false;
       await cp.getByRole("button",{name:"Try again"}).click();
@@ -544,6 +552,41 @@ const app = http.createServer(async(req,res)=>{
       await draftPopup.waitForURL(origin+"/dashboard/athlete/plans?draft="+uuid(81)+"#plan-builder");
       await draftPopup.close();
       console.log(`PASS ${width}px: exact accepted request and draft website handoffs`);
+      failSecondCoachPlan=true;
+      await cp.getByRole("button",{name:"Open coach check-in inbox"}).click();
+      await cp.getByText("Some check-ins could not be loaded",{exact:true}).waitFor({timeout:15000});
+      await cp.getByText("Logged strides",{exact:true}).waitFor();
+      assert.equal(await cp.getByText("Other runner intervals",{exact:true}).count(),0);
+      const firstInboxCard=cp.getByText("Logged strides",{exact:true}).locator("..");
+      await firstInboxCard.getByRole("button",{name:"Reply",exact:true}).click();
+      await firstInboxCard.getByRole("textbox",{name:"Reply to runner"}).fill("Do not lose my draft.");
+      failSecondCoachPlan=false;
+      await cp.getByRole("button",{name:"Retry check-ins"}).click();
+      await cp.getByText("Other runner intervals",{exact:true}).waitFor();
+      await cp.getByRole("heading",{name:"Check-ins to reply to (2)"}).waitFor();
+      assert.equal(await firstInboxCard.getByRole("textbox",{name:"Reply to runner"}).inputValue(),"Do not lose my draft.");
+      assert.equal(await cp.getByText("Private other runner workout",{exact:true}).count(),0);
+      assert.equal(await cp.getByText("Unapproved private workout",{exact:true}).count(),0);
+      assert.equal(await cp.getByText("Unlogged session",{exact:true}).count(),0);
+      await firstInboxCard.getByRole("button",{name:"Cancel",exact:true}).click();
+      const secondInboxCard=cp.getByText("Other runner intervals",{exact:true}).locator("..");
+      await secondInboxCard.getByRole("button",{name:"Reply",exact:true}).click();
+      await secondInboxCard.getByRole("textbox",{name:"Reply to runner"}).fill("Great intervals.");
+      await secondInboxCard.getByRole("button",{name:"Save reply"}).click();
+      await secondInboxCard.getByText(/Your draft is still here/).waitFor();
+      await secondInboxCard.getByRole("button",{name:"Save reply"}).click();
+      await cp.getByText("Reply saved. View it in the plan’s past replies.",{exact:true}).waitFor();
+      await cp.getByRole("heading",{name:"Check-ins to reply to (1)"}).waitFor();
+      assert.equal(coachRows.find(row=>row.id===uuid(85)).coach_reply,"Great intervals.");
+      assert.equal(coachRows.find(row=>row.id===fourth.id).coach_reply,"");
+      await cp.getByRole("button",{name:"Back to coaching workspace"}).click();
+      await cp.getByRole("button",{name:/Another runner block/}).click();
+      await cp.getByRole("button",{name:/Past replies/}).click();
+      await cp.getByText("Your reply: Great intervals.",{exact:true}).waitFor();
+      await cp.getByRole("button",{name:"Back to coaching workspace"}).click();
+      assert.equal(await cp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      console.log(`PASS ${width}px: cross-plan inbox, partial retry preserves drafts, exact reply routing, no unapproved/private leakage`);
+      coachPatches=0;
       await cp.getByRole("button",{name:/10K build/}).click();
       await cp.getByText("Logged strides",{exact:true}).waitFor();
       await cp.getByText(/Runner note: Added one rep/).waitFor();

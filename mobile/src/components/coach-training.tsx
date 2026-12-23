@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ActionButton, Notice } from '@/components/common';
-import { getCoachCheckIns, getCoachTraining, saveCoachWorkoutReply, type CoachPlan } from '@/lib/coach-training';
+import { getCoachCheckIns, getCoachInbox, getCoachTraining, saveCoachWorkoutReply, type CoachPlan, type CoachRequest, type CoachInboxSection } from '@/lib/coach-training';
 import type { Workout } from '@/lib/training';
 import { openReppdPath } from '@/lib/web';
 import { bookingIdPattern } from '@/lib/bookings';
@@ -101,11 +101,73 @@ function CoachCheckIns({ plan, coachId, open }: { plan: CoachPlan; coachId: stri
   </View>;
 }
 
+
+function CoachInbox({ coachId, plans, requests, onPlan, open }: {
+  coachId: string; plans: CoachPlan[]; requests: CoachRequest[];
+  onPlan: (id: string) => void; open: (path: string) => void;
+}) {
+  const [sections, setSections] = useState<CoachInboxSection[]>();
+  const [retryingFailed, setRetryingFailed] = useState(false);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [savedMessage, setSavedMessage] = useState('');
+  useEffect(() => {
+    let current = true;
+    setSections(undefined); setError(false); setSavedMessage('');
+    void getCoachInbox(coachId, plans).then(next => { if (current) setSections(next); })
+      .catch(() => { if (current) setError(true); });
+    return () => { current = false; };
+  }, [coachId, plans, retry]);
+  const refresh = () => setRetry(n => n + 1);
+  if (error) return <Notice title="Check-ins unavailable" body="Check your connection and try again."
+    action={<ActionButton title="Try again" secondary onPress={refresh} />} />;
+  if (!sections) return <ActivityIndicator accessibilityLabel="Loading coach inbox" color={colors.ink} />;
+  const count = sections.reduce((n, section) => n + section.awaiting.length, 0);
+  const incomplete = sections.some(section => section.failed);
+  async function retryFailed() {
+    if (retryingFailed || !sections) return;
+    setRetryingFailed(true);
+    try {
+      const next = await getCoachInbox(coachId, sections.filter(section => section.failed).map(section => section.plan));
+      const byPlan = new Map(next.map(section => [section.plan.id, section]));
+      // Leave loaded cards mounted: a retry for another runner must not
+      // destroy a reply draft the coach is currently editing.
+      setSections(previous => previous?.map(section => section.failed ? byPlan.get(section.plan.id) ?? section : section));
+    } finally { setRetryingFailed(false); }
+  }
+  async function save(plan: CoachPlan, workout: Workout, text: string) {
+    setSavedMessage('');
+    const saved = await saveCoachWorkoutReply(coachId, plan, workout, text);
+    setSections(previous => previous?.map(section => section.plan.id === plan.id
+      ? { ...section, awaiting: section.awaiting.filter(item => item.id !== saved.id) } : section));
+    setSavedMessage('Reply saved. View it in the plan’s past replies.');
+  }
+  return <View style={styles.stack}>
+    <Text accessibilityRole="header" style={styles.heading}>Check-ins to reply to{count ? ` (${count})` : ''}</Text>
+    {savedMessage ? <Text accessibilityLiveRegion="polite" style={styles.copy}>{savedMessage}</Text> : null}
+    {incomplete ? <Notice title="Some check-ins could not be loaded" body="The loaded plans are shown below. Retry to check the rest."
+      action={<ActionButton title="Retry check-ins" secondary busy={retryingFailed} onPress={() => void retryFailed()} />} /> : null}
+    {!count && !incomplete ? <Notice title="You’re caught up" body="New check-ins from shared workouts will appear here." /> : null}
+    {sections.filter(section => section.awaiting.length).map(({ plan, awaiting }) => {
+      const request = requests.find(item => item.id === plan.request_id && item.athlete_id === coachId);
+      return <View key={plan.id} style={styles.stack}>
+        <Text accessibilityRole="header" style={styles.title}>{plan.title}</Text>
+        {request?.runner_name ? <Text style={styles.copy}>{request.runner_name}</Text> : null}
+        {awaiting.map(workout => <CoachWorkout key={workout.id} workout={workout} save={text => save(plan, workout, text)} />)}
+        <ActionButton title="View plan and past replies" secondary onPress={() => onPlan(plan.id)} />
+      </View>;
+    })}
+    {plans.length >= 50 ? <Text style={styles.copy}>Showing the latest 50 plans in your workspace. View older plans on the website.</Text> : null}
+    <ActionButton title="View all check-ins on website" secondary onPress={() => open(workspace + '#check-ins')} />
+  </View>;
+}
+
 export function CoachTraining({ userId }: { userId: string }) {
   const [data, setData] = useState<Awaited<ReturnType<typeof getCoachTraining>>>();
   const [phase, setPhase] = useState<'loading'|'error'|'ready'>('loading');
   const [retry, setRetry] = useState(0);
   const [selected, setSelected] = useState<string>();
+  const [inbox, setInbox] = useState(false);
   const [webError, setWebError] = useState(false);
   useEffect(() => {
     let current = true;
@@ -120,19 +182,25 @@ export function CoachTraining({ userId }: { userId: string }) {
     setWebError(false);
     void openReppdPath(path).catch(() => setWebError(true));
   }
-  const plan = data?.plans.find(p => p.id === selected);
+  const plan = data?.plans.find(p => p.id === selected && p.coach_id === userId);
   return <View style={styles.stack}>
     {plan ? <>
       <ActionButton title="Back to coaching workspace" secondary onPress={() => setSelected(undefined)} />
       <Text accessibilityRole="header" style={styles.heading}>{plan.title}</Text>
       <CoachCheckIns key={plan.id} plan={plan} coachId={userId} open={open} />
       <ActionButton title="Manage this plan on website" secondary onPress={() => open(`${workspace}#plan-${encodeURIComponent(plan.id)}`)} />
+    </> : inbox && phase === 'ready' && data ? <>
+      <ActionButton title="Back to coaching workspace" secondary onPress={() => setInbox(false)} />
+      <CoachInbox key={userId} coachId={userId} plans={data.plans} requests={data.requests}
+        onPlan={id => { setInbox(false); setSelected(id); }} open={open} />
     </> : <>
       <Text accessibilityRole="header" style={styles.heading}>Coaching workspace</Text>
       {phase === 'loading' ? <ActivityIndicator accessibilityLabel="Loading coaching workspace" color={colors.ink} /> :
         phase === 'error' || !data ? <Notice title="Coaching workspace unavailable" body="Check your connection and try again."
           action={<ActionButton title="Try again" secondary onPress={() => setRetry(n => n+1)} />} /> :
         <>
+          {data.plans.some(item => item.coach_id === userId && item.status === 'active' && item.runner_id) ?
+            <ActionButton title="Open coach check-in inbox" onPress={() => setInbox(true)} /> : null}
           <Text accessibilityRole="header" style={styles.heading}>Training requests</Text>
           {!data.requests.length ? <Text style={styles.copy}>No training requests yet.</Text> : data.requests.map(request => <View key={request.id} style={styles.card}>
             <Text style={styles.title}>{request.offer_name}</Text>

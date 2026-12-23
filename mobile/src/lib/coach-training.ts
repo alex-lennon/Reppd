@@ -44,6 +44,32 @@ export async function getCoachCheckIns(coachId: string, plan: CoachPlan) {
   return { awaiting: logged.filter(s => !s.coach_reply?.trim()), replied: logged.filter(s => s.coach_reply?.trim()) };
 }
 
+export type CoachInboxSection = {
+  plan: CoachPlan;
+  awaiting: Workout[];
+  failed: boolean;
+};
+
+export async function getCoachInbox(coachId: string, plans: CoachPlan[]): Promise<CoachInboxSection[]> {
+  if (!bookingIdPattern.test(coachId)) throw new Error('Invalid coach account.');
+  const active = [...new Map(plans.filter(plan => plan.coach_id === coachId &&
+    plan.status === 'active' && Boolean(plan.runner_id) && bookingIdPattern.test(plan.id))
+    .map(plan => [plan.id, plan])).values()];
+  // Bound concurrent reads when a coach has a full workspace. Each request
+  // still uses the exact plan and only its approved weeks.
+  const sections: CoachInboxSection[] = [];
+  for (let i = 0; i < active.length; i += 4) {
+    sections.push(...await Promise.all(active.slice(i, i + 4).map(async plan => {
+      try {
+        const { awaiting } = await getCoachCheckIns(coachId, plan);
+        return { plan, awaiting, failed: false };
+      } catch {
+        return { plan, awaiting: [], failed: true };
+      }
+    })));
+  }
+  return sections;
+}
 
 export async function saveCoachWorkoutReply(coachId: string, plan: CoachPlan, workout: Workout, text: string) {
   const reply = text.trim();
