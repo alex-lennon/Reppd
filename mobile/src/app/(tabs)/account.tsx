@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { ActionButton, AppScreen, Eyebrow, Notice, Wordmark } from '@/components/common';
 import { useAuth } from '@/providers/auth';
 import { hasSupabaseConfig, supabase } from '@/lib/supabase';
@@ -41,24 +41,45 @@ function HelpAndLegal() {
 export default function AccountScreen() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  const [member, setMember] = useState<Member | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  if (authLoading) return <AppScreen><ActivityIndicator color={colors.accent} /></AppScreen>;
+  if (!hasSupabaseConfig) return <AppScreen><Wordmark /><Eyebrow>ACCOUNT</Eyebrow><Notice title="Set up your account connection" body="Add the Supabase settings to this app to sign in." /><HelpAndLegal /></AppScreen>;
+  if (!user) return <AppScreen><Wordmark /><Eyebrow>ACCOUNT</Eyebrow><Text style={styles.heading}>Your REPPD, in one place.</Text><Text style={styles.copy}>Sign in to keep track of your sessions and account.</Text><ActionButton title="Log in" onPress={() => router.push('/login')} /><ActionButton title="Create an account" secondary onPress={() => router.push('/signup')} /><HelpAndLegal /></AppScreen>;
+
+  return <SignedInAccount key={user.id} userId={user.id} email={user.email} />;
+}
+
+function SignedInAccount({ userId, email }: { userId: string; email?: string }) {
+  const router = useRouter();
+  const [result, setResult] = useState<{ member: Member | null; error?: string } | null>(null);
+  const [retry, setRetry] = useState(0);
   const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState('');
   const [webError, setWebError] = useState('');
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     let active = true;
-    if (!user || !hasSupabaseConfig) { setMember(null); return; }
-    setLoading(true); setError('');
-    void getCurrentMember(user.id).then(({ data, error: queryError }) => {
-      if (!active) return;
-      setMember(data ?? null);
-      if (queryError || !data) setError('Your account details could not be loaded.');
-      setLoading(false);
-    });
+    setResult(null);
+    void (async () => {
+      try {
+        const { data, error } = await getCurrentMember(userId);
+        if (!active) return;
+        if (error || !data || data.id !== userId || (data.role !== 'runner' && data.role !== 'athlete')) {
+          setResult({ member: null, error: 'Your account details could not be loaded. Try again.' });
+        } else {
+          setResult({ member: data });
+        }
+      } catch {
+        if (active) setResult({ member: null, error: 'Your account details could not be loaded. Try again.' });
+      }
+    })();
     return () => { active = false; };
-  }, [user]);
+  }, [userId, retry]));
+
+  const member = result?.member;
+  const reload = () => {
+    setResult(null);
+    setRetry(value => value + 1);
+  };
 
   const openAccountPage = (path: '/account' | '/settings' | '/dashboard/athlete') => {
     setWebError('');
@@ -66,28 +87,31 @@ export default function AccountScreen() {
   };
 
   const signOut = async () => {
-    setSigningOut(true); setError('');
-    const { error: signOutError } = await supabase.auth.signOut();
-    setSigningOut(false);
-    if (signOutError) setError('You could not be signed out. Please try again.');
+    setSigningOut(true); setSignOutError('');
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+    } catch {
+      setSignOutError('You could not be signed out. Please try again.');
+    } finally {
+      setSigningOut(false);
+    }
   };
 
-  if (authLoading || loading) return <AppScreen><ActivityIndicator color={colors.accent} /></AppScreen>;
-  if (!hasSupabaseConfig) return <AppScreen><Wordmark /><Eyebrow>ACCOUNT</Eyebrow><Notice title="Set up your account connection" body="Add the Supabase settings to this app to sign in." /><HelpAndLegal /></AppScreen>;
-  if (!user) return <AppScreen><Wordmark /><Eyebrow>ACCOUNT</Eyebrow><Text style={styles.heading}>Your REPPD, in one place.</Text><Text style={styles.copy}>Sign in to keep track of your sessions and account.</Text><ActionButton title="Log in" onPress={() => router.push('/login')} /><ActionButton title="Create an account" secondary onPress={() => router.push('/signup')} /><HelpAndLegal /></AppScreen>;
 
   return <AppScreen>
     <Wordmark />
     <Eyebrow>ACCOUNT</Eyebrow>
     <Text style={styles.heading}>{member?.full_name || 'Your account'}</Text>
-    <Text style={styles.email}>{user.email || 'Signed in'}</Text>
-    {error ? <Notice title="Account issue" body={error} /> : <Notice title={member?.role === 'athlete' ? 'Athlete account' : 'Runner account'} body={member?.role === 'athlete' ? 'Your athlete tools, availability and payout settings are managed securely on REPPD web.' : 'Manage your personal details and privacy choices on REPPD web.'} />}
+    <Text style={styles.email}>{email || 'Signed in'}</Text>
+    {!result ? <ActivityIndicator accessibilityLabel="Loading account details" color={colors.accent} /> : result.error ? <Notice title="Account issue" body={result.error} action={<ActionButton title="Try again" secondary onPress={reload} />} /> : <Notice title={member?.role === 'athlete' ? 'Athlete account' : 'Runner account'} body={member?.role === 'athlete' ? 'Your athlete tools, availability and payout settings are managed securely on REPPD web.' : 'Manage your personal details and privacy choices on REPPD web.'} action={<ActionButton title="Refresh account" secondary onPress={reload} />} />}
     <ActionButton title="Settings on website" onPress={() => openAccountPage('/settings')} />
     {member?.role === 'athlete' && <ActionButton title="Athlete workspace on website" secondary onPress={() => openAccountPage('/dashboard/athlete')} />}
     <ActionButton title="Account on website" secondary onPress={() => openAccountPage('/account')} />
     {webError ? <Text accessibilityRole="alert" style={styles.helpError}>{webError}</Text> : null}
     <ActionButton title="Reset password" secondary onPress={() => router.push('/forgot-password')} />
     <ActionButton title="Log out" secondary busy={signingOut} onPress={() => void signOut()} />
+    {signOutError ? <Text accessibilityRole="alert" style={styles.helpError}>{signOutError}</Text> : null}
     <ActionButton title="Delete account" secondary onPress={() => router.push('/delete-account')} />
     <HelpAndLegal />
   </AppScreen>;

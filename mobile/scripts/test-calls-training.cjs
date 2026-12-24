@@ -29,7 +29,7 @@ const cards = [
 ];
 const workout = (id,week,title) => ({id:uuid(id),plan_id:plan.id,week_number:week,day_of_week:0,time_of_day:"AM",title,details:"Easy running, 20 min.",status:"planned",runner_note:"",actual_distance_km:8,actual_duration_minutes:35,actual_pace:"4:22/km",coach_reply:week===1?"Good progress.":""});
 let first, coachRows, coachPatches;
-let heldBookings, bookingError = false, profileIncomplete = false;
+let heldBookings, bookingError = false, profileIncomplete = false, accountMemberMode;
 let requestSeen, approvalFilter, patches, failFirstSave, mode, failCoachLoad = false, failSecondCoachPlan = false, deletes = 0;
 const athleteId = uuid(2), offerKey = uuid(90);
 const second={...workout(62,2,"Unapproved workout"),coach_reply:"Private unpublished reply"};
@@ -105,6 +105,8 @@ const app = http.createServer(async(req,res)=>{
       }
       if(name==="members") {
         assert.equal(url.searchParams.get("id"),"eq."+user.id);
+        if (accountMemberMode === "unavailable") return json({message:"Fixture profile unavailable"},400);
+        if (accountMemberMode === "wrong-account") return json({id:uuid(99),role:"athlete",full_name:"Unrelated private name"});
         return json({id:user.id,role:mode==="coach"?"athlete":"runner",full_name:"Fixture runner",date_of_birth:profileIncomplete ? null : "1995-01-01"});
       }
       if(name==="bookings"){
@@ -353,8 +355,30 @@ const app = http.createServer(async(req,res)=>{
       await checkAccountHandoff(page,"Account on website","/account");
       assert.equal(await page.getByRole("button",{name:"Athlete workspace on website",exact:true}).count(),0);
       mode="coach";
-      await page.reload();
+      await page.getByRole("button",{name:"Refresh account",exact:true}).click();
       await checkAccountHandoff(page,"Athlete workspace on website","/dashboard/athlete");
+      accountMemberMode="wrong-account";
+      await page.getByRole("button",{name:"Refresh account",exact:true}).click();
+      await page.getByText("Account issue",{exact:true}).waitFor();
+      assert.equal(await page.getByText("Unrelated private name",{exact:true}).count(),0);
+      assert.equal(await page.getByText("Fixture runner",{exact:true}).count(),0);
+      assert.equal(await page.getByRole("button",{name:"Athlete workspace on website",exact:true}).count(),0);
+      accountMemberMode="unavailable";
+      await page.getByRole("button",{name:"Try again",exact:true}).click();
+      await page.getByText("Account issue",{exact:true}).waitFor();
+      assert.equal(await page.getByRole("button",{name:"Athlete workspace on website",exact:true}).count(),0);
+      mode="runner";
+      accountMemberMode=undefined;
+      await page.getByRole("button",{name:"Try again",exact:true}).click();
+      await page.getByText("Runner account",{exact:true}).waitFor();
+      assert.equal(await page.getByRole("button",{name:"Athlete workspace on website",exact:true}).count(),0);
+      await page.getByText("Fixture runner",{exact:true}).waitFor();
+      await page.getByRole("tab",{name:/Home/}).click();
+      await page.waitForURL(origin+"/");
+      mode="coach";
+      await page.getByRole("tab",{name:/Account/}).click();
+      await page.getByText("Athlete account",{exact:true}).waitFor();
+      assert.equal(await page.getByRole("button",{name:"Athlete workspace on website",exact:true}).count(),1);
       mode="runner";
       const guest = await context(width,false);
       const guestPage = await guest.newPage();
@@ -366,7 +390,7 @@ const app = http.createServer(async(req,res)=>{
         assert.equal(await guestPage.getByRole("button",{name,exact:true}).count(),0);
       }
       await guest.close();
-      console.log(`PASS ${width}px: Account support and legal links; scoped website settings and athlete workspace handoffs`);
+      console.log(`PASS ${width}px: Account support/legal links, scoped settings, role refresh, mismatched identity rejection and profile failure/retry`);
       await page.goto(origin+"/calls");
       await page.getByText("Race planning",{exact:true}).waitFor();
       await page.getByText("Later free call",{exact:true}).waitFor();
