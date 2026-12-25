@@ -41,6 +41,9 @@ function checkIosPreviewEnvironment(env, verified) {
   if (!['false', undefined].includes(env.EXPO_PUBLIC_REPPD_NATIVE_TRAINING_REQUESTS)) {
     blockers.push('Keep EXPO_PUBLIC_REPPD_NATIVE_TRAINING_REQUESTS off for this preview.');
   }
+  if (!['false', undefined].includes(env.EXPO_PUBLIC_REPPD_NATIVE_OWNER_COMMISSION)) {
+    blockers.push('Keep EXPO_PUBLIC_REPPD_NATIVE_OWNER_COMMISSION off for this preview.');
+  }
   return blockers;
 }
 

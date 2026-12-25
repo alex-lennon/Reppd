@@ -7,6 +7,8 @@ import { hasSupabaseConfig, supabase } from '@/lib/supabase';
 import { getCurrentMember } from '@/lib/bookings';
 import type { Member } from '@/lib/types';
 import { openReppdPath } from '@/lib/web';
+import { nativeOwnerCommission } from '@/lib/owner-commission';
+import { OwnerCommission } from '@/components/owner-commission';
 import { colors, spacing } from '@/theme';
 
 const helpLinks = [
@@ -105,6 +107,7 @@ function SignedInAccount({ userId, email }: { userId: string; email?: string }) 
     <Text style={styles.heading}>{member?.full_name || 'Your account'}</Text>
     <Text style={styles.email}>{email || 'Signed in'}</Text>
     {!result ? <ActivityIndicator accessibilityLabel="Loading account details" color={colors.accent} /> : result.error ? <Notice title="Account issue" body={result.error} action={<ActionButton title="Try again" secondary onPress={reload} />} /> : <Notice title={member?.role === 'athlete' ? 'Athlete account' : 'Runner account'} body={member?.role === 'athlete' ? 'Your athlete tools, availability and payout settings are managed securely on REPPD web.' : 'Manage your personal details and privacy choices on REPPD web.'} action={<ActionButton title="Refresh account" secondary onPress={reload} />} />}
+    {nativeOwnerCommission && member && !signingOut && <OwnerCommission key={userId} userId={userId} refreshKey={retry} onOpenWebsite={() => openAccountPage('/account')} />}
     <ActionButton title="Settings on website" onPress={() => openAccountPage('/settings')} />
     {member?.role === 'athlete' && <ActionButton title="Athlete workspace on website" secondary onPress={() => openAccountPage('/dashboard/athlete')} />}
     <ActionButton title="Account on website" secondary onPress={() => openAccountPage('/account')} />

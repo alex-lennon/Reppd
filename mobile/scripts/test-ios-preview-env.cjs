@@ -15,11 +15,12 @@ const sample = {
   EXPO_PUBLIC_SUPABASE_URL: verified.previewSupabase + '/',
   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture',
   EXPO_PUBLIC_REPPD_NATIVE_TRAINING_REQUESTS: 'false',
+  EXPO_PUBLIC_REPPD_NATIVE_OWNER_COMMISSION: 'false',
 };
 
 test('allows explicit verified sandbox settings, with the unreleased feature off', () => {
   assert.deepEqual(check(sample, verified), []);
-  assert.deepEqual(check({ ...sample, EXPO_PUBLIC_REPPD_NATIVE_TRAINING_REQUESTS: undefined }, verified), []);
+  assert.deepEqual(check({ ...sample, EXPO_PUBLIC_REPPD_NATIVE_TRAINING_REQUESTS: undefined, EXPO_PUBLIC_REPPD_NATIVE_OWNER_COMMISSION: undefined }, verified), []);
 });
 
 test('blocks missing configuration and refuses the implicit production website fallback', () => {
@@ -44,10 +45,11 @@ test('blocks elevated keys and flag-on config without printing supplied values',
   const badValue = 'sb_secret_fixture_never_print';
   const result = spawnSync(process.execPath, [
     path.join(__dirname, 'check-ios-preview-env.cjs'), ...Object.values(verified),
-  ], { encoding: 'utf8', env: { ...sample, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: badValue, EXPO_PUBLIC_REPPD_NATIVE_TRAINING_REQUESTS: 'true' } });
+  ], { encoding: 'utf8', env: { ...sample, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: badValue, EXPO_PUBLIC_REPPD_NATIVE_TRAINING_REQUESTS: 'true', EXPO_PUBLIC_REPPD_NATIVE_OWNER_COMMISSION: 'true' } });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /publishable key/);
   assert.match(result.stderr, /TRAINING_REQUESTS off/);
+  assert.match(result.stderr, /OWNER_COMMISSION off/);
   assert.doesNotMatch(result.stderr + result.stdout, /fixture_never_print/);
 });
 
@@ -68,6 +70,7 @@ test('TestFlight worker guard refuses absent, mismatched or production configura
     { ...worker, EXPO_PUBLIC_REPPD_SITE_URL: 'https://www.reppd.xyz' },
     { ...worker, EXPO_PUBLIC_SUPABASE_URL: verified.productionSupabase },
     { ...worker, EXPO_PUBLIC_REPPD_NATIVE_TRAINING_REQUESTS: 'true' },
+    { ...worker, EXPO_PUBLIC_REPPD_NATIVE_OWNER_COMMISSION: 'true' },
   ]) {
     assert.equal(runHook(env).status, 1);
   }

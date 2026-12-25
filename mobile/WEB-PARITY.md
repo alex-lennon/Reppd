@@ -22,7 +22,7 @@ Reference: www.reppd.xyz at `b6f83176ad4224b8e51757de9e41b4dd6f2f6140`, verified
 | Permanently delete account | Native screen + existing authenticated endpoint | Explicit typed confirmation; fixture only. Real disposable-user retention/deletion QA is a gate. |
 | Athlete profile/edit/media/publish and approval, sessions, availability, days off | Web | Missing native coach settings and publishing path. |
 | Athlete payouts, booking notifications, earnings | Web / missing | Existing mobile payout and device token endpoints require sandbox parity verification; no real payments or push sends in fixtures. |
-| Owner commission, athlete/buyer search and roles, profile review, single-use invite link | Web / missing | Existing mobile dashboard endpoint does not implement current no-email single-use link flow. Do not substitute the legacy email invitation action. |
+| Owner commission, athlete/buyer search and roles, profile review, single-use invite link | Web / missing | Native commission-only panel is a separate development flag (off by default) using the scoped disabled API candidate at `5e29609fe787919b76eba83839a56700f1b50dd0`; owner access verified by server, no profile/Stripe/invite data. Existing web Account fallback stays. Native account lists, approval and current no-email single-use links are still web-only. Do not substitute the legacy email invitation action. |
 | Athlete invite acceptance for existing/new account | Web / missing | Match short-lived link and verified account continuation without inventing roles or exposing tokens. |
 | Terms, safety, support/feedback, privacy | Account links → Web | Account opens Support, Safety, Privacy and Terms without requiring sign-in, using the same public site pages. Native feedback and real-device browser return are not yet verified. Marketing-only final submission/prelaunch are website-specific surfaces unless Alex wants them in the app. |
 | App Store packaging, signed build/device QA, accessibility, test team and listing | Blocked for full verification | Apple app and bundle ID are verified, but linking the existing Expo project, signing, TestFlight upload, and device QA are still pending. Do not create duplicate projects or ship a web wrapper. |
@@ -48,3 +48,25 @@ The harness runs the real local training request route against synthetic data.
 Also run with a flag-off export (clear the Expo cache when changing flags) and without a backend to confirm the website
 handoffs. Test real iPhone retry, background/foreground and pending cancellation
 against isolated accounts before any production release.
+
+## Owner commission development
+
+The owner-only panel uses `EXPO_PUBLIC_REPPD_NATIVE_OWNER_COMMISSION=true`
+only in an isolated development export and the separate API candidate
+`codex/reppd-mobile-owner-commission-api` at
+`5e29609fe787919b76eba83839a56700f1b50dd0` with
+`REPPD_NATIVE_OWNER_COMMISSION_ENABLED=true`. Both are off by default.
+The TestFlight worker guard rejects the native flag while unreleased.
+The existing general owner dashboard API is not used because its GET also
+refreshes Stripe state and returns invitation and athlete data.
+Do not enable either flag in a hosted or store build without the required
+backend review, isolation, approval and device tests.
+
+Run `scripts/test-owner-commission.cjs` with a loopback Expo web export.
+Without `REPPD_OWNER_COMMISSION_BACKEND`, it expects the flag off and no
+owner request. To exercise the native feature, set that variable to the
+installed disposable backend candidate checkout and use a flag-on Expo
+export; the harness starts a local Next dev server with synthetic Auth and
+PostgREST. The numbers are website-parity totals, not an independent audit
+of realized revenue; missing or zero historical fees use the existing
+website estimate. Owner management and athlete invitations remain web-only.
