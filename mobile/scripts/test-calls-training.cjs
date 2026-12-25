@@ -26,6 +26,7 @@ const cards = [
   {...baseCall,id:uuid(54),title:"Cancelled call",status:"cancelled",starts_at:date(4),ends_at:date(25)},
   {...baseCall,id:uuid(55),title:"Past call",starts_at:date(-90),ends_at:date(-5)},
   {...baseCall,id:uuid(56),title:"Other user's call",runner_id:uuid(3),starts_at:date(4),ends_at:date(25)},
+  {...baseCall,id:uuid(58),title:"Past hosted call",runner_id:uuid(3),athlete_id:user.id,starts_at:date(-90),ends_at:date(-5)},
 ];
 const workout = (id,week,title) => ({id:uuid(id),plan_id:plan.id,week_number:week,day_of_week:0,time_of_day:"AM",title,details:"Easy running, 20 min.",status:"planned",runner_note:"",actual_distance_km:8,actual_duration_minutes:35,actual_pace:"4:22/km",coach_reply:week===1?"Good progress.":""});
 let first, coachRows, coachPatches;
@@ -267,6 +268,19 @@ const app = http.createServer(async(req,res)=>{
   async function context(width, signedIn=true) {
     const ctx=await browser.newContext({viewport:{width,height:844}});
     await ctx.route("**/*",route=>route.request().url().startsWith(origin+"/")? route.continue():route.abort());
+    // Capture attempted mail handoffs in memory: no real mail client or send.
+    await ctx.addInitScript(() => {
+      const original = window.open.bind(window);
+      window.fixtureDrafts = [];
+      window.open = (url, ...args) => {
+        if (String(url).startsWith("mailto:")) {
+          window.fixtureDrafts.push(String(url));
+          if (window.fixtureMailUnavailable) throw new Error("Fixture mail unavailable");
+          return null;
+        }
+        return original(url, ...args);
+      };
+    });
     if(signedIn)await ctx.addInitScript(({ token,user })=>localStorage.setItem("sb-127-auth-token",JSON.stringify({access_token:token,refresh_token:"fixture",expires_at:Math.floor(Date.now()/1000)+3600,token_type:"bearer",user})),{token,user});
     return ctx;
   }
@@ -414,6 +428,9 @@ const app = http.createServer(async(req,res)=>{
       await page.getByText(/A new time has been proposed/).waitFor();
       await page.getByText("Discuss race pacing.").waitFor();
       assert.equal(await page.getByRole("button",{name:"Join private video call"}).count(),1);
+      assert.equal(await page.getByRole("button",{name:"Report an athlete no-show"}).count(),0);
+      const [safetyPopup]=await Promise.all([page.waitForEvent("popup"),page.getByRole("button",{name:"Report a safety concern"}).click()]);
+      await safetyPopup.waitForURL(origin+"/safety");await safetyPopup.close();
       const [managePopup]=await Promise.all([page.waitForEvent("popup"),page.getByRole("button",{name:"Reschedule or cancel on website"}).click()]);
       await managePopup.waitForURL(origin+"/bookings/"+uuid(51)+"/manage");await managePopup.close();
       const [loginPopup]=await Promise.all([page.waitForEvent("popup"),page.getByRole("button",{name:"Log in to web bookings"}).click()]);
@@ -426,10 +443,33 @@ const app = http.createServer(async(req,res)=>{
       await page.getByText("Refund issued: £25.00",{exact:true}).waitFor();
       assert.equal(await page.getByRole("button",{name:/Add to calendar/}).count(),0);
       assert.equal(await page.getByRole("button",{name:/Cancel on website/}).count(),0);
+      assert.equal(await page.getByRole("button",{name:"Report an athlete no-show"}).count(),0);
+      await page.goto(origin+"/booking/"+uuid(55));
+      await page.getByRole("button",{name:"Report an athlete no-show"}).waitFor();
+      assert.equal(await page.evaluate(()=>window.fixtureDrafts.length),0);
+      await page.evaluate(()=>window.fixtureMailUnavailable=true);
+      await page.getByRole("button",{name:"Report an athlete no-show"}).click();
+      await page.getByText("Could not open the link. Try again or visit REPPD Support on the website.").waitFor();
+      await page.evaluate(()=>window.fixtureMailUnavailable=false);
+      await page.getByRole("button",{name:"Report an athlete no-show"}).click();
+      const drafts=await page.evaluate(()=>window.fixtureDrafts);
+      assert.equal(drafts.length,2);
+      const draft=new URL(drafts[1]);
+      assert.equal(draft.pathname,"alexlennon1500@gmail.com");
+      assert.equal(draft.searchParams.get("subject"),"REPPD athlete no-show");
+      assert.equal(draft.searchParams.get("body"),"Booking reference: "+uuid(55)+"\r\nScheduled time (UTC): "+cards.find(c=>c.id===uuid(55)).starts_at+"\r\n\r\nPlease review this missed call.\r\n\r\n");
+      const [helpPopup]=await Promise.all([page.waitForEvent("popup"),page.getByRole("button",{name:"Get booking help on website"}).click()]);
+      await helpPopup.waitForURL(origin+"/support");await helpPopup.close();
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      await page.goto(origin+"/booking/"+uuid(58));
+      await page.getByRole("heading",{name:"Help with this booking"}).waitFor();
+      assert.equal(await page.getByRole("button",{name:"Report an athlete no-show"}).count(),0);
       await page.goto(origin+"/booking/"+uuid(56));
       await page.getByText("Booking not available",{exact:true}).waitFor();
       assert.equal(await page.getByRole("button",{name:/Add to calendar/}).count(),0);
       assert.equal(await page.getByText("Other booking private notes",{exact:true}).count(),0);
+      assert.equal(await page.getByRole("heading",{name:"Help with this booking"}).count(),0);
+      console.log(`PASS ${width}px: booking support and safety links, no-show draft scope, failed mail handoff and retry; no email sent`);
       await page.goto(origin+"/booking/"+uuid(52));
       await page.getByText("£0.00 · Free session. No payment required.",{exact:true}).waitFor();
       assert.equal(await page.getByRole("button",{name:"Join private video call"}).count(),0);
@@ -662,7 +702,10 @@ const app = http.createServer(async(req,res)=>{
     await gp.getByText("Sign in to view your plans",{exact:true}).waitFor();
     assert.equal(await gp.getByRole("button",{name:"Download week (.txt)",exact:true}).count(),0);
     await gp.goto(origin+"/booking/"+uuid(51));
-    await gp.getByText("Sign in to view this booking",{exact:true}).waitFor(); await guest.close();
+    await gp.getByText("Sign in to view this booking",{exact:true}).waitFor();
+    assert.equal(await gp.getByRole("heading",{name:"Help with this booking"}).count(),0);
+    assert.equal(await gp.getByRole("button",{name:"Report an athlete no-show"}).count(),0);
+    await guest.close();
     mode="runner";
     const extras=await context(390);const xp=await extras.newPage();xp.setDefaultTimeout(9000);
     await xp.goto(origin+"/athletes/"+athleteId);

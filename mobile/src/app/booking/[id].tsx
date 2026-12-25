@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { ActionButton, AppScreen, Eyebrow, Notice } from '@/components/common';
+import { BookingHelp } from '@/components/account/booking-help';
 import { bookingPaymentMessage, callAccess, getBookingDetail, type BookingDetail } from '@/lib/bookings';
 import { bookingCalendarEvent, type BookingCalendarEvent } from '@/lib/booking-calendar';
 import { openBookingCalendar, supportsBookingCalendar } from '@/lib/open-booking-calendar';
@@ -148,6 +149,7 @@ export default function BookingDetailScreen() {
         {booking.summary_status === 'ready' && <ActionButton title="View call summary on website" secondary onPress={() => open(`/calls/${encodeURIComponent(booking.id)}/summary`)} />}
         {booking.summary_status === 'processing' && <Text style={styles.body}>Call notes are being prepared.</Text>}
         {booking.summary_status === 'failed' && <Text style={styles.body}>Call notes are unavailable. Contact support if you need help.</Text>}
+        <BookingHelp key={`${booking.id}:${user.id}`} booking={booking} userId={user.id} now={now} />
         {webError && <Text accessibilityRole="alert" style={styles.body}>Could not open the website. Try again.</Text>}
         {openedWeb && <>
           <Text style={styles.body}>If the website asks you to sign in, sign in there, then reopen the link here or find the booking on the web.</Text>
