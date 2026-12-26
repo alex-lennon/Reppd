@@ -29,7 +29,7 @@ export async function getBookingDetail(userId: string, bookingId: string) {
     .or(`runner_id.eq.${userId},athlete_id.eq.${userId}`)
     .maybeSingle<BookingDetail>();
   // Keep the detail private even if an upstream response unexpectedly includes another row.
-  if (!result.data || result.data.id !== bookingId || (result.data.runner_id !== userId && result.data.athlete_id !== userId))
+  if (result.error || !result.data || result.data.id !== bookingId || (result.data.runner_id !== userId && result.data.athlete_id !== userId))
     return { data: null, error: result.error };
   return result;
 }
@@ -47,22 +47,43 @@ export function bookingPaymentMessage(status: string, bookingStatus: string) {
 }
 
 export async function getCurrentMember(userId: string) {
-  return supabase
+  if (!bookingIdPattern.test(userId)) return { data: null, error: null };
+  const result = await supabase
     .from('members')
     .select('id,full_name,role')
     .eq('id', userId)
     .maybeSingle<Member>();
+  if (result.error || result.data?.id !== userId || !['runner', 'athlete'].includes(result.data.role))
+    return { data: null, error: result.error };
+  return result;
 }
 
 export async function getBookings(userId: string, perspective: BookingPerspective) {
+  if (!bookingIdPattern.test(userId)) return { data: null, error: null };
   const participantColumn = perspective === 'runner' ? 'runner_id' : 'athlete_id';
-  return supabase
+  const result = await supabase
     .from('bookings')
     .select('id,starts_at,ends_at,status,payment_status,athlete_id,runner_id,athlete_name,runner_name,title,price_pence')
     .eq(participantColumn, userId)
     .order('starts_at', { ascending: false })
     .limit(100)
     .returns<BookingRecord[]>();
+  // Reject any unexpected private records, including the user's other
+  // booking perspective. The database's participant RLS remains authoritative.
+  return { data: result.error ? null : result.data?.filter(row => row?.[participantColumn] === userId && bookingIdPattern.test(row.id)) ?? [], error: result.error };
+}
+
+export async function getRunnerPaymentBooking(userId: string, bookingId: string) {
+  if (!bookingIdPattern.test(userId) || !bookingIdPattern.test(bookingId)) return { data: null, error: null };
+  const result = await supabase
+    .from('bookings')
+    .select('id,starts_at,ends_at,status,payment_status,athlete_id,runner_id,athlete_name,runner_name,title,price_pence')
+    .eq('id', bookingId)
+    .eq('runner_id', userId)
+    .maybeSingle<BookingRecord>();
+  if (result.error || result.data?.id !== bookingId || result.data.runner_id !== userId)
+    return { data: null, error: result.error };
+  return result;
 }
 
 export async function getUpcomingCalls(userId: string, now = new Date()) {

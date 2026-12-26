@@ -6,6 +6,7 @@ import { BookingHelp } from '@/components/account/booking-help';
 import { bookingPaymentMessage, callAccess, getBookingDetail, type BookingDetail } from '@/lib/bookings';
 import { bookingCalendarEvent, type BookingCalendarEvent } from '@/lib/booking-calendar';
 import { openBookingCalendar, supportsBookingCalendar } from '@/lib/open-booking-calendar';
+import { canContinueBookingPayment } from '@/lib/booking-payment-eligibility';
 import { cancellationRefund } from '@/lib/booking-refund-policy';
 import { openReppdPath } from '@/lib/web';
 import { useAuth } from '@/providers/auth';
@@ -128,7 +129,7 @@ export default function BookingDetailScreen() {
             <Text style={styles.body}>Cancel within one hour of booking or at least 24 hours before the session for a full refund. Otherwise, the athlete receives up to £10 of the amount paid.</Text>
             {refund && <Text style={styles.body}>Estimated refund if you cancel now: {money(refund.amountPence)}{refund.cancellationFeePence > 0 ? ` · ${money(refund.cancellationFeePence)} paid to the athlete.` : '.'}</Text>}
           </> : <Text style={styles.body}>If you cancel or decline, the runner gets a full refund of any payment.</Text>)}
-          {isRunner && canManage && ['unpaid', 'failed'].includes(booking.payment_status) && <ActionButton title="Pay securely" onPress={() => router.push(`/payment/${booking.id}`)} />}
+          {canContinueBookingPayment(booking, user.id, now) && <ActionButton title="Pay securely" onPress={() => router.push(`/payment/${booking.id}`)} />}
         </View>
         {canManage && <View style={styles.panel}>
           <Text accessibilityRole="header" style={styles.title}>Manage booking</Text>

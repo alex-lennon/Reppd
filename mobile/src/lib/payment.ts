@@ -69,13 +69,13 @@ export class PaymentSetupError extends Error {
   }
 }
 
-export async function createBookingPaymentSheet(bookingId: string) {
+export async function createBookingPaymentSheet(bookingId: string, expectedUserId: string) {
   if (!/^[0-9a-f-]{36}$/i.test(bookingId)) {
     throw new PaymentSetupError('This booking could not be identified.');
   }
 
   const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-  if (sessionError || !session?.access_token) {
+  if (sessionError || !session?.access_token || session.user.id !== expectedUserId) {
     throw new PaymentSetupError('Log in again to continue with payment.');
   }
 
@@ -125,8 +125,10 @@ export async function createBookingPaymentSheet(bookingId: string) {
  * Payment status stays webhook-owned: this only opens the provider UI and
  * returns its result to the caller, which must refresh the booking from Supabase.
  */
-export async function payForBooking(bookingId: string, adapter: PaymentSheetAdapter = nativePaymentSheet): Promise<PaymentSheetOutcome> {
-  const payment = await createBookingPaymentSheet(bookingId);
+export async function payForBooking(bookingId: string, expectedUserId: string, adapter: PaymentSheetAdapter = nativePaymentSheet): Promise<PaymentSheetOutcome> {
+  const payment = await createBookingPaymentSheet(bookingId, expectedUserId);
+  const { data: { session }, error } = await supabase.auth.getSession();
+  if (error || session?.user.id !== expectedUserId) throw new PaymentSetupError('Log in again to continue with payment.');
   return adapter.present({
     ...payment,
     merchantDisplayName: 'REPPD',

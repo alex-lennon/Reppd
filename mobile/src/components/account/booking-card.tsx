@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BookingRecord } from '@/lib/bookings';
+import { canContinueBookingPayment } from '@/lib/booking-payment-eligibility';
 import { colors, spacing } from '@/theme';
 
 function money(pence: number) {
@@ -23,7 +24,7 @@ export function BookingCard({ booking, perspective, onPayment, onManage }: {
     <Text style={styles.person}>{perspective === 'runner' ? 'WITH ' : 'BOOKED BY '}{label}</Text>
     <View style={styles.bottom}><Text style={styles.price}>{money(booking.price_pence)}</Text><Text style={styles.payment}>{booking.payment_status.replaceAll('_', ' ')}</Text></View>
     <View style={styles.actions}>
-      {perspective === 'runner' && ['unpaid', 'failed'].includes(booking.payment_status) && !['cancelled', 'declined'].includes(booking.status) && <Pressable accessibilityRole="button" onPress={onPayment} style={styles.action}><Text style={styles.actionText}>PAY SECURELY ↗</Text></Pressable>}
+      {perspective === 'runner' && canContinueBookingPayment(booking, booking.runner_id) && <Pressable accessibilityRole="button" onPress={onPayment} style={styles.action}><Text style={styles.actionText}>PAY SECURELY ↗</Text></Pressable>}
       <Pressable accessibilityRole="button" onPress={onManage} style={[styles.action, styles.secondary]}><Text style={[styles.actionText, styles.secondaryText]}>Booking details</Text></Pressable>
     </View>
   </View>;

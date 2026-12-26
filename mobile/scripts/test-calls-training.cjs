@@ -31,6 +31,14 @@ const cards = [
 const workout = (id,week,title) => ({id:uuid(id),plan_id:plan.id,week_number:week,day_of_week:0,time_of_day:"AM",title,details:"Easy running, 20 min.",status:"planned",runner_note:"",actual_distance_km:8,actual_duration_minutes:35,actual_pace:"4:22/km",coach_reply:week===1?"Good progress.":""});
 let first, coachRows, coachPatches;
 let heldBookings, bookingError = false, profileIncomplete = false, accountMemberMode;
+let paymentReadMode, paymentReadCount=0;
+const paymentCards = [
+  {...baseCall,id:uuid(91),title:"Eligible fixture payment",payment_status:"unpaid",starts_at:date(120),ends_at:date(150)},
+  {...baseCall,id:uuid(92),title:"Cancelled paid booking",status:"cancelled",starts_at:date(120),ends_at:date(150)},
+  {...baseCall,id:uuid(93),title:"Cancelled free booking",status:"cancelled",payment_status:"not_required",price_pence:0,starts_at:date(120),ends_at:date(150)},
+  {...baseCall,id:uuid(94),title:"Requested unpaid booking",status:"requested",payment_status:"unpaid",starts_at:date(120),ends_at:date(150)},
+  {...baseCall,id:uuid(95),title:"Past unpaid booking",payment_status:"unpaid",starts_at:date(-120),ends_at:date(-90)},
+];
 let requestSeen, approvalFilter, patches, failFirstSave, mode, failCoachLoad = false, failSecondCoachPlan = false, deletes = 0;
 const athleteId = uuid(2), offerKey = uuid(90);
 const second={...workout(62,2,"Unapproved workout"),coach_reply:"Private unpublished reply"};
@@ -115,6 +123,17 @@ const app = http.createServer(async(req,res)=>{
         assert.equal(req.method, "GET");
         const id = url.searchParams.get("id");
         if (id) {
+          if(url.searchParams.has("runner_id")) {
+            // The payment screen must query the exact runner + booking only.
+            assert.equal(url.searchParams.get("runner_id"),"eq."+user.id);
+            assert.equal(url.searchParams.has("or"),false);
+            paymentReadCount++;
+            const data = [...cards,...paymentCards].find(card=>card.id===id.slice(3));
+            if (paymentReadMode==="unavailable") return json({message:"Fixture payment read failed"},400);
+            if (paymentReadMode==="wrong-id") return json({...paymentCards[0],id:uuid(99),title:"Private wrong booking"});
+            if (paymentReadMode==="cancelled" && data) return json({...data,status:"cancelled"});
+            return json(data??null);
+          }
           assert.match(url.searchParams.get("or"), /runner_id.*athlete_id/);
           const data = cards.find(card => card.id === id.slice(3));
           // Intentionally return an unrelated participant row to assert that the
@@ -128,7 +147,7 @@ const app = http.createServer(async(req,res)=>{
         }
         if (url.searchParams.has("runner_id")) {
           assert.equal(url.searchParams.get("runner_id"), "eq."+user.id);
-          return json(cards.filter(card => card.runner_id === user.id));
+          return json([...cards.filter(card => card.runner_id === user.id), cards.find(c=>c.id===uuid(56)), cards.find(c=>c.id===uuid(58))]);
         }
         if (url.searchParams.has("athlete_id")) {
           assert.equal(url.searchParams.get("athlete_id"), "eq."+user.id);
@@ -140,7 +159,7 @@ const app = http.createServer(async(req,res)=>{
             res.once("finish",hold.finished);
           }
           if (bookingError) return json({code:"FIXTURE",message:"Isolated bookings retry"},503);
-          return json([{...baseCall,id:uuid(57),title:"Hosted booking",athlete_id:user.id,runner_id:athleteId,starts_at:date(8),ends_at:date(38)}]);
+          return json([{...baseCall,id:uuid(57),title:"Hosted booking",athlete_id:user.id,runner_id:athleteId,starts_at:date(8),ends_at:date(38)},cards.find(c=>c.id===uuid(51)),cards.find(c=>c.id===uuid(56))]);
         }
         return json(mode==="empty"?[]:cards);
       }
@@ -241,6 +260,7 @@ const app = http.createServer(async(req,res)=>{
     if(!fs.existsSync(file)||!fs.statSync(file).isFile()){
       if(fs.existsSync(file+".html"))file+=".html";
       else if (/^\/booking\/[^/]+$/.test(url.pathname)) file=path.join(root,"booking","[id].html");
+      else if (/^\/payment\/[^/]+$/.test(url.pathname)) file=path.join(root,"payment","[id].html");
       else if (/^\/athletes\/[^/]+$/.test(url.pathname)) file=path.join(root,"athletes","[id].html");
       else if (/^\/athletes\/training\/[^/]+$/.test(url.pathname)) file=path.join(root,"athletes","training","[id].html");
       else file=path.join(root,"index.html");
@@ -421,6 +441,16 @@ const app = http.createServer(async(req,res)=>{
 
       await page.getByRole("tab",{name:/Bookings/}).click();
       await page.getByText("Sessions you booked",{exact:true}).waitFor();
+      await page.getByText("Race planning",{exact:true}).locator("..").getByRole("button",{name:"Booking details"}).waitFor();
+      assert.equal(await page.getByText("Other user's call",{exact:true}).count(),0);
+      assert.equal(await page.getByText("Past hosted call",{exact:true}).count(),0);
+      accountMemberMode="wrong-account";
+      await page.getByRole("button",{name:"REFRESH",exact:true}).click();
+      await page.getByText("Bookings unavailable",{exact:true}).waitFor();
+      assert.equal(await page.getByRole("button",{name:"Booking details",exact:true}).count(),0);
+      assert.equal(await page.getByRole("button",{name:"BOOKED WITH YOU",exact:true}).count(),0);
+      accountMemberMode=undefined;
+      await page.getByRole("button",{name:"Try again",exact:true}).click();
       await page.getByText("Race planning",{exact:true}).locator("..").getByRole("button",{name:"Booking details"}).click();
       await page.waitForURL(origin+"/booking/"+uuid(51));
       await page.getByText("With Fixture Athlete",{exact:true}).filter({visible:true}).waitFor();
@@ -475,7 +505,51 @@ const app = http.createServer(async(req,res)=>{
       assert.equal(await page.getByRole("button",{name:"Join private video call"}).count(),0);
       assert.equal(await page.getByRole("button",{name:"Cancel on website"}).count(),1);
       await page.getByRole("button",{name:"Back to bookings"}).click();
-      await page.getByRole("tab",{name:/Training Plans/}).click();
+      // Exact scoped payment status: no fixture opens a Stripe sheet.
+      await page.goto(origin+"/payment/"+uuid(91));
+      await page.getByRole("button",{name:"CONTINUE TO PAYMENT",exact:true}).waitFor();
+      assert.equal(await page.getByText("Eligible fixture payment",{exact:true}).count(),1);
+      paymentReadMode="cancelled";
+      await page.getByRole("button",{name:"CONTINUE TO PAYMENT",exact:true}).click();
+      await page.getByText("This booking is no longer active.",{exact:true}).waitFor();
+      assert.equal(await page.getByRole("button",{name:"CONTINUE TO PAYMENT",exact:true}).count(),0);
+      paymentReadMode=undefined;
+      for (const [id,title] of [[92,"Cancelled paid booking"],[93,"Cancelled free booking"]]) {
+        await page.goto(origin+"/payment/"+uuid(id));
+        await page.getByText("This booking is no longer active.",{exact:true}).waitFor();
+        assert.equal(await page.getByText(title,{exact:true}).count(),1);
+        assert.equal(await page.getByText("You’re booked in.",{exact:true}).count(),0);
+      }
+      for (const id of [94,95]) {
+        await page.goto(origin+"/payment/"+uuid(id));
+        await page.getByText("This booking cannot accept payment now.",{exact:true}).waitFor();
+        assert.equal(await page.getByRole("button",{name:"CONTINUE TO PAYMENT",exact:true}).count(),0);
+      }
+      for (const id of [56,58]) {
+        await page.goto(origin+"/payment/"+uuid(id));
+        await page.getByText("Booking unavailable",{exact:true}).waitFor();
+        assert.equal(await page.getByText("Other user's call",{exact:true}).count(),0);
+        assert.equal(await page.getByText("Past hosted call",{exact:true}).count(),0);
+      }
+      paymentReadMode="wrong-id";
+      await page.goto(origin+"/payment/"+uuid(91));
+      await page.getByText("Booking unavailable",{exact:true}).waitFor();
+      assert.equal(await page.getByText("Private wrong booking",{exact:true}).count(),0);
+      paymentReadMode=undefined;
+      await page.getByRole("button",{name:"REFRESH STATUS",exact:true}).click();
+      await page.getByRole("button",{name:"CONTINUE TO PAYMENT",exact:true}).waitFor();
+      paymentReadMode="unavailable";
+      await page.getByRole("button",{name:"CHECK PAYMENT STATUS",exact:true}).click();
+      await page.getByText("Booking unavailable",{exact:true}).waitFor();
+      assert.equal(await page.getByText("Eligible fixture payment",{exact:true}).count(),0);
+      assert.equal(await page.getByRole("button",{name:"CONTINUE TO PAYMENT",exact:true}).count(),0);
+      paymentReadMode=undefined;
+      await page.getByRole("button",{name:"REFRESH STATUS",exact:true}).click();
+      await page.getByRole("button",{name:"CONTINUE TO PAYMENT",exact:true}).waitFor();
+      assert.ok(paymentReadCount>0);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      console.log(`PASS ${width}px: exact runner payment reads, stale retry blocked, closed/expired/requested states, privacy and failed-refresh recovery`);
+      await page.goto(origin+"/training-plans");
       await page.getByText("Awaiting coach response",{exact:false}).waitFor();
       if (!backendDir) {
         assert.equal(await page.getByRole("button",{name:"Cancel request",exact:true}).count(),0);
@@ -583,6 +657,7 @@ const app = http.createServer(async(req,res)=>{
         await bp.getByRole("button",{name:"Try again",exact:true}).click();
         await coachCard.waitFor();
         assert.equal(await runnerCard.count(),0);
+        assert.equal(await bp.getByText("Other user's call",{exact:true}).count(),0);
       } finally {
         release?.();
         heldBookings=undefined;
