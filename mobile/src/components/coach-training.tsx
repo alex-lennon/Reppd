@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ActionButton, Notice } from '@/components/common';
+import { CoachWeekView } from '@/components/coach-week-view';
 import { getCoachCheckIns, getCoachInbox, getCoachTraining, saveCoachWorkoutReply, type CoachPlan, type CoachRequest, type CoachInboxSection } from '@/lib/coach-training';
 import type { Workout } from '@/lib/training';
 import { openReppdPath } from '@/lib/web';
@@ -167,6 +168,7 @@ export function CoachTraining({ userId }: { userId: string }) {
   const [phase, setPhase] = useState<'loading'|'error'|'ready'>('loading');
   const [retry, setRetry] = useState(0);
   const [selected, setSelected] = useState<string>();
+  const [schedule, setSchedule] = useState<string>();
   const [inbox, setInbox] = useState(false);
   const [webError, setWebError] = useState(false);
   useEffect(() => {
@@ -183,10 +185,18 @@ export function CoachTraining({ userId }: { userId: string }) {
     void openReppdPath(path).catch(() => setWebError(true));
   }
   const plan = data?.plans.find(p => p.id === selected && p.coach_id === userId);
+  const savedPlan = data?.plans.find(p => p.id === schedule && p.coach_id === userId && bookingIdPattern.test(p.id));
+  function openSavedEditor(item: CoachPlan) {
+    if (item.status === 'draft') open(`${workspace}?draft=${encodeURIComponent(item.id)}#plan-builder`);
+    else if (item.status === 'active') open(`${workspace}#plan-${encodeURIComponent(item.id)}`);
+    else open(workspace);
+  }
   return <View style={styles.stack}>
-    {plan ? <>
+    {savedPlan && phase === 'ready' ? <CoachWeekView key={savedPlan.id} coachId={userId} plan={savedPlan}
+      onBack={() => setSchedule(undefined)} openEditor={() => openSavedEditor(savedPlan)} /> : plan ? <>
       <ActionButton title="Back to coaching workspace" secondary onPress={() => setSelected(undefined)} />
       <Text accessibilityRole="header" style={styles.heading}>{plan.title}</Text>
+      <ActionButton title="View saved workouts" secondary onPress={() => setSchedule(plan.id)} />
       <CoachCheckIns key={plan.id} plan={plan} coachId={userId} open={open} />
       <ActionButton title="Manage this plan on website" secondary onPress={() => open(`${workspace}#plan-${encodeURIComponent(plan.id)}`)} />
     </> : inbox && phase === 'ready' && data ? <>
@@ -216,7 +226,7 @@ export function CoachTraining({ userId }: { userId: string }) {
           {data.requests.length > 0 && <ActionButton title="Manage requests on website" secondary onPress={() => open(workspace + '#training-requests')} />}
           <Text accessibilityRole="header" style={styles.heading}>Runner plans and templates</Text>
           {!data.plans.length ? <Text style={styles.copy}>No plans yet.</Text> : data.plans.map(item =>
-            <Pressable key={item.id} accessibilityRole="button" style={styles.card} onPress={() => {
+            <View key={item.id} style={styles.card}><Pressable accessibilityRole="button" onPress={() => {
               if (item.status === 'active') setSelected(item.id);
               else if (item.status === 'draft' && bookingIdPattern.test(item.id))
                 open(`${workspace}?draft=${encodeURIComponent(item.id)}#plan-builder`);
@@ -224,7 +234,9 @@ export function CoachTraining({ userId }: { userId: string }) {
             }}>
               <Text style={styles.title}>{item.title}</Text>
               <Text style={styles.copy}>{item.duration_weeks} weeks · {item.status === 'active' ? 'View check-ins' : item.status === 'draft' ? 'Open draft on website' : 'Template on website'}</Text>
-            </Pressable>)}
+            </Pressable>
+            {item.status !== 'active' && bookingIdPattern.test(item.id) && <ActionButton title={`View saved workouts: ${item.title}`} secondary onPress={() => setSchedule(item.id)} />}
+            </View>)}
         </>}
       <ActionButton title="Build or share plans on website" secondary onPress={() => open(workspace)} />
     </>}

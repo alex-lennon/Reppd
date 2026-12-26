@@ -94,3 +94,36 @@ export async function saveCoachWorkoutReply(coachId: string, plan: CoachPlan, wo
     throw new Error('Could not confirm your reply was saved. Your draft is still here.');
   return { ...matching, coach_reply: reply };
 }
+
+type CoachWeekPlan = Pick<CoachPlan, 'id' | 'coach_id' | 'status' | 'duration_weeks' | 'title'>;
+type ScheduledWorkout = Pick<Workout, 'id' | 'plan_id' | 'week_number' | 'day_of_week' | 'time_of_day' | 'title' | 'details'>;
+export type CoachWeek = { plan: CoachWeekPlan; week: number; shared: boolean; workouts: ScheduledWorkout[] };
+
+export async function getCoachWeek(coachId: string, planId: string, week: number): Promise<CoachWeek> {
+  if (!bookingIdPattern.test(coachId) || !bookingIdPattern.test(planId) || !Number.isInteger(week) || week < 1 || week > 52)
+    throw new Error('This week is unavailable.');
+  // Confirm this is still the coach's own saved plan before reading even a
+  // single scheduled session. Runner-visible approval remains server-owned.
+  const { data: plan, error } = await supabase.from('training_plans')
+    .select('id,coach_id,status,duration_weeks,title').eq('id', planId).eq('coach_id', coachId)
+    .maybeSingle<CoachWeekPlan>();
+  if (error || !plan || plan.id !== planId || plan.coach_id !== coachId
+    || !['active','draft','template'].includes(plan.status)
+    || !Number.isInteger(plan.duration_weeks) || plan.duration_weeks < week || plan.duration_weeks > 52)
+    throw new Error('This plan or week is no longer available. Reopen it from your workspace.');
+  const [sessions, approvals] = await Promise.all([
+    supabase.from('training_plan_sessions').select('id,plan_id,week_number,day_of_week,time_of_day,title,details')
+      .eq('plan_id', planId).eq('week_number', week).order('day_of_week').order('time_of_day').limit(14)
+      .returns<ScheduledWorkout[]>(),
+    plan.status === 'active' ? supabase.from('training_plan_email_sends').select('plan_id,week_number')
+      .eq('plan_id', planId).eq('week_number', week).maybeSingle<{plan_id: string; week_number: number}>()
+      : Promise.resolve({data: null, error: null}),
+  ]);
+  if (sessions.error || approvals.error) throw new Error('Could not load this week.');
+  if (approvals.data && (approvals.data.plan_id !== planId || approvals.data.week_number !== week))
+    throw new Error('Could not verify whether this week is shared.');
+  const workouts = (sessions.data ?? []).filter(row => row.plan_id === planId && row.week_number === week
+    && bookingIdPattern.test(row.id) && Number.isInteger(row.day_of_week) && row.day_of_week >= 0 && row.day_of_week <= 6
+    && ['AM','PM'].includes(row.time_of_day));
+  return { plan, week, shared: plan.status === 'active' && Boolean(approvals.data), workouts };
+}

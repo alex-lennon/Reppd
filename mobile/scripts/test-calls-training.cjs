@@ -30,6 +30,13 @@ const cards = [
 ];
 const workout = (id,week,title) => ({id:uuid(id),plan_id:plan.id,week_number:week,day_of_week:0,time_of_day:"AM",title,details:"Easy running, 20 min.",status:"planned",runner_note:"",actual_distance_km:8,actual_duration_minutes:35,actual_pace:"4:22/km",coach_reply:week===1?"Good progress.":""});
 let first, coachRows, coachPatches;
+let previewMode, previewSessionReads=0;
+const draftId=uuid(81), templateId=uuid(87);
+const previewPlans=[
+  {...plan,coach_id:user.id,runner_id:uuid(2),status:"active",request_id:uuid(32)},
+  {...plan,id:draftId,title:"Next block draft",coach_id:user.id,status:"draft"},
+  {...plan,id:templateId,title:"Reusable template",coach_id:user.id,status:"template"},
+];
 let heldBookings, bookingError = false, profileIncomplete = false, accountMemberMode;
 let paymentReadMode, paymentReadCount=0;
 const paymentCards = [
@@ -166,9 +173,16 @@ const app = http.createServer(async(req,res)=>{
       if(name==="training_plans"){
         if(mode==="coach") {
           assert.equal(url.searchParams.get("coach_id"),"eq."+user.id);
+          if (url.searchParams.has("id")) {
+            assert.equal(req.method,"GET");
+            assert.equal(url.searchParams.get("select"),"id,coach_id,status,duration_weeks,title");
+            const row=previewPlans.find(x=>"eq."+x.id===url.searchParams.get("id"));
+            if (previewMode==="wrong-owner" && row) return json({...row,coach_id:athleteId,title:"Private plan title"});
+            return json(row??null);
+          }
           assert.equal(url.searchParams.get("status"),"in.(active,draft,template)");
           if (failCoachLoad) return json({code:"FIXTURE",message:"Isolated retry"},400);
-          return json([{...plan,coach_id:user.id,runner_id:athleteId,status:"active",request_id:uuid(32)},{...anotherPlan,coach_id:user.id,status:"active"},{...plan,id:uuid(81),title:"Next block draft",coach_id:user.id,status:"draft"},{...plan,id:uuid(82),title:"Private other coach plan",coach_id:athleteId,status:"active"}]);
+          return json([{...plan,coach_id:user.id,runner_id:athleteId,status:"active",request_id:uuid(32)},{...anotherPlan,coach_id:user.id,status:"active"},previewPlans[1],previewPlans[2],{...plan,id:uuid(82),title:"Private other coach plan",coach_id:athleteId,status:"active"}]);
         }
         assert.equal(url.searchParams.get("runner_id"),"eq."+user.id);
         assert.equal(url.searchParams.get("status"),"eq.active");
@@ -206,6 +220,13 @@ const app = http.createServer(async(req,res)=>{
         return json(mode==="empty"?[]:[{id:uuid(25),athlete_name:"Fixture Athlete",offer_name:"Half marathon plan",status:"pending"}]);
       }
       if(name==="training_plan_email_sends"){
+        if (url.searchParams.has("week_number")) {
+          assert.equal(mode,"coach");
+          assert.equal(req.method,"GET");
+          assert.equal(url.searchParams.get("plan_id"),"eq."+plan.id);
+          assert.equal(url.searchParams.get("select"),"plan_id,week_number");
+          return json(url.searchParams.get("week_number")==="eq.1"?{plan_id:plan.id,week_number:1}:null);
+        }
         if(mode==="coach" && url.searchParams.get("plan_id")==="eq."+anotherPlan.id) {
           if(failSecondCoachPlan) return json({code:"FIXTURE",message:"Isolated second plan error"},503);
           return json([{week_number:2}]);
@@ -215,6 +236,24 @@ const app = http.createServer(async(req,res)=>{
       }
       if(name==="training_plan_sessions"){
         const requestedPlan=url.searchParams.get("plan_id");
+        if(url.searchParams.get("select")==="id,plan_id,week_number,day_of_week,time_of_day,title,details") {
+          assert.equal(mode,"coach");
+          assert.equal(req.method,"GET");
+          assert.equal(url.searchParams.get("limit"),"14");
+          const selectedPlan=previewPlans.find(x=>"eq."+x.id===requestedPlan);
+          assert.ok(selectedPlan,"preview exact owned plan");
+          const week=Number(url.searchParams.get("week_number").slice(3));
+          assert.ok(week>=1 && week<=4);
+          previewSessionReads++;
+          if(previewMode==="failed") return json({message:"Preview unavailable"},400);
+          const title=selectedPlan.id===draftId?"Draft saved intervals":selectedPlan.id===templateId?"Template saved run":week===1?"Shared saved session":"Unshared saved session";
+          const row={...workout(97,week,title),plan_id:selectedPlan.id,runner_note:"Private runner check-in",coach_reply:"Private coach reply",day_of_week:1,time_of_day:"PM"};
+          return json([
+            ...(week===2 && selectedPlan.id===draftId?[]:[row]),
+            {...row,id:uuid(98),plan_id:uuid(82),title:"Other private saved workout"},
+            {...row,id:uuid(99),week_number:week===1?2:1,title:"Wrong week saved workout"}
+          ]);
+        }
         assert.ok(requestedPlan==="eq."+plan.id || (mode==="coach" && requestedPlan==="eq."+anotherPlan.id));
         if(req.method==="PATCH"){
           if(mode==="coach") {
@@ -687,10 +726,52 @@ const app = http.createServer(async(req,res)=>{
         await popup.waitForURL(origin+"/dashboard/athlete/plans?request="+uuid(id)+"#plan-builder");
         await popup.close();
       }
-      const [draftPopup] = await Promise.all([cp.waitForEvent("popup"),cp.getByRole("button",{name:/Next block draft/}).click()]);
+      const [draftPopup] = await Promise.all([cp.waitForEvent("popup"),cp.getByRole("button",{name:"Next block draft 4 weeks · Open draft on website",exact:true}).click()]);
       await draftPopup.waitForURL(origin+"/dashboard/athlete/plans?draft="+uuid(81)+"#plan-builder");
       await draftPopup.close();
       console.log(`PASS ${width}px: exact accepted request and draft website handoffs`);
+      await cp.getByRole("button",{name:"View saved workouts: Next block draft",exact:true}).click();
+      await cp.getByText("Draft saved intervals",{exact:true}).waitFor();
+      await cp.getByText("Draft · not shared",{exact:true}).waitFor();
+      assert.equal(await cp.getByText("Tuesday · PM",{exact:true}).count(),1);
+      for(const text of ["Private runner check-in","Private coach reply","Other private saved workout","Wrong week saved workout"])
+        assert.equal(await cp.getByText(text,{exact:true}).count(),0);
+      assert.equal(await cp.getByRole("button",{name:"Previous week",exact:true}).isEnabled(),false);
+      await cp.getByRole("button",{name:"Next week",exact:true}).click();
+      await cp.getByText("No saved workouts in this week.",{exact:true}).waitFor();
+      assert.equal(await cp.getByText("Draft saved intervals",{exact:true}).count(),0);
+      previewMode="failed";
+      await cp.getByRole("button",{name:"Previous week",exact:true}).click();
+      await cp.getByText("Saved week unavailable",{exact:true}).waitFor();
+      previewMode=undefined;
+      await cp.getByRole("button",{name:"Retry saved week",exact:true}).click();
+      await cp.getByText("Draft saved intervals",{exact:true}).waitFor();
+      const [editPopup]=await Promise.all([cp.waitForEvent("popup"),cp.getByRole("button",{name:"Edit or share on website",exact:true}).click()]);
+      await editPopup.waitForURL(origin+"/dashboard/athlete/plans?draft="+draftId+"#plan-builder");await editPopup.close();
+      await cp.getByRole("button",{name:"Back from saved workouts",exact:true}).click();
+      const priorReads=previewSessionReads;
+      previewMode="wrong-owner";
+      await cp.getByRole("button",{name:"View saved workouts: Reusable template",exact:true}).click();
+      await cp.getByText("Saved week unavailable",{exact:true}).waitFor();
+      assert.equal(previewSessionReads,priorReads);
+      assert.equal(await cp.getByText("Private plan title",{exact:true}).count(),0);
+      previewMode=undefined;
+      await cp.getByRole("button",{name:"Retry saved week",exact:true}).click();
+      await cp.getByText("Template saved run",{exact:true}).waitFor();
+      await cp.getByText("Template · not shared",{exact:true}).waitFor();
+      await cp.getByRole("button",{name:"Back from saved workouts",exact:true}).click();
+      await cp.getByRole("button",{name:/10K build.*View check-ins/}).click();
+      await cp.getByRole("button",{name:"View saved workouts",exact:true}).click();
+      await cp.getByText("Shared saved session",{exact:true}).waitFor();
+      await cp.getByText("Shared with runner",{exact:true}).waitFor();
+      await cp.getByRole("button",{name:"Next week",exact:true}).click();
+      await cp.getByText("Unshared saved session",{exact:true}).waitFor();
+      await cp.getByText("Not shared yet",{exact:true}).waitFor();
+      assert.equal(await cp.getByText("Shared saved session",{exact:true}).count(),0);
+      assert.equal(await cp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      await cp.getByRole("button",{name:"Back from saved workouts",exact:true}).click();
+      await cp.getByRole("button",{name:"Back to coaching workspace",exact:true}).click();
+      console.log(`PASS ${width}px: own draft/template and active saved weeks, absent approval, ownership mismatch, retry, exact draft editing handoff; no writes`);
       failSecondCoachPlan=true;
       await cp.getByRole("button",{name:"Open coach check-in inbox"}).click();
       await cp.getByText("Some check-ins could not be loaded",{exact:true}).waitFor({timeout:15000});
