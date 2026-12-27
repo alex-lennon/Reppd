@@ -186,20 +186,26 @@ export function CoachTraining({ userId }: { userId: string }) {
   }
   const plan = data?.plans.find(p => p.id === selected && p.coach_id === userId);
   const savedPlan = data?.plans.find(p => p.id === schedule && p.coach_id === userId && bookingIdPattern.test(p.id));
+  const showingSchedule = !!savedPlan && phase === 'ready';
   function openSavedEditor(item: CoachPlan) {
     if (item.status === 'draft') open(`${workspace}?draft=${encodeURIComponent(item.id)}#plan-builder`);
     else if (item.status === 'active') open(`${workspace}#plan-${encodeURIComponent(item.id)}`);
     else open(workspace);
   }
   return <View style={styles.stack}>
-    {savedPlan && phase === 'ready' ? <CoachWeekView key={savedPlan.id} coachId={userId} plan={savedPlan}
-      onBack={() => setSchedule(undefined)} openEditor={() => openSavedEditor(savedPlan)} /> : plan ? <>
+    {showingSchedule && savedPlan ? <CoachWeekView key={savedPlan.id} coachId={userId} plan={savedPlan}
+      onBack={() => setSchedule(undefined)} openEditor={() => openSavedEditor(savedPlan)} /> : null}
+    {/* Keep the selected plan mounted while its read-only schedule is open.
+        Returning should restore reply drafts, errors and expanded past replies. */}
+    {plan ? <View style={showingSchedule ? styles.hidden : styles.stack}
+      accessibilityElementsHidden={showingSchedule}
+      importantForAccessibility={showingSchedule ? 'no-hide-descendants' : 'auto'}>
       <ActionButton title="Back to coaching workspace" secondary onPress={() => setSelected(undefined)} />
       <Text accessibilityRole="header" style={styles.heading}>{plan.title}</Text>
       <ActionButton title="View saved workouts" secondary onPress={() => setSchedule(plan.id)} />
-      <CoachCheckIns key={plan.id} plan={plan} coachId={userId} open={open} />
+      <CoachCheckIns key={userId + ':' + plan.id} plan={plan} coachId={userId} open={open} />
       <ActionButton title="Manage this plan on website" secondary onPress={() => open(`${workspace}#plan-${encodeURIComponent(plan.id)}`)} />
-    </> : inbox && phase === 'ready' && data ? <>
+    </View> : showingSchedule ? null : inbox && phase === 'ready' && data ? <>
       <ActionButton title="Back to coaching workspace" secondary onPress={() => setInbox(false)} />
       <CoachInbox key={userId} coachId={userId} plans={data.plans} requests={data.requests}
         onPlan={id => { setInbox(false); setSelected(id); }} open={open} />
@@ -249,5 +255,6 @@ const styles = StyleSheet.create({
   copy: { color: colors.muted, fontSize: 15, lineHeight: 22 },
   input: { color: colors.ink, borderWidth: 1, borderColor: colors.line, borderRadius: 8, minHeight: 96, fontSize: 16, padding: spacing.sm },
   stack: { gap: spacing.md },
+  hidden: { display: 'none' },
   card: { gap: spacing.sm, padding: spacing.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14 },
 });
