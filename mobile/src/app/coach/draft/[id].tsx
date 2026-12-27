@@ -1,0 +1,173 @@
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ActionButton, AppScreen, Notice } from '@/components/common';
+import { getDraftSnapshot, saveDraftSnapshot, validateDraftEdits, type DraftEdits, type DraftSnapshot, type DraftWorkout } from '@/lib/coach-draft';
+import { bookingIdPattern } from '@/lib/bookings';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/providers/auth';
+import { openReppdPath } from '@/lib/web';
+import { colors, spacing } from '@/theme';
+import { workoutDays } from '@/lib/workout-export';
+
+export default function DraftScreen() {
+  const { id } = useLocalSearchParams<{id: string}>();
+  const { user, loading } = useAuth();
+  const router = useRouter();
+  const back = () => router.canGoBack() ? router.back() : router.replace('/training-plans');
+  if (loading) return <AppScreen><Notice title="Loading draft" body="Checking your account…" /></AppScreen>;
+  if (!user || typeof id !== 'string' || !bookingIdPattern.test(id)) return <AppScreen>
+    <Notice title="Draft unavailable" body="Open a draft from your signed-in coaching workspace." />
+    <ActionButton title="Back to training plans" secondary onPress={back} />
+  </AppScreen>;
+  return <DraftEditor key={user.id + ':' + id} coachId={user.id} id={id} back={back} />;
+}
+
+function DraftEditor({ coachId, id, back }: { coachId: string; id: string; back: () => void }) {
+  const [snapshot, setSnapshot] = useState<DraftSnapshot>();
+  const [title, setTitle] = useState('');
+  const [duration, setDuration] = useState('');
+  const [date, setDate] = useState('');
+  const [support, setSupport] = useState('');
+  const [workouts, setWorkouts] = useState<DraftWorkout[]>([]);
+  const [week, setWeek] = useState(1);
+  const [retry, setRetry] = useState(0);
+  const [problem, setProblem] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const [webError, setWebError] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [discard, setDiscard] = useState<'back' | 'reload'>();
+  const saving = useRef(false);
+  useEffect(() => {
+    let current = true;
+    setSnapshot(undefined);
+    setProblem('');
+    setSaveError('');
+    setBlocked(false);
+    setSaved(false);
+    setWeek(1);
+    void getDraftSnapshot(supabase, coachId, id).then(value => {
+      if (!current) return;
+      setTitle(value.plan.title);
+      setDuration(String(value.plan.duration_weeks));
+      setDate(value.plan.starts_on);
+      setSupport(String(value.plan.support_days));
+      setWorkouts(value.workouts);
+      setSnapshot(value);
+    }).catch(error => { if (current) setProblem(error instanceof Error ? error.message : 'Could not load this draft.'); });
+    return () => { current = false; };
+  }, [coachId, id, retry]);
+
+  const whole = (v: string) => /^\d{1,3}$/.test(v) ? Number(v) : Number.NaN;
+  const weeks = whole(duration);
+  // Don't hide existing later workouts when a coach shortens a plan. They
+  // must explicitly remove those workouts or restore the original duration.
+  const visibleWeeks = Math.max(Number.isInteger(weeks) && weeks >= 1 && weeks <= 52 ? weeks : snapshot?.plan.duration_weeks ?? 1,
+    ...workouts.map(w => w.week_number));
+  useEffect(() => setWeek(n => Math.min(n, visibleWeeks)), [visibleWeeks]);
+  const edits: DraftEdits = {title, duration_weeks: weeks, starts_on: date, support_days: whole(support), workouts};
+  const dirty = !!snapshot && (title !== snapshot.plan.title || duration !== String(snapshot.plan.duration_weeks) ||
+    date !== snapshot.plan.starts_on || support !== String(snapshot.plan.support_days) ||
+    JSON.stringify(workouts) !== JSON.stringify(snapshot.workouts));
+
+  const web = () => {
+    setWebError(false);
+    void openReppdPath('/dashboard/athlete/plans?draft=' + encodeURIComponent(id) + '#plan-builder').catch(() => setWebError(true));
+  };
+  function add(day: number, time: 'AM' | 'PM') {
+    setWorkouts(previous => [...previous, {week_number:week, day_of_week:day, time_of_day:time, title:'', details:''}]);
+  }
+  function update(day: number, time: 'AM' | 'PM', key: 'title' | 'details', value: string) {
+    setWorkouts(previous => previous.map(w => w.week_number === week && w.day_of_week === day && w.time_of_day === time ? {...w,[key]:value} : w));
+  }
+  function remove(day: number, time: 'AM' | 'PM') {
+    setWorkouts(previous => previous.filter(w => !(w.week_number === week && w.day_of_week === day && w.time_of_day === time)));
+  }
+  async function save() {
+    if (!snapshot || saving.current || blocked || saved) return;
+    const invalid = validateDraftEdits(edits);
+    if (invalid) { setSaveError(invalid); return; }
+    saving.current = true;
+    setBusy(true);
+    setSaveError('');
+    try {
+      await saveDraftSnapshot(supabase, coachId, snapshot, edits);
+      setSaved(true);
+    } catch (error) {
+      setBlocked(true);
+      setSaveError(error instanceof Error ? error.message : 'Could not confirm the save. Your edits are still here.');
+    } finally {
+      setBusy(false);
+      saving.current = false;
+    }
+  }
+  return <AppScreen>
+    <ActionButton title="Back to coaching workspace" secondary disabled={busy} onPress={() => dirty && !saved ? setDiscard('back') : back()} />
+    {discard === 'back' ? <Notice title="Discard unsaved edits?" body="You have changes in this editor. They will be lost if you leave or reload the saved draft."
+      action={<>
+        <ActionButton title="Keep editing" secondary onPress={() => setDiscard(undefined)} />
+        <ActionButton title="Discard changes" onPress={() => {
+          setDiscard(undefined);
+          back();
+        }} />
+      </>} /> : null}
+    <Text accessibilityRole="header" style={styles.heading}>Edit runner draft</Text>
+    <Text style={styles.copy}>Private until week one is approved on the website. Saving here never emails the runner.</Text>
+    {problem ? <Notice title="Draft unavailable" body={problem} action={<ActionButton title="Try again" secondary onPress={() => setRetry(n => n+1)} />} />
+      : !snapshot ? <Notice title="Loading draft" body="Loading every saved workout…" />
+      : saved ? <Notice title="Draft saved" body="Your changes are saved. No week was shared or emailed."
+        action={<ActionButton title="Return to coaching workspace" onPress={back} />} />
+      : <>
+        <Text style={styles.label}>Plan name</Text>
+        <TextInput accessibilityLabel="Plan name" value={title} onChangeText={setTitle} maxLength={120} style={styles.input} editable={!busy} />
+        <Text style={styles.label}>Duration (weeks)</Text>
+        <TextInput accessibilityLabel="Duration (weeks)" value={duration} onChangeText={setDuration} keyboardType="number-pad" maxLength={2} style={styles.input} editable={!busy} />
+        <Text style={styles.label}>Start date (Monday, YYYY-MM-DD)</Text>
+        <TextInput accessibilityLabel="Start date" value={date} onChangeText={setDate} maxLength={10} style={styles.input} editable={!busy} />
+        <Text style={styles.label}>Support days</Text>
+        <TextInput accessibilityLabel="Support days" value={support} onChangeText={setSupport} keyboardType="number-pad" maxLength={3} style={styles.input} editable={!busy} />
+        <Text accessibilityRole="header" style={styles.heading}>Week {week} of {visibleWeeks}</Text>
+        {workouts.some(w => w.week_number > weeks) ? <Text accessibilityRole="alert" style={styles.copy}>Remove workouts beyond the selected duration before saving, or restore the duration.</Text> : null}
+        <ActionButton title="Previous week" secondary disabled={busy || week <= 1} onPress={() => setWeek(n => n-1)} />
+        <ActionButton title="Next week" secondary disabled={busy || week >= visibleWeeks} onPress={() => setWeek(n => n+1)} />
+        {workoutDays.map((day, index) => <View key={day} style={styles.card}>
+          <Text accessibilityRole="header" style={styles.label}>{day}</Text>
+          {(['AM','PM'] as const).map(time => {
+            const workout = workouts.find(w => w.week_number === week && w.day_of_week === index && w.time_of_day === time);
+            const label = day + ' ' + time;
+            return <View key={time} style={styles.stack}>
+              {workout ? <>
+                <Text style={styles.label}>{time}</Text>
+                <TextInput accessibilityLabel={label + ' workout title'} value={workout.title} onChangeText={v => update(index,time,'title',v)}
+                  placeholder="Workout title" placeholderTextColor={colors.muted} maxLength={120} style={styles.input} editable={!busy} />
+                <TextInput accessibilityLabel={label + ' workout instructions'} value={workout.details} onChangeText={v => update(index,time,'details',v)}
+                  placeholder="Instructions" placeholderTextColor={colors.muted} multiline maxLength={2000} style={[styles.input,styles.multiline]} editable={!busy} />
+                <ActionButton title={'Remove ' + label} secondary disabled={busy} onPress={() => remove(index,time)} />
+              </> : <ActionButton title={'Add ' + label} secondary disabled={busy || week > weeks || !Number.isInteger(weeks)} onPress={() => add(index,time)} />}
+            </View>;
+          })}
+        </View>)}
+        {saveError ? <Text accessibilityRole="alert" style={styles.copy}>{saveError}</Text> : null}
+        <ActionButton title="Save private draft" busy={busy} disabled={blocked || !dirty} onPress={() => void save()} />
+        {blocked ? <ActionButton title="Reload latest saved draft" secondary onPress={() => dirty ? setDiscard('reload') : setRetry(n => n+1)} /> : null}
+        {discard === 'reload' ? <Notice title="Discard unsaved edits?" body="Reloading replaces this local copy with the latest saved draft." action={<>
+          <ActionButton title="Keep editing" secondary onPress={() => setDiscard(undefined)} />
+          <ActionButton title="Discard changes and reload" onPress={() => { setDiscard(undefined); setRetry(n => n+1); }} />
+        </>} /> : null}
+      </>}
+    <ActionButton title="Open draft on website" secondary disabled={busy} onPress={web} />
+    {webError ? <Text accessibilityRole="alert" style={styles.copy}>Could not open the website. Try again.</Text> : null}
+  </AppScreen>;
+}
+
+const styles = StyleSheet.create({
+  heading: {color: colors.ink, fontSize: 24, fontWeight: '800'},
+  label: {color: colors.ink, fontSize: 16, fontWeight: '700'},
+  copy: {color: colors.muted, fontSize: 15, lineHeight: 22},
+  input: {color: colors.ink, borderWidth: 1, borderColor: colors.line, borderRadius: 8, padding: spacing.sm, minHeight: 48, fontSize: 16},
+  multiline: {minHeight: 96, textAlignVertical: 'top'},
+  stack: {gap: spacing.sm},
+  card: {gap: spacing.md, padding: spacing.md, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface},
+});

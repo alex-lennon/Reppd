@@ -32,6 +32,15 @@ const workout = (id,week,title) => ({id:uuid(id),plan_id:plan.id,week_number:wee
 let first, coachRows, coachPatches;
 let previewMode, previewSessionReads=0;
 const draftId=uuid(81), templateId=uuid(87);
+const draftSelect="id,coach_id,runner_id,status,title,duration_weeks,starts_on,support_days,draft_revision,draft_approval_started_at";
+let draftData, draftRows, draftMode, draftReads, draftSessionReads, draftWrites;
+function resetDraftFixture() {
+  draftData={id:draftId,coach_id:user.id,runner_id:uuid(2),status:"draft",title:"Next block draft",duration_weeks:4,starts_on:"2027-01-04",support_days:14,draft_revision:7,draft_approval_started_at:null};
+  draftRows=[{id:uuid(97),plan_id:draftId,week_number:1,day_of_week:1,time_of_day:"PM",title:"Draft saved intervals",details:"4 x 800m"},{id:uuid(98),plan_id:draftId,week_number:4,day_of_week:0,time_of_day:"AM",title:"Last week long run",details:"45 min"}];
+  draftMode=undefined; draftReads=0; draftSessionReads=0; draftWrites=0;
+}
+resetDraftFixture();
+
 const previewPlans=[
   {...plan,coach_id:user.id,runner_id:uuid(2),status:"active",request_id:uuid(32)},
   {...plan,id:draftId,title:"Next block draft",coach_id:user.id,status:"draft"},
@@ -170,11 +179,34 @@ const app = http.createServer(async(req,res)=>{
         }
         return json(mode==="empty"?[]:cards);
       }
+      if(name==="edit_training_plan_draft") {
+        assert.equal(mode,"coach"); assert.equal(req.method,"POST");
+        assert.equal(req.headers.authorization,"Bearer "+token);
+        let body="";for await(const chunk of req) body+=chunk;
+        const fields=JSON.parse(body); draftWrites++;
+        assert.deepEqual(Object.keys(fields).sort(),["p_coach_id","p_plan_id","p_runner_id","p_revision","p_title","p_weeks","p_starts_on","p_support_days","p_sessions"].sort());
+        assert.equal(fields.p_coach_id,user.id); assert.equal(fields.p_plan_id,draftId); assert.equal(fields.p_runner_id,draftData.runner_id);
+        if(draftMode==="uncertain")return json({message:"Fixture unavailable"},400);
+        if(fields.p_revision!==draftData.draft_revision || draftMode==="locked") return json(false);
+        for(const session of fields.p_sessions) assert.deepEqual(Object.keys(session).sort(),["week_number","day_of_week","time_of_day","title","details"].sort());
+        draftData={...draftData,title:fields.p_title,duration_weeks:fields.p_weeks,starts_on:fields.p_starts_on,support_days:fields.p_support_days,draft_revision:draftData.draft_revision+1};
+        draftRows=fields.p_sessions.map((row,i)=>({...row,plan_id:draftId,id:uuid(100+i)}));
+        return json(true);
+      }
       if(name==="training_plans"){
         if(mode==="coach") {
           assert.equal(url.searchParams.get("coach_id"),"eq."+user.id);
           if (url.searchParams.has("id")) {
             assert.equal(req.method,"GET");
+            if(url.searchParams.get("select")===draftSelect) {
+              assert.equal(url.searchParams.get("status"),"eq.draft");
+              if(url.searchParams.get("id")!=="eq."+draftId) return json(null);
+              draftReads++;
+              if(draftMode==="wrong-owner")return json({...draftData,coach_id:athleteId,title:"Private draft title"});
+              if(draftMode==="locked")return json({...draftData,draft_approval_started_at:"2027-01-01T00:00:00Z"});
+              if(draftMode==="changed-read" && draftReads%2===0)return json({...draftData,draft_revision:draftData.draft_revision+1});
+              return json(draftData);
+            }
             assert.equal(url.searchParams.get("select"),"id,coach_id,status,duration_weeks,title");
             const row=previewPlans.find(x=>"eq."+x.id===url.searchParams.get("id"));
             if (previewMode==="wrong-owner" && row) return json({...row,coach_id:athleteId,title:"Private plan title"});
@@ -220,6 +252,11 @@ const app = http.createServer(async(req,res)=>{
         return json(mode==="empty"?[]:[{id:uuid(25),athlete_name:"Fixture Athlete",offer_name:"Half marathon plan",status:"pending"}]);
       }
       if(name==="training_plan_email_sends"){
+        if(url.searchParams.get("select")==="plan_id" && url.searchParams.get("plan_id")==="eq."+draftId){
+          assert.equal(req.method,"GET");
+          assert.equal(url.searchParams.get("limit"),"1");
+          return json(draftMode==="shared"?[{plan_id:draftId}]:[]);
+        }
         if (url.searchParams.has("week_number")) {
           assert.equal(mode,"coach");
           assert.equal(req.method,"GET");
@@ -239,6 +276,18 @@ const app = http.createServer(async(req,res)=>{
         if(url.searchParams.get("select")==="id,plan_id,week_number,day_of_week,time_of_day,title,details") {
           assert.equal(mode,"coach");
           assert.equal(req.method,"GET");
+          if(url.searchParams.get("limit")==="729") {
+            assert.equal(requestedPlan,"eq."+draftId);
+            assert.equal(url.searchParams.has("week_number"),false);
+            assert.match(req.headers.prefer,/count=exact/);
+            draftSessionReads++;
+            let rows=draftRows;
+            if(draftMode==="wrong-row")rows=[...rows,{...rows[0],plan_id:uuid(82)}];
+            if(draftMode==="duplicate")rows=[...rows,{...rows[0],id:uuid(123)}];
+            const count=rows.length+(draftMode==="truncated"?1:0);
+            res.setHeader("Content-Range",rows.length?"0-"+(rows.length-1)+"/"+count:"*/"+count);
+            return json(rows);
+          }
           assert.equal(url.searchParams.get("limit"),"14");
           const selectedPlan=previewPlans.find(x=>"eq."+x.id===requestedPlan);
           assert.ok(selectedPlan,"preview exact owned plan");
@@ -863,7 +912,81 @@ const app = http.createServer(async(req,res)=>{
       const [replyPopup]=await Promise.all([cp.waitForEvent("popup"),cp.getByRole("button",{name:"View all check-ins on website"}).click()]);
       await replyPopup.waitForURL(origin+"/dashboard/athlete/plans#check-ins");await replyPopup.close();
       assert.equal(await cp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      await cp.getByRole("button",{name:"Back to coaching workspace",exact:true}).click();
+      resetDraftFixture();
+      await cp.getByRole("button",{name:"Edit draft in app: Next block draft",exact:true}).click();
+      await cp.getByRole("heading",{name:"Edit runner draft"}).waitFor();
+      const nameField=cp.getByRole("textbox",{name:"Plan name",exact:true});
+      const saveDraft=cp.getByRole("button",{name:"Save private draft",exact:true});
+      await nameField.waitFor();
+      assert.equal(await nameField.inputValue(),"Next block draft");
+      assert.ok(await saveDraft.isDisabled());
+      await nameField.fill("Fixture updated block");
+      await cp.getByRole("button",{name:"Back to coaching workspace",exact:true}).click();
+      await cp.getByText("Discard unsaved edits?",{exact:true}).waitFor();
+      await cp.getByRole("button",{name:"Keep editing",exact:true}).click();
+      assert.equal(await nameField.inputValue(),"Fixture updated block");
+      await cp.getByRole("textbox",{name:"Tuesday PM workout instructions"}).fill("5 x 800m");
+      await cp.getByRole("button",{name:"Add Monday AM",exact:true}).click();
+      await cp.getByRole("textbox",{name:"Monday AM workout title"}).fill("Easy run");
+      await cp.getByRole("textbox",{name:"Monday AM workout instructions"}).fill("20 min");
+      await cp.getByRole("textbox",{name:"Duration (weeks)"}).fill("2");
+      await saveDraft.click();
+      await cp.getByText(/Check the workouts, including any beyond/).waitFor();
+      assert.equal(draftWrites,0);
+      await cp.getByRole("textbox",{name:"Duration (weeks)"}).fill("4");
+      await cp.getByRole("button",{name:"Next week",exact:true}).click();
+      await cp.getByRole("button",{name:"Previous week",exact:true}).click();
+      assert.equal(await cp.getByRole("textbox",{name:"Tuesday PM workout instructions"}).inputValue(),"5 x 800m");
+      // Another device changed the draft's revision after it was opened.
+      draftData.draft_revision++;
+      await saveDraft.click();
+      await cp.getByText(/This draft changed or approval started/).waitFor();
+      assert.equal(await nameField.inputValue(),"Fixture updated block");
+      assert.ok(await saveDraft.isDisabled());
+      assert.equal(draftWrites,1);
+      assert.equal(draftRows.length,2);
+      await cp.getByRole("button",{name:"Reload latest saved draft",exact:true}).click();
+      await cp.getByRole("button",{name:"Keep editing",exact:true}).click();
+      assert.equal(await nameField.inputValue(),"Fixture updated block");
+      await cp.getByRole("button",{name:"Reload latest saved draft",exact:true}).click();
+      await cp.getByRole("button",{name:"Discard changes and reload",exact:true}).click();
+      await cp.waitForFunction(() => document.querySelector('input[aria-label="Plan name"]')?.value === "Next block draft");
+      assert.equal(await nameField.inputValue(),"Next block draft");
+      await nameField.fill("Fixture confirmed draft");
+      await cp.getByRole("textbox",{name:"Tuesday PM workout instructions"}).fill("6 x 800m");
+      await saveDraft.click();
+      await cp.getByText("Draft saved",{exact:true}).waitFor();
+      assert.equal(draftWrites,2);
+      assert.equal(draftData.title,"Fixture confirmed draft");
+      assert.equal(draftRows.length,2);
+      assert.equal(draftRows.find(row=>row.week_number===4).title,"Last week long run");
+      assert.equal(draftRows.find(row=>row.week_number===1).details,"6 x 800m");
+      assert.equal(await cp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      await cp.getByRole("button",{name:"Return to coaching workspace",exact:true}).click();
+      for(const invalid of ["wrong-owner","locked","shared","truncated","wrong-row","duplicate","changed-read"]) {
+        resetDraftFixture(); draftMode=invalid;
+        await cp.getByRole("button",{name:"Edit draft in app: Next block draft",exact:true}).click();
+        await cp.getByText("Draft unavailable",{exact:true}).waitFor();
+        assert.equal(await nameField.count(),0);
+        assert.equal(draftWrites,0);
+        if(["wrong-owner","locked","shared"].includes(invalid)) assert.equal(draftSessionReads,0);
+        await cp.getByRole("button",{name:"Back to coaching workspace",exact:true}).click();
+      }
+      resetDraftFixture();
+      await cp.getByRole("button",{name:"Edit draft in app: Next block draft",exact:true}).click();
+      await nameField.waitFor();
+      await nameField.fill("Unconfirmed draft");
+      draftMode="uncertain";
+      await saveDraft.click();
+      await cp.getByText(/Could not confirm the save/).waitFor();
+      assert.equal(await nameField.inputValue(),"Unconfirmed draft");
+      assert.ok(await saveDraft.isDisabled());
+      assert.equal(draftWrites,1);
+      assert.equal(draftData.title,"Next block draft");
+      resetDraftFixture();
       await coach.close();
+      console.log(`PASS ${width}px: native draft validation, revision conflict, explicit recovery, successful exact save preserving later workouts, and unsafe snapshots rejected before editing`);
       console.log(`PASS ${width}px: native coach workspace, recovery, approved check-ins, reply create/edit/remove/retry and concurrent edit protection`);
     }
     const guest=await context(390,false);const gp=await guest.newPage();await gp.goto(origin+"/calls");
@@ -875,9 +998,17 @@ const app = http.createServer(async(req,res)=>{
     await gp.getByText("Sign in to view this booking",{exact:true}).waitFor();
     assert.equal(await gp.getByRole("heading",{name:"Help with this booking"}).count(),0);
     assert.equal(await gp.getByRole("button",{name:"Report an athlete no-show"}).count(),0);
+    await gp.goto(origin+"/coach/draft/"+draftId);
+    await gp.getByText("Draft unavailable",{exact:true}).waitFor();
+    assert.equal(await gp.getByRole("textbox",{name:"Plan name"}).count(),0);
     await guest.close();
     mode="runner";
     const extras=await context(390);const xp=await extras.newPage();xp.setDefaultTimeout(9000);
+    await xp.goto(origin+"/coach/draft/"+draftId);
+    await xp.getByText("Draft unavailable",{exact:true}).waitFor();
+    assert.equal(await xp.getByRole("textbox",{name:"Plan name"}).count(),0);
+    assert.equal(draftSessionReads,0);
+    assert.equal(draftWrites,0);
     await xp.goto(origin+"/athletes/"+athleteId);
     await xp.getByRole("button",{name:/Marathon coaching/}).click();
     await xp.getByRole("heading",{name:"Marathon coaching"}).waitFor();

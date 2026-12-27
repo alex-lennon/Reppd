@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ActionButton, Notice } from '@/components/common';
 import { CoachWeekView } from '@/components/coach-week-view';
@@ -164,6 +165,7 @@ function CoachInbox({ coachId, plans, requests, onPlan, open }: {
 }
 
 export function CoachTraining({ userId }: { userId: string }) {
+  const router = useRouter();
   const [data, setData] = useState<Awaited<ReturnType<typeof getCoachTraining>>>();
   const [phase, setPhase] = useState<'loading'|'error'|'ready'>('loading');
   const [retry, setRetry] = useState(0);
@@ -241,6 +243,7 @@ export function CoachTraining({ userId }: { userId: string }) {
               <Text style={styles.title}>{item.title}</Text>
               <Text style={styles.copy}>{item.duration_weeks} weeks · {item.status === 'active' ? 'View check-ins' : item.status === 'draft' ? 'Open draft on website' : 'Template on website'}</Text>
             </Pressable>
+            {item.status === 'draft' && bookingIdPattern.test(item.id) && <ActionButton title={`Edit draft in app: ${item.title}`} onPress={() => router.push({pathname:'/coach/draft/[id]',params:{id:item.id}})} />}
             {item.status !== 'active' && bookingIdPattern.test(item.id) && <ActionButton title={`View saved workouts: ${item.title}`} secondary onPress={() => setSchedule(item.id)} />}
             </View>)}
         </>}

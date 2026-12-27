@@ -22,6 +22,7 @@ export default function RootLayout() {
         <Stack.Screen name="session/[id]" />
         <Stack.Screen name="payment/[id]" />
         <Stack.Screen name="booking/[id]" />
+        <Stack.Screen name="coach/draft/[id]" options={{ gestureEnabled: false }} />
       </Stack>
     </AuthProvider>
   );
