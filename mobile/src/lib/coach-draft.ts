@@ -75,6 +75,57 @@ async function requireCoach(client: SupabaseClient, coachId: string) {
   if (member.error || member.data?.id !== coachId || member.data.role !== 'athlete') throw new Error(unavailable);
 }
 
+const templateFields = 'id,coach_id,runner_id,status,title,duration_weeks';
+export type DraftTemplate = { id: string; coach_id: string; runner_id: null; status: 'template'; title: string; duration_weeks: number };
+export type DraftTemplateCopy = { template: DraftTemplate; workouts: DraftWorkout[] };
+const templateUnavailable = 'Could not verify this reusable template. Your draft has not changed.';
+
+function validTemplate(t: DraftTemplate | null, coachId: string): t is DraftTemplate {
+  return !!t && typeof t.id === 'string' && uuid.test(t.id) && t.coach_id === coachId && t.runner_id === null &&
+    t.status === 'template' && typeof t.title === 'string' && !!t.title.trim() && t.title.length <= 120 &&
+    integer(t.duration_weeks, 1, 52);
+}
+
+export async function listDraftTemplates(client: SupabaseClient, coachId: string): Promise<DraftTemplate[]> {
+  await requireCoach(client, coachId);
+  const result = await client.from('training_plans').select(templateFields).eq('coach_id', coachId)
+    .eq('status', 'template').is('runner_id', null).order('created_at', {ascending:false}).limit(50).returns<DraftTemplate[]>();
+  if (result.error || !Array.isArray(result.data) || result.data.length > 50 ||
+    result.data.some(t => !validTemplate(t, coachId)) || new Set(result.data.map(t => t.id)).size !== result.data.length)
+    throw new Error(templateUnavailable);
+  await requireCoach(client, coachId);
+  return result.data;
+}
+
+export async function getDraftTemplateCopy(client: SupabaseClient, coachId: string, templateId: string): Promise<DraftTemplateCopy> {
+  if (!uuid.test(templateId)) throw new Error(templateUnavailable);
+  await requireCoach(client, coachId);
+  const read = async () => {
+    const result = await client.from('training_plans').select(templateFields).eq('id', templateId).eq('coach_id', coachId)
+      .eq('status', 'template').is('runner_id', null).maybeSingle<DraftTemplate>();
+    if (result.error || !validTemplate(result.data, coachId) || result.data.id !== templateId) throw new Error(templateUnavailable);
+    return result.data;
+  };
+  const template = await read();
+  const rows = await client.from('training_plan_sessions').select(sessionFields, {count:'exact'})
+    .eq('plan_id', templateId).order('week_number').order('day_of_week').order('time_of_day')
+    .limit(729).returns<DraftSessionRow[]>();
+  if (rows.error || !Array.isArray(rows.data) || rows.count !== rows.data.length || rows.data.length > 728 ||
+    rows.data.some(w => !w || w.plan_id !== templateId || !uuid.test(w.id)))
+    throw new Error(templateUnavailable);
+  const workouts = rows.data.map(({week_number, day_of_week, time_of_day, title, details}) =>
+    ({week_number, day_of_week, time_of_day, title, details}));
+  if (validateWorkouts(workouts, template.duration_weeks)) throw new Error(templateUnavailable);
+  const current = await read();
+  if ((Object.keys(template) as (keyof DraftTemplate)[]).some(key => current[key] !== template[key])) throw new Error(templateUnavailable);
+  await requireCoach(client, coachId);
+  return {template, workouts};
+}
+
+export function templateCopyTitle(title: string): string {
+  return title.trim().slice(0, 113) + ' (copy)';
+}
+
 async function readPlan(client: SupabaseClient, coachId: string, planId: string): Promise<DraftPlan> {
   const result = await client.from('training_plans').select(planFields)
     .eq('id', planId).eq('coach_id', coachId).eq('status', 'draft').maybeSingle<DraftPlan>();

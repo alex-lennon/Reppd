@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ActionButton, AppScreen, Notice } from '@/components/common';
-import { copyDraftWeek, getDraftSnapshot, saveDraftSnapshot, validateDraftEdits, type DraftEdits, type DraftSnapshot, type DraftWorkout } from '@/lib/coach-draft';
+import { copyDraftWeek, getDraftSnapshot, getDraftTemplateCopy, listDraftTemplates, templateCopyTitle, type DraftTemplate, type DraftTemplateCopy, saveDraftSnapshot, validateDraftEdits, type DraftEdits, type DraftSnapshot, type DraftWorkout } from '@/lib/coach-draft';
 import { bookingIdPattern } from '@/lib/bookings';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth';
@@ -33,6 +33,10 @@ function DraftEditor({ coachId, id, back }: { coachId: string; id: string; back:
   const [week, setWeek] = useState(1);
   const [copyTarget, setCopyTarget] = useState('');
   const [copyNotice, setCopyNotice] = useState('');
+  const [templateList, setTemplateList] = useState<DraftTemplate[]>();
+  const [templateReview, setTemplateReview] = useState<DraftTemplateCopy>();
+  const [templateError, setTemplateError] = useState('');
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [retry, setRetry] = useState(0);
   const [problem, setProblem] = useState('');
   const [saveError, setSaveError] = useState('');
@@ -52,6 +56,10 @@ function DraftEditor({ coachId, id, back }: { coachId: string; id: string; back:
     setWeek(1);
     setCopyTarget('');
     setCopyNotice('');
+    setTemplatesOpen(false);
+    setTemplateList(undefined);
+    setTemplateReview(undefined);
+    setTemplateError('');
     void getDraftSnapshot(supabase, coachId, id).then(value => {
       if (!current) return;
       setTitle(value.plan.title);
@@ -98,8 +106,49 @@ function DraftEditor({ coachId, id, back }: { coachId: string; id: string; back:
   function remove(day: number, time: 'AM' | 'PM') {
     setWorkouts(previous => previous.filter(w => !(w.week_number === week && w.day_of_week === day && w.time_of_day === time)));
   }
+  function closeTemplates() {
+    setTemplatesOpen(false);
+    setTemplateReview(undefined);
+    setTemplateList(undefined);
+    setTemplateError('');
+  }
+  async function loadTemplates() {
+    if (busy || blocked) return;
+    setTemplatesOpen(true);
+    setTemplateReview(undefined);
+    setTemplateError('');
+    setTemplateList(undefined);
+    setBusy(true);
+    try {
+      setTemplateList(await listDraftTemplates(supabase, coachId));
+    } catch {
+      setTemplateError('Could not load reusable templates. Your draft has not changed.');
+    } finally { setBusy(false); }
+  }
+  async function reviewTemplate(t: DraftTemplate) {
+    if (busy || blocked) return;
+    setTemplateReview(undefined);
+    setTemplateError('');
+    setBusy(true);
+    try {
+      setTemplateReview(await getDraftTemplateCopy(supabase, coachId, t.id));
+    } catch {
+      setTemplateError('Could not load every workout for this template. Your draft has not changed.');
+    } finally { setBusy(false); }
+  }
+  function replaceWithTemplate() {
+    if (busy || blocked || !templateReview) return;
+    setTitle(templateCopyTitle(templateReview.template.title));
+    setDuration(String(templateReview.template.duration_weeks));
+    setWorkouts(templateReview.workouts);
+    setWeek(1);
+    setCopyTarget('');
+    setCopyNotice('');
+    setSaveError('');
+    closeTemplates();
+  }
   async function save() {
-    if (!snapshot || saving.current || blocked || saved) return;
+    if (!snapshot || saving.current || blocked || saved || templatesOpen || busy) return;
     const invalid = validateDraftEdits(edits);
     if (invalid) { setSaveError(invalid); return; }
     saving.current = true;
@@ -141,6 +190,24 @@ function DraftEditor({ coachId, id, back }: { coachId: string; id: string; back:
         <TextInput accessibilityLabel="Start date" value={date} onChangeText={setDate} maxLength={10} style={styles.input} editable={!busy} />
         <Text style={styles.label}>Support days</Text>
         <TextInput accessibilityLabel="Support days" value={support} onChangeText={setSupport} keyboardType="number-pad" maxLength={3} style={styles.input} editable={!busy} />
+        <View style={styles.card}>
+          <Text style={styles.label}>Use a saved template</Text>
+          {!templatesOpen ? <ActionButton title="Choose reusable template" secondary disabled={busy || blocked} onPress={() => void loadTemplates()} /> : <>
+            {templateError ? <Text accessibilityRole="alert" style={styles.copy}>{templateError}</Text> : null}
+            {templateReview ? <Notice title="Replace this draft’s workouts?" body={templateReview.template.title + ' · ' + templateReview.template.duration_weeks + ' weeks · ' + templateReview.workouts.length + ' workouts. This replaces the current name, duration and all workouts, including unsaved edits. Runner, start date and support days stay the same. Nothing is saved until you save the private draft.'}
+              action={<>
+                <ActionButton title="Replace draft from template" disabled={busy || blocked} onPress={replaceWithTemplate} />
+                <ActionButton title="Cancel template import" secondary disabled={busy} onPress={closeTemplates} />
+              </>} />
+              : <>
+                {busy ? <Text style={styles.copy}>Loading templates…</Text> : null}
+                {templateList?.length === 0 ? <Text style={styles.copy}>No reusable templates found. Create one on the website.</Text> : null}
+                {templateList?.map(t => <ActionButton key={t.id} title={'Review template: ' + t.title + ' (' + t.duration_weeks + ' weeks)'} secondary disabled={busy || blocked} onPress={() => void reviewTemplate(t)} />)}
+                {templateError ? <ActionButton title="Reload templates" secondary disabled={busy} onPress={() => void loadTemplates()} /> : null}
+                <ActionButton title="Cancel template import" secondary disabled={busy} onPress={closeTemplates} />
+              </>}
+          </>}
+        </View>
         <Text accessibilityRole="header" style={styles.heading}>Week {week} of {visibleWeeks}</Text>
         {workouts.some(w => w.week_number > weeks) ? <Text accessibilityRole="alert" style={styles.copy}>Remove workouts beyond the selected duration before saving, or restore the duration.</Text> : null}
         <ActionButton title="Previous week" secondary disabled={busy || week <= 1} onPress={() => setWeek(n => n-1)} />
@@ -172,7 +239,7 @@ function DraftEditor({ coachId, id, back }: { coachId: string; id: string; back:
           })}
         </View>)}
         {saveError ? <Text accessibilityRole="alert" style={styles.copy}>{saveError}</Text> : null}
-        <ActionButton title="Save private draft" busy={busy} disabled={blocked || !dirty} onPress={() => void save()} />
+        <ActionButton title="Save private draft" busy={busy && !templatesOpen} disabled={blocked || templatesOpen || !dirty} onPress={() => void save()} />
         {blocked ? <ActionButton title="Reload latest saved draft" secondary onPress={() => dirty ? setDiscard('reload') : setRetry(n => n+1)} /> : null}
         {discard === 'reload' ? <Notice title="Discard unsaved edits?" body="Reloading replaces this local copy with the latest saved draft." action={<>
           <ActionButton title="Keep editing" secondary onPress={() => setDiscard(undefined)} />

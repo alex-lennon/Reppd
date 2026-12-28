@@ -34,10 +34,15 @@ let previewMode, previewSessionReads=0;
 const draftId=uuid(81), templateId=uuid(87);
 const draftSelect="id,coach_id,runner_id,status,title,duration_weeks,starts_on,support_days,draft_revision,draft_approval_started_at";
 let draftData, draftRows, draftMode, draftReads, draftSessionReads, draftWrites;
+const templateSelect="id,coach_id,runner_id,status,title,duration_weeks";
+const templateData={id:templateId,coach_id:user.id,runner_id:null,status:"template",title:"Reusable template",duration_weeks:2};
+const templateRows=[{id:uuid(110),plan_id:templateId,week_number:1,day_of_week:0,time_of_day:"AM",title:"Reusable easy run",details:"15 min",runner_note:"Never copy this note",coach_reply:"Never copy this reply"},{id:uuid(111),plan_id:templateId,week_number:2,day_of_week:6,time_of_day:"PM",title:"Reusable long run",details:"45 min"}];
+let templateMode, templateSessionReads=0;
+
 function resetDraftFixture() {
   draftData={id:draftId,coach_id:user.id,runner_id:uuid(2),status:"draft",title:"Next block draft",duration_weeks:4,starts_on:"2027-01-04",support_days:14,draft_revision:7,draft_approval_started_at:null};
   draftRows=[{id:uuid(97),plan_id:draftId,week_number:1,day_of_week:1,time_of_day:"PM",title:"Draft saved intervals",details:"4 x 800m"},{id:uuid(98),plan_id:draftId,week_number:4,day_of_week:0,time_of_day:"AM",title:"Last week long run",details:"45 min"}];
-  draftMode=undefined; draftReads=0; draftSessionReads=0; draftWrites=0;
+  draftMode=undefined; draftReads=0; draftSessionReads=0; draftWrites=0; templateMode=undefined; templateSessionReads=0;
 }
 resetDraftFixture();
 
@@ -196,6 +201,19 @@ const app = http.createServer(async(req,res)=>{
       if(name==="training_plans"){
         if(mode==="coach") {
           assert.equal(url.searchParams.get("coach_id"),"eq."+user.id);
+          if(url.searchParams.get("select")===templateSelect) {
+            assert.equal(req.method,"GET");
+            assert.equal(url.searchParams.get("status"),"eq.template");
+            assert.equal(url.searchParams.get("runner_id"),"is.null");
+            if(url.searchParams.has("id")) {
+              assert.equal(url.searchParams.get("id"),"eq."+templateId);
+              if(templateMode==="wrong-owner") return json({...templateData,coach_id:athleteId,title:"Other private template"});
+              if(templateMode==="runner-plan") return json({...templateData,runner_id:athleteId,status:"draft"});
+              return json(templateData);
+            }
+            assert.equal(url.searchParams.get("limit"),"50");
+            return json(templateMode==="wrong-list"?[{...templateData,coach_id:athleteId,title:"Other private template"}]:[templateData]);
+          }
           if (url.searchParams.has("id")) {
             assert.equal(req.method,"GET");
             if(url.searchParams.get("select")===draftSelect) {
@@ -277,6 +295,15 @@ const app = http.createServer(async(req,res)=>{
           assert.equal(mode,"coach");
           assert.equal(req.method,"GET");
           if(url.searchParams.get("limit")==="729") {
+            if(requestedPlan==="eq."+templateId) {
+              templateSessionReads++;
+              assert.equal(url.searchParams.has("week_number"),false);
+              assert.match(req.headers.prefer,/count=exact/);
+              const rows=templateMode==="wrong-row"?[...templateRows,{...templateRows[0],plan_id:uuid(82)}]:templateRows;
+              const count=rows.length+(templateMode==="truncated"?1:0);
+              res.setHeader("Content-Range","0-"+(rows.length-1)+"/"+count);
+              return json(rows);
+            }
             assert.equal(requestedPlan,"eq."+draftId);
             assert.equal(url.searchParams.has("week_number"),false);
             assert.match(req.headers.prefer,/count=exact/);
@@ -984,6 +1011,69 @@ const app = http.createServer(async(req,res)=>{
       assert.equal(draftRows.find(row=>row.week_number===1).details,"6 x 800m");
       assert.equal(await cp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
       await cp.getByRole("button",{name:"Return to coaching workspace",exact:true}).click();
+      resetDraftFixture();
+      await cp.getByRole("button",{name:"Edit draft in app: Next block draft",exact:true}).click();
+      await nameField.waitFor();
+      await nameField.fill("Keep my unsaved name");
+      const dateField=cp.getByRole("textbox",{name:"Start date",exact:true});
+      const supportField=cp.getByRole("textbox",{name:"Support days",exact:true});
+      await dateField.fill("2027-01-11");
+      await supportField.fill("21");
+      const chooseTemplate=cp.getByRole("button",{name:"Choose reusable template",exact:true});
+      const reviewTemplate=cp.getByRole("button",{name:"Review template: Reusable template (2 weeks)",exact:true});
+      const cancelImport=cp.getByRole("button",{name:"Cancel template import",exact:true});
+      const replaceTemplate=cp.getByRole("button",{name:"Replace draft from template",exact:true});
+      templateMode="wrong-list";
+      await chooseTemplate.click();
+      await cp.getByText(/Could not load reusable templates/).waitFor();
+      assert.equal(await reviewTemplate.count(),0);
+      assert.equal(await cp.getByText("Other private template").count(),0);
+      await cancelImport.click();
+      for (const invalid of ["wrong-owner","runner-plan","truncated","wrong-row"]) {
+        templateMode=invalid;
+        const reads=templateSessionReads;
+        await chooseTemplate.click();
+        await reviewTemplate.click();
+        await cp.getByText(/Could not load every workout for this template/).waitFor();
+        assert.equal(await nameField.inputValue(),"Keep my unsaved name");
+        assert.equal(await replaceTemplate.count(),0);
+        assert.equal(draftWrites,0);
+        if(["wrong-owner","runner-plan"].includes(invalid)) assert.equal(templateSessionReads,reads);
+        await cancelImport.click();
+      }
+      templateMode=undefined;
+      await chooseTemplate.click();
+      await reviewTemplate.click();
+      await cp.getByText("Replace this draft’s workouts?",{exact:true}).waitFor();
+      assert.equal(await nameField.inputValue(),"Keep my unsaved name");
+      assert.ok(await saveDraft.isDisabled());
+      assert.equal(draftWrites,0);
+      await cancelImport.click();
+      assert.equal(await nameField.inputValue(),"Keep my unsaved name");
+      assert.equal(await cp.getByRole("textbox",{name:"Tuesday PM workout instructions"}).inputValue(),"4 x 800m");
+      await chooseTemplate.click();
+      await reviewTemplate.click();
+      await replaceTemplate.click();
+      assert.equal(await nameField.inputValue(),"Reusable template (copy)");
+      assert.equal(await cp.getByRole("textbox",{name:"Duration (weeks)"}).inputValue(),"2");
+      assert.equal(await dateField.inputValue(),"2027-01-11");
+      assert.equal(await supportField.inputValue(),"21");
+      assert.equal(await cp.getByRole("textbox",{name:"Monday AM workout instructions"}).inputValue(),"15 min");
+      assert.equal(await cp.getByText("Never copy this note").count(),0);
+      assert.equal(draftWrites,0);
+      assert.equal(draftRows.length,2);
+      await saveDraft.click();
+      await cp.getByText("Draft saved",{exact:true}).waitFor();
+      assert.equal(draftWrites,1);
+      assert.equal(draftData.runner_id,athleteId);
+      assert.equal(draftData.starts_on,"2027-01-11");
+      assert.equal(draftData.support_days,21);
+      assert.equal(draftData.title,"Reusable template (copy)");
+      assert.equal(draftData.duration_weeks,2);
+      assert.deepEqual(draftRows.map(({week_number,title,details})=>({week_number,title,details})),templateRows.map(({week_number,title,details})=>({week_number,title,details})));
+      assert.equal(await cp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      await cp.getByRole("button",{name:"Return to coaching workspace",exact:true}).click();
+      console.log(`PASS ${width}px: reusable template import verifies owner and complete workout list, preserves edits on cancellation/failure, only explicit save replaces draft`);
       for(const invalid of ["wrong-owner","locked","shared","truncated","wrong-row","duplicate","changed-read"]) {
         resetDraftFixture(); draftMode=invalid;
         await cp.getByRole("button",{name:"Edit draft in app: Next block draft",exact:true}).click();

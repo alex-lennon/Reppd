@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { copyDraftWeek, validateDraftEdits } = require('../src/lib/coach-draft.ts');
+const { copyDraftWeek, templateCopyTitle, validateDraftEdits } = require('../src/lib/coach-draft.ts');
 
 const base={title:'10K build',duration_weeks:4,starts_on:'2027-01-04',support_days:14,workouts:[
   {week_number:1,day_of_week:0,time_of_day:'AM',title:'Easy',details:'20 min'},
@@ -41,4 +41,9 @@ test('copy refuses occupied, same, empty, invalid or out-of-duration weeks',()=>
     assert.equal(copyDraftWeek(base.workouts,duration,source,target),null);
   assert.equal(copyDraftWeek([{...base.workouts[0],title:''}],4,1,2),null);
   assert.equal(copyDraftWeek([base.workouts[0],base.workouts[0]],4,1,2),null);
+});
+
+test('template copy names stay within the stored length limit',()=>{
+  assert.equal(templateCopyTitle('  Reusable template  '),'Reusable template (copy)');
+  assert.equal(templateCopyTitle('x'.repeat(120)).length,120);
 });
