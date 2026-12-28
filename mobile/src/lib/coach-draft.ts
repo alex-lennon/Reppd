@@ -56,6 +56,17 @@ function validateWorkouts(workouts: DraftWorkout[], weeks: number): string | nul
   return null;
 }
 
+// Copy the local schedule only, never a persisted row ID or other metadata.
+export function copyDraftWeek(workouts: DraftWorkout[], duration: number, source: number, target: number): DraftWorkout[] | null {
+  if (!integer(duration, 1, 52) || !integer(source, 1, duration) || !integer(target, 1, duration) || source === target)
+    return null;
+  if (workouts.some(w => w.week_number === target)) return null;
+  const from = workouts.filter(w => w.week_number === source);
+  if (!from.length || validateWorkouts(from, duration) || workouts.length + from.length > 728) return null;
+  return [...workouts, ...from.map(({day_of_week, time_of_day, title, details}) =>
+    ({week_number: target, day_of_week, time_of_day, title, details}))];
+}
+
 async function requireCoach(client: SupabaseClient, coachId: string) {
   if (!uuid.test(coachId)) throw new Error(unavailable);
   const auth = await client.auth.getUser();

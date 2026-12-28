@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { validateDraftEdits } = require('../src/lib/coach-draft.ts');
+const { copyDraftWeek, validateDraftEdits } = require('../src/lib/coach-draft.ts');
 
 const base={title:'10K build',duration_weeks:4,starts_on:'2027-01-04',support_days:14,workouts:[
   {week_number:1,day_of_week:0,time_of_day:'AM',title:'Easy',details:'20 min'},
@@ -23,4 +23,22 @@ test('reject duplicate/malformed slots and nonblank workout requirements',()=>{
   for(const bad of [{...w,week_number:0},{...w,day_of_week:7},{...w,time_of_day:'noon'},{...w,title:' '},{...w,title:'a'.repeat(121)},{...w,details:'a'.repeat(2001)},null])
     assert.ok(validateDraftEdits({...base,workouts:[bad]}));
   assert.ok(validateDraftEdits({...base,workouts:[w,{...w,title:'Another'}]}));
+});
+
+test('copy an entire local week without overwriting or changing the source',()=>{
+  const source=[...base.workouts,{week_number:1,day_of_week:3,time_of_day:'PM',title:'Tempo',details:'30 min'}];
+  const before=JSON.stringify(source);
+  const copied=copyDraftWeek(source,4,1,2);
+  assert.deepEqual(copied.slice(0,source.length),source);
+  assert.deepEqual(copied.slice(source.length),source.filter(w=>w.week_number===1).map(w=>({...w,week_number:2})));
+  assert.notEqual(copied.at(-1),source.at(-1));
+  assert.equal(JSON.stringify(source),before);
+  assert.equal(validateDraftEdits({...base,workouts:copied}),null);
+  assert.equal(copyDraftWeek(copied,4,1,2),null);
+});
+test('copy refuses occupied, same, empty, invalid or out-of-duration weeks',()=>{
+  for(const [duration,source,target] of [[4,1,4],[4,1,1],[4,2,3],[4,1,5],[2,4,1],[4,1,0],[4,1,2.5],[NaN,1,2],[53,1,2]])
+    assert.equal(copyDraftWeek(base.workouts,duration,source,target),null);
+  assert.equal(copyDraftWeek([{...base.workouts[0],title:''}],4,1,2),null);
+  assert.equal(copyDraftWeek([base.workouts[0],base.workouts[0]],4,1,2),null);
 });

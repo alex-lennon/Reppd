@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ActionButton, AppScreen, Notice } from '@/components/common';
-import { getDraftSnapshot, saveDraftSnapshot, validateDraftEdits, type DraftEdits, type DraftSnapshot, type DraftWorkout } from '@/lib/coach-draft';
+import { copyDraftWeek, getDraftSnapshot, saveDraftSnapshot, validateDraftEdits, type DraftEdits, type DraftSnapshot, type DraftWorkout } from '@/lib/coach-draft';
 import { bookingIdPattern } from '@/lib/bookings';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth';
@@ -31,6 +31,8 @@ function DraftEditor({ coachId, id, back }: { coachId: string; id: string; back:
   const [support, setSupport] = useState('');
   const [workouts, setWorkouts] = useState<DraftWorkout[]>([]);
   const [week, setWeek] = useState(1);
+  const [copyTarget, setCopyTarget] = useState('');
+  const [copyNotice, setCopyNotice] = useState('');
   const [retry, setRetry] = useState(0);
   const [problem, setProblem] = useState('');
   const [saveError, setSaveError] = useState('');
@@ -48,6 +50,8 @@ function DraftEditor({ coachId, id, back }: { coachId: string; id: string; back:
     setBlocked(false);
     setSaved(false);
     setWeek(1);
+    setCopyTarget('');
+    setCopyNotice('');
     void getDraftSnapshot(supabase, coachId, id).then(value => {
       if (!current) return;
       setTitle(value.plan.title);
@@ -67,6 +71,15 @@ function DraftEditor({ coachId, id, back }: { coachId: string; id: string; back:
   const visibleWeeks = Math.max(Number.isInteger(weeks) && weeks >= 1 && weeks <= 52 ? weeks : snapshot?.plan.duration_weeks ?? 1,
     ...workouts.map(w => w.week_number));
   useEffect(() => setWeek(n => Math.min(n, visibleWeeks)), [visibleWeeks]);
+  const target = whole(copyTarget);
+  const canCopy = copyDraftWeek(workouts, weeks, week, target) !== null;
+  function copyWeek() {
+    if (busy || blocked || !canCopy) return;
+    setWorkouts(previous => copyDraftWeek(previous, weeks, week, target) ?? previous);
+    setCopyNotice('Copied week ' + week + ' to week ' + target + '. Save private draft to keep these changes.');
+    setCopyTarget('');
+    setWeek(target);
+  }
   const edits: DraftEdits = {title, duration_weeks: weeks, starts_on: date, support_days: whole(support), workouts};
   const dirty = !!snapshot && (title !== snapshot.plan.title || duration !== String(snapshot.plan.duration_weeks) ||
     date !== snapshot.plan.starts_on || support !== String(snapshot.plan.support_days) ||
@@ -132,6 +145,15 @@ function DraftEditor({ coachId, id, back }: { coachId: string; id: string; back:
         {workouts.some(w => w.week_number > weeks) ? <Text accessibilityRole="alert" style={styles.copy}>Remove workouts beyond the selected duration before saving, or restore the duration.</Text> : null}
         <ActionButton title="Previous week" secondary disabled={busy || week <= 1} onPress={() => setWeek(n => n-1)} />
         <ActionButton title="Next week" secondary disabled={busy || week >= visibleWeeks} onPress={() => setWeek(n => n+1)} />
+        <View style={styles.card}>
+          <Text style={styles.label}>Copy this week</Text>
+          <Text style={styles.copy}>Copy workouts to another empty week in this draft. Existing workouts are never replaced.</Text>
+          <TextInput accessibilityLabel="Copy to week number" value={copyTarget} onChangeText={v => {setCopyTarget(v); setCopyNotice('');}}
+            keyboardType="number-pad" maxLength={2} placeholder="Week number" placeholderTextColor={colors.muted} style={styles.input} editable={!busy && !blocked} />
+          {copyTarget && !canCopy ? <Text style={styles.copy}>Choose a different empty week within the plan. The source week must contain valid workouts.</Text> : null}
+          <ActionButton title="Copy to empty week" secondary disabled={busy || blocked || !canCopy} onPress={copyWeek} />
+          {copyNotice ? <Text accessibilityRole="alert" style={styles.copy}>{copyNotice}</Text> : null}
+        </View>
         {workoutDays.map((day, index) => <View key={day} style={styles.card}>
           <Text accessibilityRole="header" style={styles.label}>{day}</Text>
           {(['AM','PM'] as const).map(time => {
