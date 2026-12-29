@@ -958,9 +958,37 @@ const app = http.createServer(async(req,res)=>{
       await cp.getByRole("textbox",{name:"Monday AM workout title"}).fill("Easy run");
       await cp.getByRole("textbox",{name:"Monday AM workout instructions"}).fill("20 min");
       await cp.getByRole("textbox",{name:"Duration (weeks)"}).fill("2");
+      const jumpField=cp.getByRole("textbox",{name:"Jump to week number",exact:true});
+      const jumpButton=cp.getByRole("button",{name:"Go to week",exact:true});
+      for (const bad of ["0","5","xx","1"]) {
+        await jumpField.fill(bad);
+        assert.ok(await jumpButton.isDisabled());
+      }
+      await jumpField.fill("4");
+      await jumpButton.click();
+      await cp.getByRole("heading",{name:"Week 4 of 4"}).waitFor();
+      assert.equal(await cp.getByRole("textbox",{name:"Monday AM workout title"}).inputValue(),"Last week long run");
+      assert.ok(await cp.getByRole("button",{name:"Add Tuesday AM",exact:true}).isDisabled());
+      assert.equal(draftWrites,0);
+      await jumpField.fill("1");
+      await jumpButton.click();
+      await cp.getByRole("heading",{name:"Week 1 of 4"}).waitFor();
+      assert.equal(await cp.getByRole("textbox",{name:"Tuesday PM workout instructions"}).inputValue(),"5 x 800m");
+      assert.equal(await jumpField.inputValue(),"");
       await saveDraft.click();
       await cp.getByText(/Check the workouts, including any beyond/).waitFor();
       assert.equal(draftWrites,0);
+      await cp.getByRole("textbox",{name:"Duration (weeks)"}).fill("52");
+      await jumpField.fill("53");
+      assert.ok(await jumpButton.isDisabled());
+      await jumpField.fill("52");
+      await jumpButton.click();
+      await cp.getByRole("heading",{name:"Week 52 of 52"}).waitFor();
+      assert.ok(await cp.getByRole("button",{name:"Next week",exact:true}).isDisabled());
+      assert.equal(draftWrites,0);
+      await jumpField.fill("1");
+      await jumpButton.click();
+      await cp.getByRole("heading",{name:"Week 1 of 52"}).waitFor();
       await cp.getByRole("textbox",{name:"Duration (weeks)"}).fill("4");
       await cp.getByRole("button",{name:"Next week",exact:true}).click();
       await cp.getByRole("button",{name:"Previous week",exact:true}).click();

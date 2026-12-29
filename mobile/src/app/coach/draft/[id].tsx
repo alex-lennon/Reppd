@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ActionButton, AppScreen, Notice } from '@/components/common';
 import { copyDraftWeek, getDraftSnapshot, getDraftTemplateCopy, listDraftTemplates, templateCopyTitle, type DraftTemplate, type DraftTemplateCopy, saveDraftSnapshot, validateDraftEdits, type DraftEdits, type DraftSnapshot, type DraftWorkout } from '@/lib/coach-draft';
@@ -31,6 +31,7 @@ function DraftEditor({ coachId, id, back }: { coachId: string; id: string; back:
   const [support, setSupport] = useState('');
   const [workouts, setWorkouts] = useState<DraftWorkout[]>([]);
   const [week, setWeek] = useState(1);
+  const [jumpTarget, setJumpTarget] = useState('');
   const [copyTarget, setCopyTarget] = useState('');
   const [copyNotice, setCopyNotice] = useState('');
   const [templateList, setTemplateList] = useState<DraftTemplate[]>();
@@ -54,6 +55,7 @@ function DraftEditor({ coachId, id, back }: { coachId: string; id: string; back:
     setBlocked(false);
     setSaved(false);
     setWeek(1);
+    setJumpTarget('');
     setCopyTarget('');
     setCopyNotice('');
     setTemplatesOpen(false);
@@ -79,6 +81,16 @@ function DraftEditor({ coachId, id, back }: { coachId: string; id: string; back:
   const visibleWeeks = Math.max(Number.isInteger(weeks) && weeks >= 1 && weeks <= 52 ? weeks : snapshot?.plan.duration_weeks ?? 1,
     ...workouts.map(w => w.week_number));
   useEffect(() => setWeek(n => Math.min(n, visibleWeeks)), [visibleWeeks]);
+  const jump = whole(jumpTarget);
+  const canJump = Number.isInteger(jump) && jump >= 1 && jump <= visibleWeeks && jump !== week;
+  function jumpToWeek() {
+    if (busy || !canJump) return;
+    Keyboard.dismiss();
+    setWeek(jump);
+    setJumpTarget('');
+    setCopyTarget('');
+    setCopyNotice('');
+  }
   const target = whole(copyTarget);
   const canCopy = copyDraftWeek(workouts, weeks, week, target) !== null;
   function copyWeek() {
@@ -142,6 +154,7 @@ function DraftEditor({ coachId, id, back }: { coachId: string; id: string; back:
     setDuration(String(templateReview.template.duration_weeks));
     setWorkouts(templateReview.workouts);
     setWeek(1);
+    setJumpTarget('');
     setCopyTarget('');
     setCopyNotice('');
     setSaveError('');
@@ -208,10 +221,19 @@ function DraftEditor({ coachId, id, back }: { coachId: string; id: string; back:
               </>}
           </>}
         </View>
-        <Text accessibilityRole="header" style={styles.heading}>Week {week} of {visibleWeeks}</Text>
+        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.heading}>Week {week} of {visibleWeeks}</Text>
         {workouts.some(w => w.week_number > weeks) ? <Text accessibilityRole="alert" style={styles.copy}>Remove workouts beyond the selected duration before saving, or restore the duration.</Text> : null}
         <ActionButton title="Previous week" secondary disabled={busy || week <= 1} onPress={() => setWeek(n => n-1)} />
         <ActionButton title="Next week" secondary disabled={busy || week >= visibleWeeks} onPress={() => setWeek(n => n+1)} />
+        {visibleWeeks > 1 ? <View style={styles.card}>
+          <Text style={styles.label}>Jump to week</Text>
+          <TextInput accessibilityLabel="Jump to week number" accessibilityHint={'Enter a week from 1 to ' + visibleWeeks}
+            value={jumpTarget} onChangeText={setJumpTarget} keyboardType="number-pad" maxLength={2}
+            placeholder={'1–' + visibleWeeks} placeholderTextColor={colors.muted} style={styles.input} editable={!busy} />
+          {jumpTarget && (!Number.isInteger(jump) || jump < 1 || jump > visibleWeeks)
+            ? <Text accessibilityRole="alert" style={styles.copy}>Enter a week from 1 to {visibleWeeks}.</Text> : null}
+          <ActionButton title="Go to week" secondary disabled={busy || !canJump} onPress={jumpToWeek} />
+        </View> : null}
         <View style={styles.card}>
           <Text style={styles.label}>Copy this week</Text>
           <Text style={styles.copy}>Copy workouts to another empty week in this draft. Existing workouts are never replaced.</Text>
