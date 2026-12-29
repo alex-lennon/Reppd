@@ -30,6 +30,8 @@ const cards = [
 ];
 const workout = (id,week,title) => ({id:uuid(id),plan_id:plan.id,week_number:week,day_of_week:0,time_of_day:"AM",title,details:"Easy running, 20 min.",status:"planned",runner_note:"",actual_distance_km:8,actual_duration_minutes:35,actual_pace:"4:22/km",coach_reply:week===1?"Good progress.":""});
 let first, coachRows, coachPatches;
+const noteFields="id,coach_id,runner_id,status,coach_notes";
+let noteMode, notePatches=0, coachNote="Keep easy days easy.";
 let previewMode, previewSessionReads=0;
 const draftId=uuid(81), templateId=uuid(87);
 const draftSelect="id,coach_id,runner_id,status,title,duration_weeks,starts_on,support_days,draft_revision,draft_approval_started_at";
@@ -198,9 +200,38 @@ const app = http.createServer(async(req,res)=>{
         draftRows=fields.p_sessions.map((row,i)=>({...row,plan_id:draftId,id:uuid(100+i)}));
         return json(true);
       }
+      if(name==="save_training_plan_coach_note"){
+        assert.equal(mode,"coach");
+        assert.equal(req.method,"POST");
+        assert.equal(url.searchParams.size,0);
+        assert.equal(req.headers.authorization,"Bearer "+token);
+        let body=""; for await(const chunk of req) body+=chunk;
+        const fields=JSON.parse(body);
+        assert.deepEqual(Object.keys(fields).sort(),["p_plan_id","p_coach_id","p_runner_id","p_previous","p_note"].sort());
+        assert.equal(fields.p_plan_id,plan.id);
+        assert.equal(fields.p_coach_id,user.id);
+        assert.equal(fields.p_runner_id,athleteId);
+        notePatches++;
+        if(noteMode==="race") {coachNote="Changed between read and write."; return json(false);}
+        assert.equal(fields.p_previous,coachNote);
+        coachNote=fields.p_note;
+        return json(true);
+      }
       if(name==="training_plans"){
         if(mode==="coach") {
           assert.equal(url.searchParams.get("coach_id"),"eq."+user.id);
+          if(url.searchParams.get("select")===noteFields) {
+            const requested=url.searchParams.get("id");
+            const row=requested==="eq."+plan.id ? {...plan,coach_id:user.id,runner_id:athleteId,status:"active",coach_notes:coachNote}
+              : requested==="eq."+anotherPlan.id ? {...anotherPlan,coach_id:user.id,status:"active"} : null;
+            assert.ok(row);
+            assert.equal(url.searchParams.get("runner_id"),"eq."+row.runner_id);
+            assert.equal(url.searchParams.get("status"),"eq.active");
+            assert.equal(req.method,"GET");
+            if(noteMode==="wrong-owner") return json({...row,coach_id:athleteId,coach_notes:"Private wrong coach note"});
+            if(noteMode==="wrong-runner") return json({...row,runner_id:uuid(99),coach_notes:"Private wrong runner note"});
+            return json(row);
+          }
           if(url.searchParams.get("select")===templateSelect) {
             assert.equal(req.method,"GET");
             assert.equal(url.searchParams.get("status"),"eq.template");
@@ -783,7 +814,7 @@ const app = http.createServer(async(req,res)=>{
       failCoachLoad=true;
       const coach=await context(width);const cp=await coach.newPage();cp.setDefaultTimeout(9000);await cp.goto(origin+"/training-plans");
       cp.on("pageerror",e=>failures.push(e));
-      coachPatches=0;
+      coachPatches=0; notePatches=0; noteMode=undefined; coachNote="Keep easy days easy.";
       coachRows=[{...first,title:"Past checked run",coach_reply:"Nice work.",status:"completed"},{...second,title:"Unapproved private workout",status:"completed"},{...fourth,title:"Logged strides",status:"modified",runner_note:"Added one rep",actual_distance_km:0},{...fourth,id:uuid(75),title:"Unlogged session",runner_note:"",actual_distance_km:null,actual_duration_minutes:null,actual_pace:"",coach_reply:""},{...fourth,id:uuid(85),plan_id:anotherPlan.id,week_number:2,title:"Other runner intervals",status:"completed",coach_reply:""},{...fourth,id:uuid(86),plan_id:uuid(82),week_number:2,title:"Private other runner workout",status:"completed",coach_reply:""}];
       await cp.getByText("Coaching workspace unavailable",{exact:true}).waitFor();
       failCoachLoad=false;
@@ -836,8 +867,27 @@ const app = http.createServer(async(req,res)=>{
       await cp.getByText("Template saved run",{exact:true}).waitFor();
       await cp.getByText("Template · not shared",{exact:true}).waitFor();
       await cp.getByRole("button",{name:"Back from saved workouts",exact:true}).click();
+      noteMode="wrong-owner";
       await cp.getByRole("button",{name:/10K build.*View check-ins/}).click();
       await cp.getByText("Logged strides",{exact:true}).waitFor();
+      await cp.getByText("Could not load the latest coaching note.",{exact:true}).waitFor();
+      assert.equal(await cp.getByText("Private wrong coach note").count(),0);
+      noteMode="wrong-runner";
+      await Promise.all([
+        cp.waitForResponse(r=>new URL(r.url()).searchParams.get("select")===noteFields),
+        cp.getByRole("button",{name:"Retry coach note"}).click()
+      ]);
+      await cp.getByText("Could not load the latest coaching note.",{exact:true}).waitFor();
+      assert.equal(await cp.getByText("Private wrong runner note").count(),0);
+      noteMode=undefined;
+      await cp.getByRole("button",{name:"Retry coach note"}).click();
+      await cp.getByText("Keep easy days easy.",{exact:true}).waitFor();
+      await cp.getByRole("button",{name:"Edit coach note",exact:true}).click();
+      const noteDraft=cp.getByRole("textbox",{name:"General coach note",exact:true});
+      const saveNote=cp.getByRole("button",{name:"Save coach note",exact:true});
+      assert.ok(await saveNote.isDisabled());
+      await noteDraft.fill("Unsaved general note.");
+
       await cp.getByRole("button",{name:"Reply",exact:true}).click();
       await cp.getByRole("textbox",{name:"Reply to runner"}).fill("Unsaved while reviewing the schedule.");
       await cp.getByRole("button",{name:/Past replies/}).click();
@@ -846,6 +896,7 @@ const app = http.createServer(async(req,res)=>{
       await cp.getByText("Shared saved session",{exact:true}).waitFor();
       await cp.getByText("Shared with runner",{exact:true}).waitFor();
       assert.equal(await cp.getByRole("textbox",{name:"Reply to runner"}).count(),0);
+      assert.equal(await noteDraft.count(),0);
       assert.equal(await cp.getByText("Logged strides",{exact:true}).isVisible(),false);
       assert.equal(await cp.getByRole("button",{name:"Save reply",exact:true}).count(),0);
       await cp.getByRole("button",{name:"Next week",exact:true}).click();
@@ -859,6 +910,46 @@ const app = http.createServer(async(req,res)=>{
       assert.equal(await scheduleDraft.inputValue(),"Unsaved while reviewing the schedule.");
       await cp.getByText("Your reply: Nice work.",{exact:true}).waitFor();
       assert.equal(coachPatches,0);
+      assert.equal(await noteDraft.inputValue(),"Unsaved general note.");
+      assert.equal(notePatches,0);
+      // A server-side edit before saving must not be overwritten.
+      coachNote="Newer website note.";
+      await saveNote.click();
+      await cp.getByText(/Could not confirm the note was saved/).waitFor();
+      assert.equal(await noteDraft.inputValue(),"Unsaved general note.");
+      assert.equal(notePatches,0);
+      assert.ok(await saveNote.isDisabled());
+      await cp.getByRole("button",{name:"Reload latest coach note"}).click();
+      await cp.getByRole("button",{name:"Keep editing note"}).click();
+      assert.equal(await noteDraft.inputValue(),"Unsaved general note.");
+      await cp.getByRole("button",{name:"Reload latest coach note"}).click();
+      await cp.getByRole("button",{name:"Discard note and reload"}).click();
+      await cp.getByText("Newer website note.",{exact:true}).waitFor();
+      await cp.getByRole("button",{name:"Edit coach note",exact:true}).click();
+      await noteDraft.fill("Race-safe local edit.");
+      noteMode="race";
+      await saveNote.click();
+      await cp.getByText(/Could not confirm the note was saved/).waitFor();
+      assert.equal(notePatches,1);
+      assert.equal(coachNote,"Changed between read and write.");
+      assert.equal(await noteDraft.inputValue(),"Race-safe local edit.");
+      noteMode=undefined;
+      await cp.getByRole("button",{name:"Reload latest coach note"}).click();
+      await cp.getByRole("button",{name:"Discard note and reload"}).click();
+      await cp.getByText("Changed between read and write.",{exact:true}).waitFor();
+      await cp.getByRole("button",{name:"Edit coach note",exact:true}).click();
+      await noteDraft.fill("  Recover between sessions.  ");
+      await saveNote.click();
+      await cp.getByText("Coach note saved.",{exact:true}).waitFor();
+      assert.equal(coachNote,"Recover between sessions.");
+      assert.equal(notePatches,2);
+      await cp.getByRole("button",{name:"Edit coach note",exact:true}).click();
+      await noteDraft.fill("");
+      await saveNote.click();
+      await cp.getByText("Coach note removed.",{exact:true}).waitFor();
+      assert.equal(coachNote,"");
+      assert.equal(notePatches,3);
+      console.log(`PASS ${width}px: general coach note, exact ownership, preserved unsaved text, stale and racing edits, confirmed save and removal`);
       await cp.getByRole("button",{name:"Cancel",exact:true}).click();
       await cp.getByRole("button",{name:"Back to coaching workspace",exact:true}).click();
       console.log(`PASS ${width}px: own draft/template and active saved weeks, absent approval, ownership mismatch, retry, exact draft handoff and preserved reply draft; no writes`);

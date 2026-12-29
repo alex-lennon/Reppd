@@ -95,6 +95,54 @@ export async function saveCoachWorkoutReply(coachId: string, plan: CoachPlan, wo
   return { ...matching, coach_reply: reply };
 }
 
+type CoachNoteRow = Pick<CoachPlan, 'id' | 'coach_id' | 'runner_id' | 'status' | 'coach_notes'>;
+const noteFields = 'id,coach_id,runner_id,status,coach_notes';
+const noteUnavailable = 'Could not verify this active plan.';
+const noteConflict = 'Could not confirm the note was saved. Your draft is still here. Reload the latest note before saving again.';
+
+async function verifyNoteCoach(coachId: string) {
+  if (!bookingIdPattern.test(coachId)) throw new Error(noteUnavailable);
+  const auth = await supabase.auth.getUser();
+  if (auth.error || auth.data.user?.id !== coachId) throw new Error(noteUnavailable);
+  const member = await supabase.from('members').select('id,role').eq('id', coachId).maybeSingle<{id:string; role:string}>();
+  if (member.error || member.data?.id !== coachId || member.data.role !== 'athlete')
+    throw new Error(noteUnavailable);
+}
+
+function validNote(row: CoachNoteRow | null, plan: CoachPlan, coachId: string): row is CoachNoteRow {
+  return !!row && row.id === plan.id && row.coach_id === coachId && row.runner_id === plan.runner_id &&
+    row.status === 'active' && typeof row.coach_notes === 'string' && row.coach_notes.length <= 2000;
+}
+
+export async function getCoachNote(coachId: string, plan: CoachPlan): Promise<string> {
+  if (plan.coach_id !== coachId || plan.status !== 'active' || !bookingIdPattern.test(plan.id) ||
+    !plan.runner_id || !bookingIdPattern.test(plan.runner_id)) throw new Error(noteUnavailable);
+  await verifyNoteCoach(coachId);
+  const {data,error} = await supabase.from('training_plans').select(noteFields)
+    .eq('id',plan.id).eq('coach_id',coachId).eq('runner_id',plan.runner_id).eq('status','active')
+    .maybeSingle<CoachNoteRow>();
+  if (error || !validNote(data,plan,coachId)) throw new Error(noteUnavailable);
+  await verifyNoteCoach(coachId);
+  return data.coach_notes;
+}
+
+export async function saveCoachNote(coachId: string, plan: CoachPlan, previous: string, text: string): Promise<string> {
+  const note = text.trim();
+  if (note.length > 2000) throw new Error('Keep your note to 2,000 characters or fewer.');
+  if (previous === note) return previous;
+  // Recheck the plan, role and previous value. The conditional PATCH also
+  // guards an intervening edit after that read; never change another field.
+  if (await getCoachNote(coachId,plan) !== previous) throw new Error(noteConflict);
+  // The previous note may contain private information. Pass both notes
+  // in the RPC request body, not as a URL query filter.
+  const {data,error} = await supabase.rpc('save_training_plan_coach_note', {
+    p_plan_id: plan.id, p_coach_id: coachId, p_runner_id: plan.runner_id,
+    p_previous: previous, p_note: note,
+  });
+  if (error || data !== true || await getCoachNote(coachId,plan) !== note) throw new Error(noteConflict);
+  return note;
+}
+
 type CoachWeekPlan = Pick<CoachPlan, 'id' | 'coach_id' | 'status' | 'duration_weeks' | 'title'>;
 type ScheduledWorkout = Pick<Workout, 'id' | 'plan_id' | 'week_number' | 'day_of_week' | 'time_of_day' | 'title' | 'details'>;
 export type CoachWeek = { plan: CoachWeekPlan; week: number; shared: boolean; workouts: ScheduledWorkout[] };
