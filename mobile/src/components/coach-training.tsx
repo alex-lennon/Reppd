@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ActionButton, Notice } from '@/components/common';
 import { CoachWeekView } from '@/components/coach-week-view';
-import { getCoachCheckIns, getCoachInbox, getCoachTraining, saveCoachWorkoutReply, type CoachPlan, type CoachRequest, type CoachInboxSection } from '@/lib/coach-training';
+import { getCoachCheckIns, getCoachInbox, getCoachTraining, nativeCoachNotes, getCoachNote, saveCoachNote, saveCoachWorkoutReply, type CoachPlan, type CoachRequest, type CoachInboxSection } from '@/lib/coach-training';
 import type { Workout } from '@/lib/training';
 import { openReppdPath } from '@/lib/web';
 import { bookingIdPattern } from '@/lib/bookings';
@@ -54,6 +54,73 @@ function CoachWorkout({ workout, save }: { workout: Workout; save: (text: string
       setError('');
       setEditing(true);
     }} />}
+  </View>;
+}
+
+function GeneralCoachNote({plan, coachId}: {plan: CoachPlan; coachId: string}) {
+  const [note, setNote] = useState<string>();
+  const [draft, setDraft] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const [confirmReload, setConfirmReload] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [retry, setRetry] = useState(0);
+  const saving = useRef(false);
+  useEffect(() => {
+    let current = true;
+    setNote(undefined);
+    setError('');
+    setMessage('');
+    setBlocked(false);
+    setEditing(false);
+    setConfirmReload(false);
+    void getCoachNote(coachId,plan).then(value => {
+      if (current) {setNote(value); setDraft(value);}
+    }).catch(() => {
+      if (current) setError('Could not load the latest coaching note.');
+    });
+    return () => {current = false;};
+  }, [coachId,plan,retry]);
+  async function save() {
+    if (saving.current || blocked || note === undefined || draft.trim() === note) return;
+    saving.current = true;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const result = await saveCoachNote(coachId,plan,note,draft);
+      setNote(result); setDraft(result); setEditing(false);
+      setMessage(result ? 'Coach note saved.' : 'Coach note removed.');
+    } catch {
+      setBlocked(true);
+      setError('Could not confirm the note was saved. Your draft is still here. Reload the latest note before saving again.');
+    } finally {saving.current = false; setBusy(false);}
+  }
+  return <View style={styles.card}>
+    <Text accessibilityRole="header" style={styles.title}>General coach note</Text>
+    <Text style={styles.copy}>The runner can read this note on their active plan. Saving does not email them.</Text>
+    {note === undefined ? (error ? <>
+      <Text accessibilityRole="alert" style={styles.copy}>{error}</Text>
+      <ActionButton title="Retry coach note" secondary onPress={() => setRetry(n => n+1)} />
+    </> : <ActivityIndicator accessibilityLabel="Loading coach note" color={colors.ink} />) : editing ? <>
+      <TextInput accessibilityLabel="General coach note" multiline maxLength={2000} textAlignVertical="top" style={styles.input}
+        value={draft} onChangeText={setDraft} editable={!busy} />
+      {note ? <Text style={styles.copy}>Clear the text and save to remove the note.</Text> : null}
+      {error ? <Text accessibilityRole="alert" style={styles.copy}>{error}</Text> : null}
+      <ActionButton title="Save coach note" busy={busy} disabled={blocked || draft.trim() === note} onPress={() => void save()} />
+      {blocked ? <>
+        <ActionButton title="Reload latest coach note" secondary disabled={busy} onPress={() => setConfirmReload(true)} />
+        {confirmReload ? <Notice title="Discard unsaved note?" body="Reloading replaces your local text with the latest saved note."
+          action={<>
+            <ActionButton title="Keep editing note" secondary onPress={() => setConfirmReload(false)} />
+            <ActionButton title="Discard note and reload" onPress={() => setRetry(n => n+1)} />
+          </>} /> : null}
+      </> : <ActionButton title="Cancel note edit" secondary disabled={busy} onPress={() => {setDraft(note); setEditing(false); setError('');}} />}
+    </> : <>
+      <Text style={styles.copy}>{note || 'No general note yet.'}</Text>
+      {message ? <Text accessibilityLiveRegion="polite" style={styles.copy}>{message}</Text> : null}
+      <ActionButton title={note ? 'Edit coach note' : 'Add coach note'} secondary onPress={() => {setDraft(note); setMessage(''); setEditing(true);}} />
+    </>}
   </View>;
 }
 
@@ -205,6 +272,7 @@ export function CoachTraining({ userId }: { userId: string }) {
       <ActionButton title="Back to coaching workspace" secondary onPress={() => setSelected(undefined)} />
       <Text accessibilityRole="header" style={styles.heading}>{plan.title}</Text>
       <ActionButton title="View saved workouts" secondary onPress={() => setSchedule(plan.id)} />
+      {nativeCoachNotes && plan.status === 'active' && plan.runner_id ? <GeneralCoachNote key={userId + ':' + plan.id} plan={plan} coachId={userId} /> : null}
       <CoachCheckIns key={userId + ':' + plan.id} plan={plan} coachId={userId} open={open} />
       <ActionButton title="Manage this plan on website" secondary onPress={() => open(`${workspace}#plan-${encodeURIComponent(plan.id)}`)} />
     </View> : showingSchedule ? null : inbox && phase === 'ready' && data ? <>

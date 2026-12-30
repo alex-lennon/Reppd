@@ -44,6 +44,9 @@ function checkIosPreviewEnvironment(env, verified) {
   if (!['false', undefined].includes(env.EXPO_PUBLIC_REPPD_NATIVE_OWNER_COMMISSION)) {
     blockers.push('Keep EXPO_PUBLIC_REPPD_NATIVE_OWNER_COMMISSION off for this preview.');
   }
+  if (!['false', undefined].includes(env.EXPO_PUBLIC_REPPD_NATIVE_COACH_NOTES)) {
+    blockers.push('Keep EXPO_PUBLIC_REPPD_NATIVE_COACH_NOTES off for this preview.');
+  }
   return blockers;
 }
 
@@ -51,7 +54,14 @@ if (require.main === module) {
   const env = process.env;
   const [first, previewSupabase, productionSupabase] = process.argv.slice(2);
   const isHook = first === '--eas-hook';
-  if (isHook && env.EAS_BUILD_PROFILE !== 'testflight') process.exit(0);
+  if (isHook && env.EAS_BUILD_PROFILE !== 'testflight') {
+    // The note RPC is not deployed or approved for any store build.
+    if (env.EAS_BUILD_PROFILE === 'production' && !['false', undefined].includes(env.EXPO_PUBLIC_REPPD_NATIVE_COACH_NOTES)) {
+      console.error('Not ready: Keep EXPO_PUBLIC_REPPD_NATIVE_COACH_NOTES off for production.');
+      process.exit(1);
+    }
+    process.exit(0);
+  }
   const verified = isHook ? {
     previewSite: env.REPPD_VERIFIED_PREVIEW_SITE_ORIGIN,
     previewSupabase: env.REPPD_VERIFIED_PREVIEW_SUPABASE_ORIGIN,

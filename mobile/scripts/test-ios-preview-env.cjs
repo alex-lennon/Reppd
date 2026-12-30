@@ -16,11 +16,12 @@ const sample = {
   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture',
   EXPO_PUBLIC_REPPD_NATIVE_TRAINING_REQUESTS: 'false',
   EXPO_PUBLIC_REPPD_NATIVE_OWNER_COMMISSION: 'false',
+  EXPO_PUBLIC_REPPD_NATIVE_COACH_NOTES: 'false',
 };
 
 test('allows explicit verified sandbox settings, with the unreleased feature off', () => {
   assert.deepEqual(check(sample, verified), []);
-  assert.deepEqual(check({ ...sample, EXPO_PUBLIC_REPPD_NATIVE_TRAINING_REQUESTS: undefined, EXPO_PUBLIC_REPPD_NATIVE_OWNER_COMMISSION: undefined }, verified), []);
+  assert.deepEqual(check({ ...sample, EXPO_PUBLIC_REPPD_NATIVE_TRAINING_REQUESTS: undefined, EXPO_PUBLIC_REPPD_NATIVE_OWNER_COMMISSION: undefined, EXPO_PUBLIC_REPPD_NATIVE_COACH_NOTES: undefined }, verified), []);
 });
 
 test('blocks missing configuration and refuses the implicit production website fallback', () => {
@@ -45,11 +46,12 @@ test('blocks elevated keys and flag-on config without printing supplied values',
   const badValue = 'sb_secret_fixture_never_print';
   const result = spawnSync(process.execPath, [
     path.join(__dirname, 'check-ios-preview-env.cjs'), ...Object.values(verified),
-  ], { encoding: 'utf8', env: { ...sample, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: badValue, EXPO_PUBLIC_REPPD_NATIVE_TRAINING_REQUESTS: 'true', EXPO_PUBLIC_REPPD_NATIVE_OWNER_COMMISSION: 'true' } });
+  ], { encoding: 'utf8', env: { ...sample, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: badValue, EXPO_PUBLIC_REPPD_NATIVE_TRAINING_REQUESTS: 'true', EXPO_PUBLIC_REPPD_NATIVE_OWNER_COMMISSION: 'true', EXPO_PUBLIC_REPPD_NATIVE_COACH_NOTES: 'true' } });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /publishable key/);
   assert.match(result.stderr, /TRAINING_REQUESTS off/);
   assert.match(result.stderr, /OWNER_COMMISSION off/);
+  assert.match(result.stderr, /COACH_NOTES off/);
   assert.doesNotMatch(result.stderr + result.stdout, /fixture_never_print/);
 });
 
@@ -71,6 +73,8 @@ test('TestFlight worker guard refuses absent, mismatched or production configura
     { ...worker, EXPO_PUBLIC_SUPABASE_URL: verified.productionSupabase },
     { ...worker, EXPO_PUBLIC_REPPD_NATIVE_TRAINING_REQUESTS: 'true' },
     { ...worker, EXPO_PUBLIC_REPPD_NATIVE_OWNER_COMMISSION: 'true' },
+    { ...worker, EXPO_PUBLIC_REPPD_NATIVE_COACH_NOTES: 'true' },
+    { ...worker, EXPO_PUBLIC_REPPD_NATIVE_COACH_NOTES: 'TRUE' },
   ]) {
     assert.equal(runHook(env).status, 1);
   }
@@ -83,4 +87,13 @@ test('worker guard allows configured TestFlight, and does not change other profi
     assert.equal(result.status, 0);
     assert.equal(result.stdout + result.stderr, '');
   }
+});
+
+test('production worker refuses unapproved coach note feature', () => {
+  for (const value of ['true', 'TRUE', '1', '']) {
+    const result = runHook({ EAS_BUILD_PROFILE: 'production', EXPO_PUBLIC_REPPD_NATIVE_COACH_NOTES: value });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /COACH_NOTES off/);
+  }
+  assert.equal(runHook({ EAS_BUILD_PROFILE: 'production', EXPO_PUBLIC_REPPD_NATIVE_COACH_NOTES: 'false' }).status, 0);
 });
