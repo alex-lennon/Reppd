@@ -11,12 +11,21 @@ const root = path.resolve(process.argv[2]);
 const origin = "http://127.0.0.1:4761";
 const backendOrigin = "http://127.0.0.1:4790";
 const backendDir = process.env.REPPD_TRAINING_REQUESTS_BACKEND;
+const requestDraftDir = process.env.REPPD_REQUEST_DRAFT_BACKEND;
+const requestDraftOnly=process.env.REPPD_TEST_REQUEST_DRAFT_ONLY==="true";
+assert(!requestDraftOnly || requestDraftDir,"A local request-draft API is required for focused QA");
+assert(!(backendDir && requestDraftDir),'Use one backend fixture per run');
+const draftApiPath="/api/mobile/coach/request-draft";
+let requestDraftEntries, requestDraftMode, requestDraftWrites=0, requestDraftCalls=0;
 let backend, trainingRow, trainingCalls = 0, unavailable = false, lostRequest = false, offerPrice = 5000;
 const apiPath = "/api/mobile/training-requests";
 const uuid = i => `00000000-0000-4000-8000-${String(i).padStart(12,"0")}`;
 const user = { id:uuid(1), email:"runner@example.invalid", aud:"authenticated", role:"authenticated" };
 const plan={id:uuid(20), title:"10K build", duration_weeks:4, coach_notes:"Keep easy days easy."};
 const anotherPlan={...plan,id:uuid(83),title:"Another runner block",runner_id:uuid(84),request_id:uuid(33)};
+function resetRequestDraftEntries(){
+  requestDraftEntries=Object.fromEntries([[32,2,"First accepted request",4],[33,84,"Second accepted request",null],[34,134,"Third accepted request",6]].map(([n,runner,offer,weeks])=>[n,{id:uuid(n),athlete_id:user.id,runner_id:uuid(runner),runner_name:"Fixture Runner "+n,offer_name:offer,duration_weeks:weeks,status:"accepted",plan:n===34?null:{id:n===32?plan.id:anotherPlan.id,coach_id:user.id,runner_id:uuid(runner),request_id:uuid(n),status:n===32?"active":"draft",draft_approval_started_at:n===32?null:"2027-01-01T00:00:00Z"}}]));
+}
 const date = min => new Date(Date.now()+min*60_000).toISOString();
 const baseCall = {title:"Race planning",athlete_id:uuid(2),runner_id:user.id,athlete_name:"Fixture Athlete",runner_name:"Fixture Runner",status:"confirmed",payment_status:"paid",price_pence:3500};
 const cards = [
@@ -93,6 +102,19 @@ const app = http.createServer(async(req,res)=>{
       return json({user,access_token:token,refresh_token:"fixture",token_type:"bearer",expires_in:3600});
     }
     if(url.pathname.startsWith("/auth/")) return json(user);
+    if (url.pathname === draftApiPath) {
+      assert.ok(requestDraftDir,"unexpected request-draft call with flag off");
+      assert.equal(req.method,"POST");
+      assert.equal(req.headers.authorization,"Bearer "+token);
+      assert.equal(url.searchParams.size,0);
+      requestDraftCalls++;
+      let body="";for await(const chunk of req) body+=chunk;
+      const response=await fetch(backendOrigin+draftApiPath,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body});
+      const value=await response.json();
+      if(requestDraftMode==="lose-create" && JSON.parse(body).action==="create" && response.ok) return json({},503);
+      if(requestDraftMode==="mismatch" && response.ok) return json({...value,request:{...value.request,runnerId:uuid(99)}});
+      return json(value,response.status);
+    }
     if (url.pathname === apiPath) {
       assert.ok(backendDir, "unexpected request in default-off test");
       assert.equal(req.method, "POST");
@@ -137,6 +159,12 @@ const app = http.createServer(async(req,res)=>{
         return json(null);
       }
       if(name==="members") {
+        if(requestDraftDir && req.headers.authorization==="Bearer fixture-server") {
+          assert.equal(url.searchParams.get("select"),"id,role");
+          const id=url.searchParams.get("id").slice(3);
+          assert.ok([uuid(2),uuid(84),uuid(34+100)].includes(id));
+          return json([{id,role:"runner"}]);
+        }
         assert.equal(url.searchParams.get("id"),"eq."+user.id);
         if (accountMemberMode === "unavailable") return json({message:"Fixture profile unavailable"},400);
         if (accountMemberMode === "wrong-account") return json({id:uuid(99),role:"athlete",full_name:"Unrelated private name"});
@@ -219,7 +247,27 @@ const app = http.createServer(async(req,res)=>{
         coachNote=fields.p_note;
         return json(true);
       }
+      if(name==="save_training_plan_from_request"){
+        assert.ok(requestDraftDir);assert.equal(req.method,"POST");
+        assert.equal(req.headers.authorization,"Bearer "+token);
+        assert.equal(url.searchParams.size,0);
+        let body=""; for await(const chunk of req)body+=chunk;
+        const fields=JSON.parse(body);
+        assert.deepEqual(fields,{p_request_id:uuid(34),p_title:"New private fixture draft",p_weeks:6,p_starts_on:"2027-01-04",p_support_days:28,p_sessions:[]});
+        requestDraftWrites++;
+        assert(!requestDraftEntries[34].plan);
+        requestDraftEntries[34].plan={id:draftId,coach_id:user.id,runner_id:uuid(134),request_id:uuid(34),status:"draft",draft_approval_started_at:null};
+        draftData={...draftData,runner_id:uuid(134),title:fields.p_title,duration_weeks:fields.p_weeks,starts_on:fields.p_starts_on,support_days:fields.p_support_days,draft_revision:0};
+        draftRows=[];
+        return json(draftId);
+      }
       if(name==="training_plans"){
+        if(requestDraftDir && url.searchParams.get("select")==="id,coach_id,runner_id,request_id,status,draft_approval_started_at"){
+          assert.equal(url.searchParams.get("coach_id"),"eq."+user.id);
+          const entry=Object.values(requestDraftEntries).find(x=>"eq."+x.id===url.searchParams.get("request_id"));
+          assert.ok(entry);assert.equal(url.searchParams.get("runner_id"),"eq."+entry.runner_id);
+          return json(entry.plan?[entry.plan]:[]);
+        }
         if(mode==="coach") {
           assert.equal(url.searchParams.get("coach_id"),"eq."+user.id);
           if(url.searchParams.get("select")===noteFields) {
@@ -297,6 +345,17 @@ const app = http.createServer(async(req,res)=>{
         }
         if(mode==="coach") {
           assert.equal(url.searchParams.get("athlete_id"),"eq."+user.id);
+          if(requestDraftDir && url.searchParams.has("id")){
+            assert.equal(url.searchParams.get("select"),"id,athlete_id,runner_id,status,offer_name,duration_weeks");
+            assert.equal(url.searchParams.get("status"),"eq.accepted");
+            const entry=Object.values(requestDraftEntries).find(x=>"eq."+x.id===url.searchParams.get("id"));
+            assert.ok(entry);
+            const {plan,...row}=entry;
+            return json([{...row,status:requestDraftMode==="stale"?"pending":"accepted"}]);
+          }
+          if(requestDraftDir){
+            return json([{id:uuid(30),athlete_id:user.id,runner_name:"Fixture Runner",offer_name:"Autumn training",runner_note:"Help with easy runs.",duration_weeks:4,status:"pending"},{id:uuid(31),athlete_id:athleteId,offer_name:"Private other request",status:"accepted"},...Object.values(requestDraftEntries).map(({plan,...row})=>row)]);
+          }
           return json([{id:uuid(30),athlete_id:user.id,runner_name:"Fixture Runner",offer_name:"Autumn training",runner_note:"Help with easy runs.",duration_weeks:4,status:"pending"},{id:uuid(31),athlete_id:athleteId,offer_name:"Private other request",status:"accepted"},{id:uuid(32),athlete_id:user.id,runner_name:"Fixture Runner",offer_name:"First accepted request",status:"accepted"},{id:uuid(33),athlete_id:user.id,runner_name:"Other fixture runner",offer_name:"Second accepted request",status:"accepted"}]);
         }
         if (url.searchParams.has("offer_key")) return json(trainingRow?.status === "pending" ? {id:trainingRow.id} : null);
@@ -419,12 +478,13 @@ const app = http.createServer(async(req,res)=>{
   } catch(err) { failures.push(err); res.writeHead(400);res.end("Fixture assertion failed."); }
 });
 (async()=>{
+  if(requestDraftDir)resetRequestDraftEntries();
   await new Promise(resolve=>app.listen(4761,"127.0.0.1",resolve));
-  if (backendDir) {
+  if (backendDir || requestDraftDir) {
     backend = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "4790"], {
-      cwd: backendDir,
+      cwd: backendDir || requestDraftDir,
       env: {...process.env, REPPD_ACCOUNTS_ENABLED:"true", NEXT_PUBLIC_SUPABASE_URL:origin, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"fake-publishable",
-        SUPABASE_SECRET_KEY:"fixture-server", REPPD_MOBILE_TRAINING_REQUESTS:"true", NEXT_TELEMETRY_DISABLED:"1"},
+        SUPABASE_SECRET_KEY:"fixture-server", REPPD_MOBILE_TRAINING_REQUESTS:backendDir?"true":"false", REPPD_NATIVE_REQUEST_DRAFT_ENABLED:requestDraftDir?"true":"false", NEXT_TELEMETRY_DISABLED:"1"},
       stdio: "inherit",
     });
     for (let i = 0; i < 30; i++) {
@@ -521,6 +581,7 @@ const app = http.createServer(async(req,res)=>{
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   }
   try {
+    if (!requestDraftOnly) {
     for(const width of [320,390]){
       first=workout(61,1,"Easy run");
       patches=0;failFirstSave=true;mode="runner";
@@ -769,8 +830,10 @@ const app = http.createServer(async(req,res)=>{
     await ep.getByText("No upcoming calls",{exact:true}).waitFor();
     await ep.getByRole("tab",{name:/Training Plans/}).click();
     await ep.getByText("No training plan yet",{exact:true}).waitFor();await empty.close();
+    }
     mode="coach";
     for (const width of [320,390]) {
+      if(!requestDraftOnly){
       const bookingsCtx=await context(width);
       const bp=await bookingsCtx.newPage();
       bp.setDefaultTimeout(7500);
@@ -814,7 +877,12 @@ const app = http.createServer(async(req,res)=>{
         await bookingsCtx.close();
       }
       console.log(`PASS ${width}px: slow hosted bookings never replace runner bookings; hosted retry restores the right list`);
+      }
       failCoachLoad=true;
+      if(requestDraftDir) {
+        requestDraftCalls=0;requestDraftWrites=0;requestDraftMode=undefined;
+        resetRequestDraftEntries();
+      }
       const coach=await context(width);const cp=await coach.newPage();cp.setDefaultTimeout(9000);await cp.goto(origin+"/training-plans");
       cp.on("pageerror",e=>failures.push(e));
       coachPatches=0; notePatches=0; noteMode=undefined; coachNote="Keep easy days easy.";
@@ -830,7 +898,7 @@ const app = http.createServer(async(req,res)=>{
       await requestPopup.waitForURL(origin+"/dashboard/athlete/plans#training-requests");await requestPopup.close();
       const requestButton = title => cp.getByText(title,{exact:true}).locator("..").getByRole("button",{name:"Open accepted request on website"});
       assert.equal(await requestButton("Autumn training").count(),0);
-      assert.equal(await cp.getByRole("button",{name:"Open accepted request on website"}).count(),2);
+      assert.equal(await cp.getByRole("button",{name:"Open accepted request on website"}).count(),requestDraftDir?3:2);
       for (const [title, id] of [["First accepted request",32],["Second accepted request",33]]) {
         const [popup] = await Promise.all([cp.waitForEvent("popup"),requestButton(title).click()]);
         await popup.waitForURL(origin+"/dashboard/athlete/plans?request="+uuid(id)+"#plan-builder");
@@ -840,6 +908,57 @@ const app = http.createServer(async(req,res)=>{
       await draftPopup.waitForURL(origin+"/dashboard/athlete/plans?draft="+uuid(81)+"#plan-builder");
       await draftPopup.close();
       console.log(`PASS ${width}px: exact accepted request and draft website handoffs`);
+      if(requestDraftDir){
+        assert.equal(requestDraftCalls,0);
+        const card=title=>cp.getByText(title,{exact:true}).locator("..");
+        const review=title=>card(title).getByRole("button",{name:"Review request in app"});
+        assert.equal(await review("Autumn training").count(),0);
+        for(const title of ["First accepted request","Second accepted request"]){
+          await review(title).click();
+          await card(title).getByRole("button",{name:"Open linked plan on website"}).waitFor();
+          assert.equal(await card(title).getByRole("button",{name:"Create private draft"}).count(),0);
+          await card(title).getByRole("button",{name:"Close request review"}).click();
+        }
+        const third=card("Third accepted request");
+        requestDraftMode="mismatch";await review("Third accepted request").click();
+        await third.getByText(/Could not verify this request/).waitFor();
+        const create=third.getByRole("button",{name:"Create private draft"});
+        assert.equal(await create.isEnabled(),false);
+        requestDraftMode=undefined;await third.getByRole("button",{name:"Check latest request"}).click();
+        await create.waitFor();
+        const title=third.getByRole("textbox",{name:"Request draft name"});
+        const date=third.getByRole("textbox",{name:"Request draft start date"});
+        assert.equal(await title.inputValue(),"Third accepted request");
+        assert.equal(await cp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+        assert.equal(await third.getByRole("textbox",{name:"Request draft duration"}).inputValue(),"6");
+        await title.fill("New private fixture draft");
+        await date.fill("2027-01-05");assert.equal(await create.isEnabled(),false);
+        await date.fill("2027-01-04");assert.equal(await create.isEnabled(),true);
+        assert.equal(requestDraftWrites,0);
+        requestDraftMode="stale";await create.click();
+        await third.getByText(/Your entries are still here/).waitFor();
+        assert.equal(await title.inputValue(),"New private fixture draft");
+        assert.equal(await create.isEnabled(),false);assert.equal(requestDraftWrites,0);
+        requestDraftMode=undefined;await third.getByRole("button",{name:"Check latest request"}).click();
+        await create.waitFor();await cp.waitForFunction(()=>Array.from(document.querySelectorAll('[role=button]')).some(x=>x.textContent.trim().toLowerCase()==="create private draft"&&x.getAttribute("aria-disabled")!=="true"));
+        requestDraftMode="lose-create";await create.click();
+        await third.getByText(/Your entries are still here/).waitFor();
+        assert.equal(requestDraftWrites,1);assert.equal(await create.isEnabled(),false);
+        requestDraftMode=undefined;await third.getByRole("button",{name:"Check latest request"}).click();
+        await third.getByRole("button",{name:"Open linked draft in app"}).click();
+        await cp.waitForURL("**/coach/draft/"+draftId);
+        await cp.getByRole("textbox",{name:"Plan name"}).waitFor();
+        assert.equal(await cp.getByRole("textbox",{name:"Plan name"}).inputValue(),"New private fixture draft");
+        assert.equal(requestDraftWrites,1);
+        resetDraftFixture();
+        await cp.goto(origin+"/training-plans");
+        await cp.getByText("Coaching workspace",{exact:true}).waitFor();
+        console.log(`PASS ${width}px: exact accepted request prep, stale/lost response reconciliation and native draft entry through local API`);
+      }else{
+        assert.equal(await cp.getByRole("button",{name:"Review request in app"}).count(),0);
+        assert.equal(requestDraftCalls,0);
+      }
+      if(requestDraftOnly){await coach.close();continue;}
       await cp.getByRole("button",{name:"View saved workouts: Next block draft",exact:true}).click();
       await cp.getByText("Draft saved intervals",{exact:true}).waitFor();
       await cp.getByText("Draft · not shared",{exact:true}).waitFor();
@@ -1235,6 +1354,7 @@ const app = http.createServer(async(req,res)=>{
       console.log(`PASS ${width}px: native draft validation, revision conflict, explicit recovery, successful exact save preserving later workouts, and unsafe snapshots rejected before editing`);
       console.log(`PASS ${width}px: native coach workspace, recovery, approved check-ins, reply create/edit/remove/retry and concurrent edit protection`);
     }
+    if(requestDraftOnly){assert.deepEqual(failures,[]);return;}
     const guest=await context(390,false);const gp=await guest.newPage();await gp.goto(origin+"/calls");
     await gp.getByText("Sign in to view your calls",{exact:true}).waitFor();
     await gp.getByRole("tab",{name:/Training Plans/}).click();

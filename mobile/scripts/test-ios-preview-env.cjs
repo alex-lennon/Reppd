@@ -97,3 +97,14 @@ test('production worker refuses unapproved coach note feature', () => {
   }
   assert.equal(runHook({ EAS_BUILD_PROFILE: 'production', EXPO_PUBLIC_REPPD_NATIVE_COACH_NOTES: 'false' }).status, 0);
 });
+
+test('store and TestFlight reject the unreleased request-draft feature', () => {
+  for (const value of ['true', 'TRUE', '1', '']) {
+    for (const profile of ['testflight','production']) {
+      const result = runHook({...worker,EAS_BUILD_PROFILE: profile, EXPO_PUBLIC_REPPD_NATIVE_REQUEST_DRAFT:value});
+      assert.equal(result.status,1);
+      assert.match(result.stderr,/NATIVE_REQUEST_DRAFT off/);
+    }
+  }
+  assert.equal(runHook({...worker,EXPO_PUBLIC_REPPD_NATIVE_REQUEST_DRAFT:'false'}).status,0);
+});

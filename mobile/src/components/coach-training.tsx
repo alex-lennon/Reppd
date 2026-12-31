@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ActionButton, Notice } from '@/components/common';
+import { CoachRequestDraft } from '@/components/coach-request-draft';
+import { nativeRequestDraft, validRequest } from '@/lib/coach-request-draft';
 import { CoachWeekView } from '@/components/coach-week-view';
 import { getCoachCheckIns, getCoachInbox, getCoachTraining, nativeCoachNotes, getCoachNote, saveCoachNote, saveCoachWorkoutReply, type CoachPlan, type CoachRequest, type CoachInboxSection } from '@/lib/coach-training';
 import type { Workout } from '@/lib/training';
@@ -292,6 +294,12 @@ export function CoachTraining({ userId }: { userId: string }) {
             <Text style={styles.title}>{request.offer_name}</Text>
             <Text style={styles.copy}>{request.runner_name} · {status[request.status]}{request.duration_weeks ? ` · ${request.duration_weeks} weeks` : ''}</Text>
             {request.runner_note ? <Text style={styles.copy}>{request.runner_note}</Text> : null}
+            {nativeRequestDraft && request.status === 'accepted' && request.runner_id &&
+              validRequest({id:request.id,runnerId:request.runner_id,offerName:request.offer_name,requestedWeeks:request.duration_weeks},userId) ?
+              <CoachRequestDraft key={userId+':'+request.id+':'+request.runner_id+':'+request.offer_name+':'+request.duration_weeks}
+                coachId={userId} request={{id:request.id,runnerId:request.runner_id,offerName:request.offer_name,requestedWeeks:request.duration_weeks}}
+                openDraft={id=>router.push({pathname:'/coach/draft/[id]',params:{id}})}
+                openWebsite={()=>open(`${workspace}?request=${encodeURIComponent(request.id)}#plan-builder`)} /> : null}
             {request.status === 'accepted' && bookingIdPattern.test(request.id) ?
               <ActionButton title="Open accepted request on website" secondary onPress={() => {
                 // Use the exact request, rather than the runner or the latest local draft.
