@@ -50,6 +50,9 @@ function checkIosPreviewEnvironment(env, verified) {
   if (!['false', undefined].includes(env.EXPO_PUBLIC_REPPD_NATIVE_REQUEST_DRAFT)) {
     blockers.push('Keep EXPO_PUBLIC_REPPD_NATIVE_REQUEST_DRAFT off for this preview.');
   }
+  if (!['false', undefined].includes(env.EXPO_PUBLIC_REPPD_NATIVE_COACH_REQUEST_RESPONSE)) {
+    blockers.push('Keep EXPO_PUBLIC_REPPD_NATIVE_COACH_REQUEST_RESPONSE off for this preview.');
+  }
   return blockers;
 }
 
@@ -65,6 +68,10 @@ if (require.main === module) {
     }
     if (env.EAS_BUILD_PROFILE === 'production' && !['false', undefined].includes(env.EXPO_PUBLIC_REPPD_NATIVE_REQUEST_DRAFT)) {
       console.error('Not ready: Keep EXPO_PUBLIC_REPPD_NATIVE_REQUEST_DRAFT off for production.');
+      process.exit(1);
+    }
+    if (env.EAS_BUILD_PROFILE === 'production' && !['false', undefined].includes(env.EXPO_PUBLIC_REPPD_NATIVE_COACH_REQUEST_RESPONSE)) {
+      console.error('Not ready: Keep EXPO_PUBLIC_REPPD_NATIVE_COACH_REQUEST_RESPONSE off for production.');
       process.exit(1);
     }
     process.exit(0);

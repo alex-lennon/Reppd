@@ -209,7 +209,7 @@ function RunnerTraining({ userId, returnToTop }: { userId: string; returnToTop: 
   if (phase === 'loading') return <ActivityIndicator accessibilityLabel="Loading training plans" color={colors.ink} />;
   if (phase === 'error') return <Notice title="Training plans unavailable" body="Check your connection and try again."
     action={<ActionButton title="Try again" secondary onPress={() => setRetry(n => n+1)} />} />;
-  if (phase === 'coach') return <CoachTraining userId={userId} />;
+  if (phase === 'coach') return <CoachTraining key={userId} userId={userId} />;
   if (plan) return <View style={styles.stack}>
     <ActionButton title="Back to plans" secondary onPress={() => setPlanId(null)} />
     <Text accessibilityRole="header" style={styles.section}>{plan.title}</Text>

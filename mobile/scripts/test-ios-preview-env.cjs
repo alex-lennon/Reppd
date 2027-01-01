@@ -108,3 +108,13 @@ test('store and TestFlight reject the unreleased request-draft feature', () => {
   }
   assert.equal(runHook({...worker,EXPO_PUBLIC_REPPD_NATIVE_REQUEST_DRAFT:'false'}).status,0);
 });
+test('store and TestFlight reject the unreleased coach request response feature', () => {
+  for (const value of ['true', 'TRUE', '1', '']) {
+    for (const profile of ['testflight','production']) {
+      const result = runHook({...worker,EAS_BUILD_PROFILE: profile, EXPO_PUBLIC_REPPD_NATIVE_COACH_REQUEST_RESPONSE:value});
+      assert.equal(result.status,1);
+      assert.match(result.stderr,/NATIVE_COACH_REQUEST_RESPONSE off/);
+    }
+  }
+  assert.equal(runHook({...worker,EXPO_PUBLIC_REPPD_NATIVE_COACH_REQUEST_RESPONSE:'false'}).status,0);
+});

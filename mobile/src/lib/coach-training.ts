@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { getApprovedWorkouts, type RunnerPlan, type Workout } from '@/lib/training';
+import { nativeCoachRequestResponse } from '@/lib/coach-request-response';
 import { nativeRequestDraft } from '@/lib/coach-request-draft';
 import { bookingIdPattern } from '@/lib/bookings';
 
@@ -15,6 +16,7 @@ export type CoachRequest = {
   athlete_id: string;
   runner_name: string;
   runner_id?: string;
+  price_pence?: number;
   offer_name: string;
   runner_note: string;
   duration_weeks: number | null;
@@ -26,7 +28,7 @@ export async function getCoachTraining(coachId: string) {
   const [plans, requests] = await Promise.all([
     supabase.from('training_plans').select('id,coach_id,runner_id,title,status,duration_weeks,coach_notes,request_id')
       .eq('coach_id', coachId).in('status', ['active', 'draft', 'template']).order('created_at', { ascending: false }).limit(50).returns<CoachPlan[]>(),
-    supabase.from('training_plan_requests').select('id,athlete_id,runner_name,offer_name,status,runner_note,duration_weeks' + (nativeRequestDraft ? ',runner_id' : ''))
+    supabase.from('training_plan_requests').select('id,athlete_id,runner_name,offer_name,status,runner_note,duration_weeks' + (nativeRequestDraft || nativeCoachRequestResponse ? ',runner_id' : '') + (nativeCoachRequestResponse ? ',price_pence' : ''))
       .eq('athlete_id', coachId).order('created_at', { ascending: false }).limit(50).returns<CoachRequest[]>(),
   ]);
   if (plans.error || requests.error) throw new Error('Could not load coaching workspace.');

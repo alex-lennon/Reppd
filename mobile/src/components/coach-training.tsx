@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ActionButton, Notice } from '@/components/common';
+import { CoachRequestResponse } from '@/components/coach-request-response';
+import { nativeCoachRequestResponse, validReview, type ReviewRequest, type RequestStatus } from '@/lib/coach-request-response';
 import { CoachRequestDraft } from '@/components/coach-request-draft';
 import { nativeRequestDraft, validRequest } from '@/lib/coach-request-draft';
 import { CoachWeekView } from '@/components/coach-week-view';
@@ -242,6 +244,9 @@ export function CoachTraining({ userId }: { userId: string }) {
   const [schedule, setSchedule] = useState<string>();
   const [inbox, setInbox] = useState(false);
   const [webError, setWebError] = useState(false);
+  function updateRequestStatus(review:ReviewRequest,next:RequestStatus) {
+    setData(previous=>previous?{...previous,requests:previous.requests.map(r=>r.athlete_id===userId && r.id===review.id && r.runner_id===review.runnerId && r.offer_name===review.offerName && r.duration_weeks===review.requestedWeeks && r.price_pence===review.pricePence && r.status==='pending'?{...r,status:next}:r)}:previous);
+  }
   useEffect(() => {
     let current = true;
     setPhase('loading');
@@ -290,10 +295,15 @@ export function CoachTraining({ userId }: { userId: string }) {
           {data.plans.some(item => item.coach_id === userId && item.status === 'active' && item.runner_id) ?
             <ActionButton title="Open coach check-in inbox" onPress={() => setInbox(true)} /> : null}
           <Text accessibilityRole="header" style={styles.heading}>Training requests</Text>
-          {!data.requests.length ? <Text style={styles.copy}>No training requests yet.</Text> : data.requests.map(request => <View key={request.id} style={styles.card}>
+          {!data.requests.length ? <Text style={styles.copy}>No training requests yet.</Text> : data.requests.map(request => {
+            const review = {id:request.id,runnerId:request.runner_id,offerName:request.offer_name,requestedWeeks:request.duration_weeks,pricePence:request.price_pence} as ReviewRequest;
+            return <View key={request.id} style={styles.card}>
             <Text style={styles.title}>{request.offer_name}</Text>
-            <Text style={styles.copy}>{request.runner_name} · {status[request.status]}{request.duration_weeks ? ` · ${request.duration_weeks} weeks` : ''}</Text>
+            <Text accessibilityLiveRegion="polite" style={styles.copy}>{request.runner_name} · {status[request.status]}{request.duration_weeks ? ` · ${request.duration_weeks} weeks` : ''}</Text>
             {request.runner_note ? <Text style={styles.copy}>{request.runner_note}</Text> : null}
+            {nativeCoachRequestResponse && request.athlete_id===userId && request.status==='pending' && validReview(review,userId) ?
+              <CoachRequestResponse key={userId+':'+review.id+':'+review.runnerId+':'+review.offerName+':'+review.requestedWeeks+':'+review.pricePence}
+                coachId={userId} request={review} onStatus={next=>updateRequestStatus(review,next)}/> : null}
             {nativeRequestDraft && request.status === 'accepted' && request.runner_id &&
               validRequest({id:request.id,runnerId:request.runner_id,offerName:request.offer_name,requestedWeeks:request.duration_weeks},userId) ?
               <CoachRequestDraft key={userId+':'+request.id+':'+request.runner_id+':'+request.offer_name+':'+request.duration_weeks}
@@ -306,7 +316,7 @@ export function CoachTraining({ userId }: { userId: string }) {
                 // The website chooses whether to open a linked draft, plan, or builder.
                 open(`${workspace}?request=${encodeURIComponent(request.id)}#plan-builder`);
               }} /> : null}
-          </View>)}
+          </View>;})}
           {data.requests.length > 0 && <ActionButton title="Manage requests on website" secondary onPress={() => open(workspace + '#training-requests')} />}
           <Text accessibilityRole="header" style={styles.heading}>Runner plans and templates</Text>
           {!data.plans.length ? <Text style={styles.copy}>No plans yet.</Text> : data.plans.map(item =>

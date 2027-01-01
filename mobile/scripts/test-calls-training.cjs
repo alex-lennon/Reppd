@@ -15,6 +15,11 @@ const requestDraftDir = process.env.REPPD_REQUEST_DRAFT_BACKEND;
 const requestDraftOnly=process.env.REPPD_TEST_REQUEST_DRAFT_ONLY==="true";
 assert(!requestDraftOnly || requestDraftDir,"A local request-draft API is required for focused QA");
 assert(!(backendDir && requestDraftDir),'Use one backend fixture per run');
+const responseDir=process.env.REPPD_REQUEST_RESPONSE_BACKEND;
+const responseOnly=Boolean(responseDir);
+assert(!(responseDir&&(backendDir||requestDraftDir)),'Use one backend fixture per run');
+const responseApiPath="/api/mobile/coach/request-response";
+let responseRows,responseMode,responseCalls=0,responseWrites=0;
 const draftApiPath="/api/mobile/coach/request-draft";
 let requestDraftEntries, requestDraftMode, requestDraftWrites=0, requestDraftCalls=0;
 let backend, trainingRow, trainingCalls = 0, unavailable = false, lostRequest = false, offerPrice = 5000;
@@ -25,6 +30,11 @@ const plan={id:uuid(20), title:"10K build", duration_weeks:4, coach_notes:"Keep 
 const anotherPlan={...plan,id:uuid(83),title:"Another runner block",runner_id:uuid(84),request_id:uuid(33)};
 function resetRequestDraftEntries(){
   requestDraftEntries=Object.fromEntries([[32,2,"First accepted request",4],[33,84,"Second accepted request",null],[34,134,"Third accepted request",6]].map(([n,runner,offer,weeks])=>[n,{id:uuid(n),athlete_id:user.id,runner_id:uuid(runner),runner_name:"Fixture Runner "+n,offer_name:offer,duration_weeks:weeks,status:"accepted",plan:n===34?null:{id:n===32?plan.id:anotherPlan.id,coach_id:user.id,runner_id:uuid(runner),request_id:uuid(n),status:n===32?"active":"draft",draft_approval_started_at:n===32?null:"2027-01-01T00:00:00Z"}}]));
+}
+function resetResponseRows(){
+  const row=(id,runner,offer,weeks,price,note)=>({id:uuid(id),athlete_id:user.id,runner_id:uuid(runner),runner_name:"Fixture Runner",offer_name:offer,duration_weeks:weeks,price_pence:price,runner_note:note,status:"pending"});
+  responseRows=[row(30,2,"Autumn training",4,45000,"Help with easy runs."),row(35,84,"Monthly fixture",null,3000,"Monthly note"),row(36,134,"Cancelled meanwhile",6,20000,"Other note")];
+  responseMode=undefined;responseCalls=0;responseWrites=0;
 }
 const date = min => new Date(Date.now()+min*60_000).toISOString();
 const baseCall = {title:"Race planning",athlete_id:uuid(2),runner_id:user.id,athlete_name:"Fixture Athlete",runner_name:"Fixture Runner",status:"confirmed",payment_status:"paid",price_pence:3500};
@@ -102,6 +112,19 @@ const app = http.createServer(async(req,res)=>{
       return json({user,access_token:token,refresh_token:"fixture",token_type:"bearer",expires_in:3600});
     }
     if(url.pathname.startsWith("/auth/")) return json(user);
+    if(url.pathname===responseApiPath){
+      assert.ok(responseDir,"unexpected request-response call with flag off");
+      assert.equal(req.method,"POST");assert.equal(req.headers.authorization,"Bearer "+token);assert.equal(url.searchParams.size,0);
+      responseCalls++;
+      let body="";for await(const chunk of req)body+=chunk;
+      const input=JSON.parse(body);
+      assert(!("runner_note" in input));
+      const result=await fetch(backendOrigin+responseApiPath,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body});
+      const value=await result.json();
+      if(responseMode==="lose" && input.action==="decide" && result.ok)return json({},503);
+      if(responseMode==="mismatch" && result.ok)return json({request:{...value.request,runnerId:uuid(99)}});
+      return json(value,result.status);
+    }
     if (url.pathname === draftApiPath) {
       assert.ok(requestDraftDir,"unexpected request-draft call with flag off");
       assert.equal(req.method,"POST");
@@ -247,6 +270,15 @@ const app = http.createServer(async(req,res)=>{
         coachNote=fields.p_note;
         return json(true);
       }
+      if(name==="respond_mobile_coach_training_request"){
+        assert.ok(responseDir);assert.equal(req.method,"POST");assert.equal(req.headers.authorization,"Bearer fixture-server");
+        let body="";for await(const chunk of req)body+=chunk;
+        const p=JSON.parse(body),row=responseRows.find(r=>r.id===p.p_request_id);
+        assert.ok(row);assert.deepEqual(p,{p_coach_id:user.id,p_request_id:row.id,p_runner_id:row.runner_id,p_offer_name:row.offer_name,p_requested_weeks:row.duration_weeks,p_price_pence:row.price_pence,p_decision:p.p_decision});
+        assert(["accepted","declined"].includes(p.p_decision));
+        if(row.status!=="pending")return json(false);
+        responseWrites++;row.status=p.p_decision;return json(true);
+      }
       if(name==="save_training_plan_from_request"){
         assert.ok(requestDraftDir);assert.equal(req.method,"POST");
         assert.equal(req.headers.authorization,"Bearer "+token);
@@ -345,6 +377,18 @@ const app = http.createServer(async(req,res)=>{
         }
         if(mode==="coach") {
           assert.equal(url.searchParams.get("athlete_id"),"eq."+user.id);
+          if(responseDir && url.searchParams.has("id")){
+            assert.equal(url.searchParams.get("select"),"id,athlete_id,runner_id,offer_name,duration_weeks,price_pence,status");
+            assert.equal(req.headers.authorization,"Bearer "+token);
+            const row=responseRows.find(r=>"eq."+r.id===url.searchParams.get("id"));
+            return json(row?[row]:[]);
+          }
+          if(responseDir){
+            assert.ok(url.searchParams.get("select").includes("runner_id,price_pence"));
+            return json([...responseRows,{id:uuid(31),athlete_id:athleteId,offer_name:"Private other request",status:"pending"},
+              {id:uuid(32),athlete_id:user.id,runner_name:"Fixture Runner",offer_name:"First accepted request",status:"accepted"},
+              {id:uuid(33),athlete_id:user.id,runner_name:"Other fixture runner",offer_name:"Second accepted request",status:"accepted"}]);
+          }
           if(requestDraftDir && url.searchParams.has("id")){
             assert.equal(url.searchParams.get("select"),"id,athlete_id,runner_id,status,offer_name,duration_weeks");
             assert.equal(url.searchParams.get("status"),"eq.accepted");
@@ -480,11 +524,11 @@ const app = http.createServer(async(req,res)=>{
 (async()=>{
   if(requestDraftDir)resetRequestDraftEntries();
   await new Promise(resolve=>app.listen(4761,"127.0.0.1",resolve));
-  if (backendDir || requestDraftDir) {
+  if (backendDir || requestDraftDir || responseDir) {
     backend = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "4790"], {
-      cwd: backendDir || requestDraftDir,
+      cwd: backendDir || requestDraftDir || responseDir,
       env: {...process.env, REPPD_ACCOUNTS_ENABLED:"true", NEXT_PUBLIC_SUPABASE_URL:origin, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"fake-publishable",
-        SUPABASE_SECRET_KEY:"fixture-server", REPPD_MOBILE_TRAINING_REQUESTS:backendDir?"true":"false", REPPD_NATIVE_REQUEST_DRAFT_ENABLED:requestDraftDir?"true":"false", NEXT_TELEMETRY_DISABLED:"1"},
+        SUPABASE_SECRET_KEY:"fixture-server", REPPD_MOBILE_TRAINING_REQUESTS:backendDir?"true":"false", REPPD_NATIVE_REQUEST_DRAFT_ENABLED:requestDraftDir?"true":"false", REPPD_NATIVE_COACH_REQUEST_RESPONSE_ENABLED:responseDir?"true":"false",NEXT_TELEMETRY_DISABLED:"1"},
       stdio: "inherit",
     });
     for (let i = 0; i < 30; i++) {
@@ -581,7 +625,7 @@ const app = http.createServer(async(req,res)=>{
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   }
   try {
-    if (!requestDraftOnly) {
+    if (!requestDraftOnly && !responseOnly) {
     for(const width of [320,390]){
       first=workout(61,1,"Easy run");
       patches=0;failFirstSave=true;mode="runner";
@@ -833,7 +877,7 @@ const app = http.createServer(async(req,res)=>{
     }
     mode="coach";
     for (const width of [320,390]) {
-      if(!requestDraftOnly){
+      if(!requestDraftOnly && !responseOnly){
       const bookingsCtx=await context(width);
       const bp=await bookingsCtx.newPage();
       bp.setDefaultTimeout(7500);
@@ -878,6 +922,7 @@ const app = http.createServer(async(req,res)=>{
       }
       console.log(`PASS ${width}px: slow hosted bookings never replace runner bookings; hosted retry restores the right list`);
       }
+      if(responseDir)resetResponseRows();
       failCoachLoad=true;
       if(requestDraftDir) {
         requestDraftCalls=0;requestDraftWrites=0;requestDraftMode=undefined;
@@ -957,6 +1002,55 @@ const app = http.createServer(async(req,res)=>{
       }else{
         assert.equal(await cp.getByRole("button",{name:"Review request in app"}).count(),0);
         assert.equal(requestDraftCalls,0);
+      }
+      if(responseDir){
+        const card=title=>cp.getByText(title,{exact:true}).locator("..");
+        const response=title=>card(title).getByRole("button",{name:"Review pending request"});
+        assert.equal(await response("First accepted request").count(),0);
+        assert.equal(responseCalls,0);
+        const fixed=card("Autumn training");
+        responseMode="mismatch";await response("Autumn training").click();
+        await fixed.getByText(/Could not verify this request/).waitFor();
+        assert.equal(await fixed.getByRole("button",{name:"Accept request",exact:true}).count(),0);
+        responseMode=undefined;
+        await fixed.getByRole("button",{name:"Check latest response status"}).click();
+        await fixed.getByText("4 weeks · £450.00",{exact:true}).waitFor();
+        await fixed.getByRole("button",{name:"Accept request",exact:true}).click();
+        assert.equal(responseWrites,0);
+        await fixed.getByRole("button",{name:"Back to response choices"}).click();
+        await fixed.getByRole("button",{name:"Accept request",exact:true}).click();
+        responseMode="lose";await fixed.getByRole("button",{name:"Confirm accept"}).click();
+        await fixed.getByText(/Could not confirm your response/).waitFor();
+        assert.equal(responseWrites,1);
+        assert.equal(await fixed.getByRole("button",{name:"Confirm accept"}).count(),0);
+        responseMode=undefined;await fixed.getByRole("button",{name:"Check latest response status"}).click();
+        await fixed.getByRole("button",{name:"Open accepted request on website"}).waitFor();
+        assert.equal(responseWrites,1);
+        const [acceptedPopup]=await Promise.all([cp.waitForEvent("popup"),fixed.getByRole("button",{name:"Open accepted request on website"}).click()]);
+        await acceptedPopup.waitForURL(origin+"/dashboard/athlete/plans?request="+uuid(30)+"#plan-builder");await acceptedPopup.close();
+        const monthly=card("Monthly fixture");await response("Monthly fixture").click();
+        await monthly.getByText("Monthly coaching · £30.00 / month",{exact:true}).waitFor();
+        await monthly.getByRole("button",{name:"Decline request",exact:true}).click();
+        assert.equal(responseWrites,1);
+        await monthly.getByRole("button",{name:"Confirm decline"}).click();
+        await monthly.getByText("Fixture Runner · Declined",{exact:true}).waitFor();
+        assert.equal(responseWrites,2);
+        const cancelled=card("Cancelled meanwhile");await response("Cancelled meanwhile").click();
+        await cancelled.getByRole("button",{name:"Accept request",exact:true}).click();
+        responseRows[2].status="cancelled";
+        await cancelled.getByRole("button",{name:"Confirm accept"}).click();
+        await cancelled.getByText(/Could not confirm your response/).waitFor();
+        assert.equal(responseWrites,2);
+        await cancelled.getByRole("button",{name:"Check latest response status"}).click();
+        await cancelled.getByText("Fixture Runner · Cancelled · 6 weeks",{exact:true}).waitFor();
+        assert.equal(responseWrites,2);
+        assert.equal(await cp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+        await coach.close();
+        console.log(`PASS ${width}px: real API exact coach decisions, mismatch, lost response, monthly decline, cancel race and website handoff`);
+        continue;
+      }else{
+        assert.equal(await cp.getByRole("button",{name:"Review pending request"}).count(),0);
+        assert.equal(responseCalls,0);
       }
       if(requestDraftOnly){await coach.close();continue;}
       await cp.getByRole("button",{name:"View saved workouts: Next block draft",exact:true}).click();
@@ -1354,7 +1448,7 @@ const app = http.createServer(async(req,res)=>{
       console.log(`PASS ${width}px: native draft validation, revision conflict, explicit recovery, successful exact save preserving later workouts, and unsafe snapshots rejected before editing`);
       console.log(`PASS ${width}px: native coach workspace, recovery, approved check-ins, reply create/edit/remove/retry and concurrent edit protection`);
     }
-    if(requestDraftOnly){assert.deepEqual(failures,[]);return;}
+    if(requestDraftOnly||responseOnly){assert.deepEqual(failures,[]);return;}
     const guest=await context(390,false);const gp=await guest.newPage();await gp.goto(origin+"/calls");
     await gp.getByText("Sign in to view your calls",{exact:true}).waitFor();
     await gp.getByRole("tab",{name:/Training Plans/}).click();
